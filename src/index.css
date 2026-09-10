@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+@keyframes marquee {
+  from { transform: translateX(-100vw); }
+  to { transform: translateX(100vw); }
+}
+
+.animate-marquee {
+  display: inline-block;
+  animation: marquee 20s linear infinite;
+}
+
+@media print {
+  /* Hide non-printable UI elements */
+  .print\:hidden,
+  header,
+  nav,
+  aside,
+  button,
+  input,
+  select,
+  .no-print {
+    display: none !important;
+  }
+
+  /* When triggerPrint is active, hide everything except direct print wrapper */
+  body.is-printing-active > *:not(#app-direct-print-wrapper) {
+    display: none !important;
+  }
+
+  #app-direct-print-wrapper {
+    display: block !important;
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Reset layout constraints for paper */
+  body, html, #root {
+    background: #ffffff !important;
+    color: #000000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    font-size: 11pt !important;
+  }
+
+  /* Remove shadow, borders, background clips that break page render */
+  div, section, main, table {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+
+  /* Keep background colors for badges & header tables */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Table print optimization */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto !important;
+  }
+
+  tr {
+    page-break-inside: avoid !important;
+    page-break-after: auto !important;
+  }
+
+  th, td {
+    padding: 6px 8px !important;
+  }
+}
+
+@media print {
+  /* Hide UI controls */
+  #customize-dashboard-btn,
+  input[type="month"],
+  button {
+    display: none !important;
+  }
+
+  /* Improve layout for the dashboard widgets */
+  .grid-cols-2, .grid-cols-4, .md\:grid-cols-4, .lg\:grid-cols-3 {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 16px !important;
+  }
+  .grid-cols-2 > *, .grid-cols-4 > *, .md\:grid-cols-4 > *, .lg\:grid-cols-3 > * {
+    flex: 1 1 calc(33.333% - 16px) !important;
+    min-width: 250px !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* Tables */
+  table {
+    border: 1px solid #e2e8f0 !important;
+  }
+  th {
+    background-color: #f8fafc !important;
+    border-bottom: 2px solid #cbd5e1 !important;
+    color: #0f172a !important;
+  }
+  td {
+    border-bottom: 1px solid #e2e8f0 !important;
+    color: #1e293b !important;
+  }
+  tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* Badges and Tags */
+  span[class*="bg-"] {
+    border: 1px solid rgba(0,0,0,0.1) !important;
+  }
+  
+  /* Adjust margins and shadows */
+  .shadow-xs, .shadow-sm, .shadow-md, .shadow-lg {
+    box-shadow: none !important;
+    border: 1px solid #cbd5e1 !important;
+  }
+  .rounded-2xl {
+    border-radius: 8px !important;
+  }
+  
+  /* Ensure page breaks before major sections if needed */
+  .space-y-6 > * {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+    margin-bottom: 20px !important;
+  }
+}

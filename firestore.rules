@@ -1,0 +1,79 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null ;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        (request.auth.token.email != null && request.auth.token.email == 'ibra.alobidi@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+
+    function isSchoolStaff() {
+      return isSignedIn() && (
+        (request.auth.token.email != null && request.auth.token.email == 'ibra.alobidi@gmail.com') ||
+        (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role in ['admin', 'staff', 'receptionist'])
+      );
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['email', 'role', 'name', 'createdAt', 'updatedAt'])
+        && data.email is string
+        && data.email.size() <= 200
+        && data.role is string
+        && data.role in ['admin', 'staff', 'receptionist', 'teacher']
+        && data.name is string
+        && data.name.size() <= 200
+        && (
+            !('employeeId' in data.keys()) || data.employeeId == null || (data.employeeId is string && data.employeeId.size() <= 100)
+        )
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() || (isSignedIn()
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time);
+
+      allow update: if isAdmin() || (isSignedIn()
+        && request.auth.uid == userId
+        && isValidUser(incoming())
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'employeeId', 'updatedAt']));
+        
+      allow delete: if isAdmin() && request.auth.uid != userId;
+    }
+
+    match /school_data/{docId} {
+      allow read: if isSignedIn();
+      // Only admins/staff can update the shared settings and lists. Teachers can only view.
+      allow write: if isSchoolStaff() && incoming().keys().hasAny(['data']);
+    }
+
+    match /test/{docId} {
+      allow read: if isSignedIn();
+    }
+  }
+}

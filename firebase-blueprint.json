@@ -1,0 +1,57 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "A user in the school system.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff", "receptionist", "teacher"]
+        },
+        "name": {
+          "type": "string"
+        },
+        "employeeId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "role", "name", "createdAt", "updatedAt"]
+    },
+    "SchoolData": {
+      "title": "SchoolData",
+      "description": "JSON serialized application state for the school",
+      "type": "object",
+      "properties": {
+        "data": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/User"
+      },
+      "description": "Users in the system"
+    },
+    "school_data/{docId}": {
+      "schema": {
+        "$ref": "#/entities/SchoolData"
+      },
+      "description": "Shared application state documents (e.g. employees, timetable)"
+    }
+  }
+}
