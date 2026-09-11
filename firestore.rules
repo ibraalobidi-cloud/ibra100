@@ -64,6 +64,10 @@ service cloud.firestore {
         && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'employeeId', 'updatedAt']));
         
       allow delete: if isAdmin() && request.auth.uid != userId;
+
+      match /school_data/{docId} {
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
+      }
     }
 
     match /school_data/{docId} {

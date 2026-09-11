@@ -136,16 +136,7 @@ export default function App() {
     return localStorage.getItem('school_enable_substitute_browser_notify') !== 'false';
   });
 
-  const [vacantEmailAlerts, setVacantEmailAlerts] = useSharedState<VacantEmailAlert[]>('vacantEmailAlerts', () => {
-    const saved = localStorage.getItem('school_vacant_email_alerts');
-    if (!saved) return [];
-    try {
-      return JSON.parse(saved);
-    } catch (e) {
-      console.error(e);
-      return [];
-    }
-  });
+  const [vacantEmailAlerts, setVacantEmailAlerts] = useSharedState<VacantEmailAlert[]>('vacantEmailAlerts', () => []);
 
   const [isVacantEmailAlertsModalOpen, setIsVacantEmailAlertsModalOpen] = useState(false);
 
@@ -161,31 +152,7 @@ export default function App() {
     localStorage.setItem('school_notify_30min_duty_advance', String(enable30MinDutyAlert));
   }, [enable30MinDutyAlert]);
 
-  useEffect(() => {
-    localStorage.setItem('school_vacant_email_alerts', JSON.stringify(vacantEmailAlerts));
-  }, [vacantEmailAlerts]);
-
-  const [notificationHistory, setNotificationHistory] = useSharedState<{ id: string; title: string; body: string; time: string; type: 'period' | 'duty' | 'system' }[]>('notificationHistory', () => {
-    const saved = localStorage.getItem('school_notify_history');
-    if (!saved) return [];
-    try {
-      const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed)) {
-        const seen = new Set<string>();
-        return parsed.map((item: any, idx: number) => {
-          let uniqueId = item.id;
-          if (!uniqueId || seen.has(uniqueId)) {
-            uniqueId = `hist-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-          }
-          seen.add(uniqueId);
-          return { ...item, id: uniqueId };
-        });
-      }
-    } catch (e) {
-      console.error(e);
-    }
-    return [];
-  });
+  const [notificationHistory, setNotificationHistory] = useSharedState<{ id: string; title: string; body: string; time: string; type: 'period' | 'duty' | 'system' }[]>('notificationHistory', () => []);
 
   const [activeToasts, setActiveToasts] = useState<ToastItem[]>([]);
   const notifiedKeysRef = useRef<Set<string>>(new Set());
@@ -201,10 +168,6 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem('school_notify_15min_advance', String(enable15MinAdvanceAlert));
   }, [enable15MinAdvanceAlert]);
-
-  useEffect(() => {
-    localStorage.setItem('school_notify_history', JSON.stringify(notificationHistory));
-  }, [notificationHistory]);
 
   // Dark Mode State
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
@@ -222,143 +185,16 @@ export default function App() {
     }
   }, [isDarkMode]);
 
-  // Persistent States
-  const [settings, setSettings] = useSharedState<SchoolSettings>('settings', () => {
-    const saved = localStorage.getItem('school_settings');
-    let parsed = saved ? JSON.parse(saved) : initialSettings;
-    // Auto-update to ministry logo if it was the default placeholder
-    if (parsed.logoUrl === '/school_logo.jpg' || !parsed.logoUrl || parsed.logoUrl === '/moe_logo.svg') {
-      parsed.logoUrl = '/moe_logo.png';
-    }
-    return parsed;
-  });
-
-  const [employees, setEmployees] = useSharedState<Employee[]>('employees', () => {
-    const saved = localStorage.getItem('school_employees_v2');
-    const parsed: Employee[] = saved ? JSON.parse(saved) : initialEmployees;
-    const seenIds = new Set<string>();
-    return parsed.map((emp, idx) => {
-      let id = emp.id;
-      if (!id || seenIds.has(id)) {
-        id = `emp-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...emp, id };
-    });
-  });
-
-  const [classrooms, setClassrooms] = useSharedState<Classroom[]>('classrooms', () => {
-    const saved = localStorage.getItem('school_classrooms');
-    return saved ? JSON.parse(saved) : initialClassrooms;
-  });
-
-  const [timetableSlots, setTimetableSlots] = useSharedState<TimetableSlot[]>('timetableSlots', () => {
-    const saved = localStorage.getItem('school_timetable');
-    const parsed: TimetableSlot[] = saved ? JSON.parse(saved) : initialTimetable;
-    const seenIds = new Set<string>();
-    return parsed.map((slot, idx) => {
-      let id = slot.id;
-      if (!id || seenIds.has(id)) {
-        id = `tt-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...slot, id };
-    });
-  });
-
-  const [attendanceRecords, setAttendanceRecords] = useSharedState<MorningAttendanceRecord[]>('attendanceRecords', () => {
-    const saved = localStorage.getItem('school_attendance');
-    const parsed: MorningAttendanceRecord[] = saved ? JSON.parse(saved) : initialAttendanceRecords;
-    const seenIds = new Set<string>();
-    return parsed.map((rec, idx) => {
-      let id = rec.id;
-      if (!id || seenIds.has(id)) {
-        id = `att-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...rec, id };
-    });
-  });
-
-  const [substituteAssignments, setSubstituteAssignments] = useSharedState<SubstituteAssignment[]>('substituteAssignments', () => {
-    const saved = localStorage.getItem('school_substitutes');
-    const parsed: SubstituteAssignment[] = saved ? JSON.parse(saved) : initialSubstituteAssignments;
-    const seenIds = new Set<string>();
-    return parsed.map((sub, idx) => {
-      let id = sub.id;
-      if (!id || seenIds.has(id)) {
-        id = `sub-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...sub, id };
-    });
-  });
-
-  const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => {
-    const saved = localStorage.getItem('school_supervision_duties');
-    const parsed: SupervisionDuty[] = saved ? JSON.parse(saved) : initialSupervisionDuties;
-    const seenIds = new Set<string>();
-    return parsed.map((duty, idx) => {
-      let id = duty.id;
-      if (!id || seenIds.has(id)) {
-        id = `sup-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...duty, id };
-    });
-  });
-
-  const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => {
-    const saved = localStorage.getItem('school_supervision_logs');
-    return saved ? JSON.parse(saved) : initialDailySupervisionLogs;
-  });
-
-  const [academicEvents, setAcademicEvents] = useSharedState<AcademicEvent[]>('academicEvents', () => {
-    const saved = localStorage.getItem('school_academic_events');
-    const parsed: AcademicEvent[] = saved ? JSON.parse(saved) : initialAcademicEvents;
-    const seenIds = new Set<string>();
-    return parsed.map((ev, idx) => {
-      let id = ev.id;
-      if (!id || seenIds.has(id)) {
-        id = `evt-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`;
-      }
-      seenIds.add(id);
-      return { ...ev, id };
-    });
-  });
-
-  // Save changes to LocalStorage
-  useEffect(() => {
-    localStorage.setItem('school_settings', JSON.stringify(settings));
-  }, [settings]);
-
-  useEffect(() => {
-    localStorage.setItem('school_employees_v2', JSON.stringify(employees));
-  }, [employees]);
-
-  useEffect(() => {
-    localStorage.setItem('school_timetable', JSON.stringify(timetableSlots));
-  }, [timetableSlots]);
-
-  useEffect(() => {
-    localStorage.setItem('school_attendance', JSON.stringify(attendanceRecords));
-  }, [attendanceRecords]);
-
-  useEffect(() => {
-    localStorage.setItem('school_substitutes', JSON.stringify(substituteAssignments));
-  }, [substituteAssignments]);
-
-  useEffect(() => {
-    localStorage.setItem('school_supervision_duties', JSON.stringify(supervisionDuties));
-  }, [supervisionDuties]);
-
-  useEffect(() => {
-    localStorage.setItem('school_supervision_logs', JSON.stringify(supervisionLogs));
-  }, [supervisionLogs]);
-
-  useEffect(() => {
-    localStorage.setItem('school_academic_events', JSON.stringify(academicEvents));
-  }, [academicEvents]);
+  // Persistent States - strictly isolated per user account via useSharedState
+  const [settings, setSettings] = useSharedState<SchoolSettings>('settings', () => initialSettings);
+  const [employees, setEmployees] = useSharedState<Employee[]>('employees', () => initialEmployees);
+  const [classrooms, setClassrooms] = useSharedState<Classroom[]>('classrooms', () => initialClassrooms);
+  const [timetableSlots, setTimetableSlots] = useSharedState<TimetableSlot[]>('timetableSlots', () => initialTimetable);
+  const [attendanceRecords, setAttendanceRecords] = useSharedState<MorningAttendanceRecord[]>('attendanceRecords', () => initialAttendanceRecords);
+  const [substituteAssignments, setSubstituteAssignments] = useSharedState<SubstituteAssignment[]>('substituteAssignments', () => initialSubstituteAssignments);
+  const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => initialSupervisionDuties);
+  const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => initialDailySupervisionLogs);
+  const [academicEvents, setAcademicEvents] = useSharedState<AcademicEvent[]>('academicEvents', () => initialAcademicEvents);
 
   // Handlers for Academic Calendar Events
   const handleAddAcademicEvent = (newEventData: Omit<AcademicEvent, 'id'>) => {

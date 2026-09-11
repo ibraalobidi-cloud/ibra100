@@ -1,6 +1,7 @@
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import { getAuth } from 'firebase/auth';
 import { initializeFirestore, getFirestore, doc, getDocFromServer } from 'firebase/firestore';
+import { getDatabase } from 'firebase/database';
 
 // Fallback for AI Studio preview environment
 import localFirebaseConfig from '../../firebase-applet-config.json';
@@ -13,6 +14,10 @@ const firebaseConfig = {
   messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || localFirebaseConfig.messagingSenderId,
   appId: import.meta.env.VITE_FIREBASE_APP_ID || localFirebaseConfig.appId,
   firestoreDatabaseId: import.meta.env.VITE_FIREBASE_DATABASE_ID || localFirebaseConfig.firestoreDatabaseId || '(default)',
+  databaseURL: import.meta.env.VITE_FIREBASE_DATABASE_URL || 
+    (import.meta.env.VITE_FIREBASE_PROJECT_ID 
+      ? `https://${import.meta.env.VITE_FIREBASE_PROJECT_ID}-default-rtdb.firebaseio.com`
+      : (localFirebaseConfig.projectId ? `https://${localFirebaseConfig.projectId}-default-rtdb.firebaseio.com` : undefined)),
 };
 
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
@@ -32,6 +37,19 @@ try {
 
 export const db = firestoreInstance;
 export const auth = getAuth(app);
+
+// Initialize Firebase Realtime Database (RTDB)
+let rtdbInstance: any = null;
+try {
+  rtdbInstance = firebaseConfig.databaseURL ? getDatabase(app, firebaseConfig.databaseURL) : getDatabase(app);
+} catch {
+  try {
+    rtdbInstance = getDatabase(app);
+  } catch (err) {
+    console.warn("Could not initialize Realtime Database:", err);
+  }
+}
+export const rtdb = rtdbInstance;
 
 // Validate Connection to Firestore per system guidelines
 async function testConnection() {
