@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { LogIn, AlertCircle, ShieldCheck, HelpCircle, X, User, Lock } from 'lucide-react';
+import { LogIn, AlertCircle, HelpCircle, X, User, Lock } from 'lucide-react';
 import { UserSession, Employee } from '../types';
 import { auth, db } from '../lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
@@ -74,8 +74,37 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4" dir="rtl">
       <div className="bg-white rounded-3xl w-full max-w-md border border-slate-200 shadow-xl overflow-hidden animate-fade-in">
         <div className="p-8 bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex flex-col items-center justify-center text-center">
-          <div className="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-md mb-4 shadow-inner">
-            <ShieldCheck className="w-8 h-8 text-white" />
+          <div className="w-24 h-24 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-6 shadow-inner border border-white/20">
+            <svg 
+              xmlns="http://www.w3.org/2000/svg" 
+              viewBox="0 0 64 64" 
+              className="w-14 h-14 text-white" 
+              fill="none" 
+              stroke="currentColor" 
+              strokeWidth="2.5" 
+              strokeLinecap="round" 
+              strokeLinejoin="round"
+            >
+              {/* Open Book Base */}
+              <path d="M32 48 C 24 44 14 44 8 46 V 26 C 14 24 24 24 32 28 Z" />
+              <path d="M32 48 C 40 44 50 44 56 46 V 26 C 50 24 40 24 32 28 Z" />
+              <path d="M32 48 V 28" />
+              
+              {/* Floating Graduation Cap */}
+              <path d="M32 8 L 12 17 L 32 26 L 52 17 Z" />
+              <path d="M 18 19.5 V 28 C 18 33 24 37 32 37 C 40 37 46 33 46 28 V 19.5" />
+              
+              {/* Tech Node / Tassel */}
+              <path d="M52 17 V 28" />
+              <circle cx="52" cy="31" r="3" fill="currentColor" stroke="none" />
+              
+              {/* Center Brain/Tech Core Spark */}
+              <circle cx="32" cy="17" r="2.5" fill="currentColor" stroke="none" />
+              <path d="M32 6 V 3" />
+              <path d="M32 61 V 58" />
+              <path d="M5 32 H 2" />
+              <path d="M62 32 H 59" />
+            </svg>
           </div>
           <h1 className="text-2xl font-bold mb-2">تسجيل الدخول</h1>
           <p className="text-emerald-100 text-sm">مرحباً بك في نظام إدارة المدرسة الذكي</p>
