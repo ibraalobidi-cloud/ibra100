@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell } from 'lucide-react';
+import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone } from 'lucide-react';
 import { SchoolSettings, Employee } from '../types';
 import { UserManagementAdmin } from './UserManagementAdmin';
 import { playAlertChime } from '../utils/notificationService';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsModalProps {
   settings: SchoolSettings;
@@ -243,6 +244,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 إشعار الإدارة فور تسجيل موظف كـ "متأخر"
               </span>
             </label>
+          </div>
+
+          {/* PWA App Installation Section */}
+          <div className="mt-4 p-4 bg-emerald-50/70 rounded-2xl border border-emerald-200 space-y-2">
+            <div className="flex items-center justify-between">
+              <h4 className="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-emerald-600" />
+                <span>تثبيت التطبيق على جهازك (PWA)</span>
+              </h4>
+              <PWAInstallButton variant="badge" />
+            </div>
+            <p className="text-xs text-slate-600 leading-relaxed">
+              يمكنك تثبيت نظام المدرسة الذكي على هاتفك (آيفون أو أندرويد) أو على جهاز الكمبيوتر ليعمل كتطبيق مستقل بدون الحاجة لفتح المتصفح.
+            </p>
           </div>
 
           {/* Backup Section */}

@@ -5,6 +5,7 @@ import { auth, db } from '../lib/firebase';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { PWAInstallButton } from './PWAInstallButton';
 
 interface LoginScreenProps {
   onLogin: (session: UserSession) => void;
@@ -173,6 +174,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Quick PWA Install Option on Login */}
+      <div className="mt-4 flex items-center justify-center">
+        <PWAInstallButton variant="badge" />
       </div>
 
       {/* Forgot Password Modal */}

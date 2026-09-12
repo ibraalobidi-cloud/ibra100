@@ -4,6 +4,7 @@ import {
   Sun, Moon, AlertTriangle, Bell, Menu, X, UserCheck, GraduationCap, User, Calendar, Mail, LogOut
 } from 'lucide-react';
 import { SchoolSettings, UserSession } from '../types';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export type TabType = 'employees' | 'timetable' | 'substitutes' | 'supervision' | 'attendance' | 'calendar' | 'reports' | 'tasks' | 'manager';
 
@@ -176,15 +177,21 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Settings className="w-4 h-4" />
             </button>
+
+            {/* PWA Install Button */}
+            <PWAInstallButton variant="header-icon" />
           </div>
 
-          {/* Mobile Menu Toggle */}
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-xl"
-          >
-            {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
+          {/* Mobile Install & Menu Toggle */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <PWAInstallButton variant="badge" />
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-xl"
+            >
+              {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            </button>
+          </div>
         </div>
       </div>
 
@@ -261,6 +268,10 @@ export const Header: React.FC<HeaderProps> = ({
               <span className="text-[10px] font-bold">الإعدادات</span>
             </button>
             
+            <div className="col-span-3 pt-1">
+              <PWAInstallButton variant="full" />
+            </div>
+
             <button
               onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
               className="col-span-3 flex items-center justify-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/80 text-red-700 dark:text-red-400 font-bold"
