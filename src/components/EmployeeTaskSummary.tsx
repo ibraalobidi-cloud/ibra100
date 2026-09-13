@@ -32,7 +32,6 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
     principalName: 'مدير المدرسة',
     morningStartTime: '07:15',
     lateGracePeriodMinutes: 15,
-    maxAllowedMonthlyDelayMinutes: 120,
     periodDurationMinutes: 45,
     totalPeriodsPerDay: 7,
     supervisionZones: [],

@@ -201,19 +201,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               />
             </div>
           </div>
-
-          <div>
-            <label className="block font-medium text-slate-700 mb-1">الحد الأقصى للتأخير الشهري (دقائق) *</label>
-            <input
-              type="number"
-              min="0"
-              required
-              value={formData.maxAllowedMonthlyDelayMinutes}
-              onChange={e => setFormData({ ...formData, maxAllowedMonthlyDelayMinutes: Number(e.target.value) })}
-              className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
-            />
-          </div>
-
+          
           <div className="space-y-2 pt-2 border-t border-slate-100">
             <label className="flex items-center gap-2 cursor-pointer p-2 hover:bg-slate-50 rounded-lg transition-colors">
               <input

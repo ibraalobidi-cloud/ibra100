@@ -150,7 +150,6 @@ export interface SchoolSettings {
   lateGracePeriodMinutes: number; // e.g. 5 mins
   periodsCount: number; // e.g. 7
   periodDurationMinutes: number; // e.g. 45
-  maxAllowedMonthlyDelayMinutes: number; // e.g. 120 mins
   enableSoundNotifications?: boolean; // تفعيل/تعطيل الصوت عند ظهور إشعار جديد
   notifyAdminOnLateAttendance?: boolean; // إرسال إشعار للمدير فور تسجيل موظف كـ 'متأخر'
   announcementText?: string;

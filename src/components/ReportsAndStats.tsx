@@ -142,7 +142,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       totalLateDays: lateRecords.length,
       totalLateMinutes: totalMins,
       assignedSlots,
-      exceedsLimit: totalMins > settings.maxAllowedMonthlyDelayMinutes,
     };
   });
 
@@ -170,7 +169,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       'إجمالي الحصص الإسبوعية': stat.assignedSlots,
       'عدد أيام التأخير': stat.totalLateDays,
       'مجموع دقائق التأخير': stat.totalLateMinutes,
-      'حالة تجاوز الحد المسموح (120 دقيقة)': stat.exceedsLimit ? 'متجاوز للحد' : 'ضمن الحد',
     }));
     exportToCSV(`تقرير_التأخير_الشهري_${selectedMonth}.csv`, rows);
   };
@@ -286,9 +284,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>تقرير التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
               </h3>
-              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                الحد الأقصى المسموح به شهرياً: <strong className="text-rose-600 dark:text-rose-400">{settings.maxAllowedMonthlyDelayMinutes} دقيقة</strong>
-              </span>
             </div>
 
             <div className="overflow-x-auto">
@@ -329,11 +324,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                             <AlertCircle className="w-3 h-3" />
                             تجاوز 7 ساعات (إنذار)
                           </span>
-                        ) : stat.exceedsLimit ? (
-                          <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit">
-                            <AlertCircle className="w-3 h-3" />
-                            تجاوز الحد المسموح
-                          </span>
                         ) : stat.totalLateMinutes === 0 ? (
                           <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit">
                             <Award className="w-3 h-3" />
@@ -341,7 +331,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           </span>
                         ) : (
                           <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full text-[10px] font-bold w-fit block">
-                            ضمن الحد الطبيعي
+                            لديه تأخيرات
                           </span>
                         )}
                       </td>
@@ -775,11 +765,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                               <AlertCircle className="w-3.5 h-3.5" />
                               تجاوز 7 ساعات (إنذار)
                             </span>
-                          ) : stat.exceedsLimit ? (
-                            <span className="bg-amber-100 dark:bg-amber-950/80 text-amber-800 dark:text-amber-300 px-3 py-1.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1.5 w-fit">
-                              <AlertCircle className="w-3.5 h-3.5" />
-                              متجاوز للحد المسموح
-                            </span>
                           ) : stat.totalLateMinutes === 0 ? (
                             <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1.5 w-fit">
                               <Award className="w-3.5 h-3.5" />
@@ -788,7 +773,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           ) : (
                             <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-[10px] font-bold flex items-center gap-1.5 w-fit">
                               <CheckCircle className="w-3.5 h-3.5" />
-                              ضمن الحد الطبيعي
+                              لديه تأخيرات
                             </span>
                           )}
                         </div>
@@ -862,12 +847,10 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                       <td className="p-3 text-center">
                         {isCritical ? (
                           <span className="px-2.5 py-1 bg-rose-200 text-rose-900 font-extrabold rounded-lg text-[10px]">تجاوز 7 ساعات (إنذار)</span>
-                        ) : stat.exceedsLimit ? (
-                          <span className="px-2.5 py-1 bg-amber-100 text-amber-900 font-extrabold rounded-lg text-[10px]">متجاوز للحد المسموح</span>
                         ) : stat.totalLateMinutes === 0 ? (
                           <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold rounded-lg text-[10px]">منضبط تماماً</span>
                         ) : (
-                          <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">ضمن الحد</span>
+                          <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">لديه تأخيرات</span>
                         )}
                       </td>
                     </tr>

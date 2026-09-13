@@ -9,7 +9,6 @@ export const initialSettings: SchoolSettings = {
   lateGracePeriodMinutes: 5,
   periodsCount: 7,
   periodDurationMinutes: 45,
-  maxAllowedMonthlyDelayMinutes: 120,
   enableSoundNotifications: true,
   notifyAdminOnLateAttendance: true,
 };
