@@ -149,6 +149,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
               />
             </div>
+            <div>
+              <label className="block font-medium text-slate-700 mb-1">اسم معد التقرير (اختياري)</label>
+              <input
+                type="text"
+                value={formData.reportPreparerName || ''}
+                onChange={e => setFormData({ ...formData, reportPreparerName: e.target.value })}
+                className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
+              />
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">

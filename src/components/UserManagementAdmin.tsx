@@ -7,6 +7,7 @@ import { initializeApp, deleteApp, getApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, deleteUser, sendPasswordResetEmail } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { SystemAccount, UserRole, Employee } from '../types';
+import { getDualDateString } from '../utils/helpers';
 
 interface UserManagementAdminProps {
   employees: Employee[];
@@ -46,7 +47,7 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
           name: data.name || '',
           role: data.role as UserRole,
           employeeId: data.employeeId,
-          createdAt: data.createdAt ? new Date(data.createdAt.toDate()).toLocaleDateString('ar-SA') : '',
+          createdAt: data.createdAt ? getDualDateString(data.createdAt.toDate()) : '',
         });
       });
       setUsers(fetchedUsers);

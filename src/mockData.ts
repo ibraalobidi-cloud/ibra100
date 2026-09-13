@@ -4,6 +4,7 @@ export const initialSettings: SchoolSettings = {
   schoolName: 'منصة المدارس النموذجية',
   academicYear: '2025 - 2026',
   principalName: 'مدير المدرسة',
+  reportPreparerName: 'معد التقرير',
   logoUrl: '/moe_logo.png',
   morningStartTime: '07:15',
   lateGracePeriodMinutes: 5,

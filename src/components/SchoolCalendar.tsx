@@ -519,6 +519,8 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
                 return false;
               });
 
+              const hijriDayStr = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric' }).format(new Date(year, month, dayNum));
+
               return (
                 <div
                   key={dayNum}
@@ -528,15 +530,18 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
                   }`}
                 >
                   <div className="flex justify-between items-center">
-                    <span
-                      className={`text-xs font-mono font-bold w-6 h-6 rounded-full flex items-center justify-center ${
-                        isToday
-                          ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'text-slate-700 dark:text-slate-300'
-                      }`}
-                    >
-                      {dayNum}
-                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span
+                        className={`text-xs font-mono font-bold w-6 h-6 rounded-full flex items-center justify-center ${
+                          isToday
+                            ? 'bg-emerald-600 text-white shadow-xs'
+                            : 'text-slate-700 dark:text-slate-300'
+                        }`}
+                      >
+                        {dayNum}
+                      </span>
+                      <span className="text-[9px] text-slate-400 font-bold">{hijriDayStr}</span>
+                    </div>
                     {userSession.role === 'admin' && (
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">
                         + حدث

@@ -13,6 +13,8 @@ interface PrintPreviewModalProps {
   children: React.ReactNode;
 }
 
+import { getDualDateStringWithDay } from '../utils/helpers';
+
 export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   isOpen,
   onClose,
@@ -28,12 +30,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
 
   if (!isOpen) return null;
 
-  const todayStr = new Date().toLocaleDateString('ar-SA', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const todayStr = getDualDateStringWithDay(new Date());
 
   const handlePrintClick = () => {
     setIsPrinting(true);
@@ -184,7 +181,12 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             </div>
 
             {/* Official Footer & Signature Block */}
-            <div className="mt-10 pt-6 border-t border-dashed border-slate-300 flex justify-end text-center text-xs font-bold text-slate-700">
+            <div className="mt-10 pt-6 border-t border-dashed border-slate-300 flex justify-between text-center text-xs font-bold text-slate-700">
+              <div className="space-y-4 px-12 text-center">
+                <p className="text-slate-700 font-bold">مُعد التقرير</p>
+                <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>
+                <p className="text-slate-900 font-extrabold text-sm">{settings.reportPreparerName || 'مُعد التقرير'}</p>
+              </div>
               <div className="space-y-4 px-12 text-center">
                 <p className="text-slate-700 font-bold">اعتماد مدير المدرسة</p>
                 <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>

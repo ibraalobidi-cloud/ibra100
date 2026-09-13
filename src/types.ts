@@ -145,6 +145,7 @@ export interface SchoolSettings {
   schoolName: string;
   academicYear: string;
   principalName?: string;
+  reportPreparerName?: string; // اسم معد التقرير
   logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة
   morningStartTime: string; // e.g. "07:15"
   lateGracePeriodMinutes: number; // e.g. 5 mins

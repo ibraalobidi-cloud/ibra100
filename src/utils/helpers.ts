@@ -149,3 +149,32 @@ export function exportToCSV(filename: string, rows: object[]) {
     document.body.removeChild(link);
   }
 }
+
+export const getHijriDate = (date: Date | string | number): string => {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  }).format(d);
+};
+
+export const getDualDateString = (date: Date | string | number): string => {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  const gregorian = new Intl.DateTimeFormat('ar-SA', {
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric'
+  }).format(d);
+  const hijri = getHijriDate(d);
+  return `${hijri} هـ  ( ${gregorian} م )`;
+};
+
+export const getDualDateStringWithDay = (date: Date | string | number): string => {
+  const d = new Date(date);
+  if (isNaN(d.getTime())) return '';
+  const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(d);
+  return `${dayName}، ${getDualDateString(d)}`;
+};

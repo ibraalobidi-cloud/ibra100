@@ -7,7 +7,7 @@ import {
 import { 
   Employee, TimetableSlot, SubstituteAssignment, SupervisionDuty, DayOfWeek, SchoolSettings 
 } from '../types';
-import { DAY_LABELS, SHIFT_LABELS, ROLE_LABELS, isTeacherRole } from '../utils/helpers';
+import { DAY_LABELS, SHIFT_LABELS, ROLE_LABELS, isTeacherRole, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 
@@ -30,6 +30,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
     schoolName: 'المدرسة السعودية',
     academicYear: '1447-1448 هـ',
     principalName: 'مدير المدرسة',
+    reportPreparerName: 'معد التقرير',
     morningStartTime: '07:15',
     lateGracePeriodMinutes: 15,
     periodDurationMinutes: 45,
@@ -467,7 +468,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
                     <tbody className="divide-y divide-slate-100">
                       {empSubstitutes.map(sub => (
                         <tr key={sub.id} className="hover:bg-slate-50 transition-colors">
-                          <td className="p-3 font-bold text-slate-800">{sub.date} ({DAY_LABELS[sub.day]})</td>
+                          <td className="p-3 font-bold text-slate-800">{getDualDateString(sub.date)} ({DAY_LABELS[sub.day]})</td>
                           <td className="p-3 font-extrabold text-blue-700">الحصة {sub.periodNumber}</td>
                           <td className="p-3 font-bold text-slate-900">{sub.className}</td>
                           <td className="p-3 text-slate-700 font-medium">{sub.absentTeacherName}</td>
@@ -484,6 +485,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
             <div className="pt-6 border-t border-slate-200 hidden print:block text-xs text-slate-800 space-y-4">
               <div className="flex justify-between items-center font-bold">
                 <div>توقيع الموظف بالاستلام: ..............................</div>
+                <div>مُعد التقرير: {settings.reportPreparerName || '..............................'}</div>
                 <div>اعتماد مدير المدرسة: ..............................</div>
               </div>
               <p className="text-[10px] text-slate-500 text-center pt-2">

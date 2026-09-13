@@ -4,7 +4,7 @@ import {
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserX, AlertTriangle
 } from 'lucide-react';
 import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
-import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV } from '../utils/helpers';
+import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import {
@@ -253,7 +253,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <Clock className="w-5 h-5" />
             </div>
             <div>
-              <p className="text-xs text-amber-800 font-medium">حالات التأخير بتاريخ ({selectedDate})</p>
+              <p className="text-xs text-amber-800 font-medium">حالات التأخير بتاريخ ({getDualDateString(selectedDate)})</p>
               <p className="text-lg font-extrabold text-amber-900">{lateTodayCount} موظفين</p>
             </div>
           </div>
@@ -325,7 +325,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
             <div>
               <h3 className="font-bold text-slate-900 text-sm">
-                قائمة الحضور والتأخير اليومي - {selectedDate}
+                قائمة الحضور والتأخير اليومي - {getDualDateString(selectedDate)}
               </h3>
               <p className="text-xs text-slate-500">
                 الوقت الرسمي المحدد لبداية الطابور: <strong className="text-emerald-700">{settings.morningStartTime} صباحاً</strong> (مهلة {settings.lateGracePeriodMinutes} دقائق)
@@ -804,7 +804,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         title="سجل الحضور والتأخير الصباحي للموظفين"
-        subtitle={`التاريخ: ${selectedDate}`}
+        subtitle={`التاريخ: ${getDualDateString(selectedDate)}`}
         settings={settings}
         orientation="landscape"
       >
@@ -941,7 +941,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   )}
                 </div>
                 <div className="space-y-1 font-bold text-slate-800 text-sm text-left">
-                  <p>التاريخ: {new Date(noticeRecord.date).toLocaleDateString('ar-SA')}</p>
+                  <p>التاريخ: {getDualDateString(noticeRecord.date)}</p>
                   <p>الموضوع: لفت نظر</p>
                 </div>
               </div>
@@ -958,7 +958,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 
                 <p className="text-justify leading-loose">
                   نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وتراكم التأخيرات لتصل إلى <span className="font-bold px-1">{Math.floor(noticeTotalDelay / 60)} ساعة و {noticeTotalDelay % 60} دقيقة</span> خلال الفترة الماضية (7 ساعات فأكثر)، 
-                  حيث كان آخر تأخير مسجل في يوم <span className="font-bold px-1">{new Date(noticeRecord.date).toLocaleDateString('ar-SA')}</span>.
+                  حيث كان آخر تأخير مسجل في يوم <span className="font-bold px-1">{getDualDateString(noticeRecord.date)}</span>.
                 </p>
 
                 <p className="text-justify leading-loose">
@@ -972,6 +972,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 <div className="text-center w-1/3">
                   <p className="font-bold text-slate-900 mb-10">توقيع الموظف بالعلم</p>
                   <div className="border-b-2 border-slate-400 border-dashed w-3/4 mx-auto"></div>
+                </div>
+                <div className="text-center w-1/3">
+                  <p className="font-bold text-slate-900 mb-10">مُعد التقرير</p>
+                  <p className="font-bold text-slate-900">{settings.reportPreparerName || '....................'}</p>
                 </div>
                 <div className="text-center w-1/3">
                   <p className="font-bold text-slate-900 mb-10">مدير المدرسة</p>

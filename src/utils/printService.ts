@@ -1,5 +1,6 @@
 import html2pdf from 'html2pdf.js';
 import { SchoolSettings } from '../types';
+import { getDualDateStringWithDay } from './helpers';
 
 export interface PrintOptions {
   title: string;
@@ -55,12 +56,8 @@ export function buildPrintableHtml(options: PrintOptions): string {
   const schoolName = schoolSettings?.schoolName || 'المدرسة السعودية';
   const academicYear = schoolSettings?.academicYear || '1447-1448 هـ';
   const principalName = schoolSettings?.principalName || 'مدير المدرسة';
-  const todayStr = new Date().toLocaleDateString('ar-SA', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+  const reportPreparerName = schoolSettings?.reportPreparerName || 'مُعد التقرير';
+  const todayStr = getDualDateStringWithDay(new Date());
 
   return `
     <div class="direct-print-root" dir="rtl" style="font-family: 'Tajawal', system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; padding: 24px; box-sizing: border-box; width: 100%;">
@@ -91,7 +88,7 @@ export function buildPrintableHtml(options: PrintOptions): string {
       <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-top: 36px; padding-top: 18px; border-top: 1px dashed #cbd5e1; text-align: center; font-size: 12px; font-weight: 700; color: #334155;">
         <div style="flex: 1;">
           <div>مُعد التقرير / المنسق</div>
-          <div style="border-bottom: 1px dotted #94a3b8; width: 65%; margin: 20px auto 0 auto;"></div>
+          <div style="margin-top: 16px; font-weight: 900; color: #0f172a;">${reportPreparerName}</div>
         </div>
         <div style="flex: 1;">
           <div style="width: 110px; height: 60px; border: 2px dashed #94a3b8; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin: 0 auto; color: #94a3b8; font-size: 10px;">

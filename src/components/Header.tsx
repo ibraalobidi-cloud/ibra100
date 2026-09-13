@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { SchoolSettings, UserSession } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
+import { getDualDateString } from '../utils/helpers';
 
 export type TabType = 'employees' | 'timetable' | 'substitutes' | 'supervision' | 'attendance' | 'calendar' | 'reports' | 'tasks' | 'manager';
 
@@ -72,7 +73,11 @@ export const Header: React.FC<HeaderProps> = ({
               <h1 className="font-black text-lg text-slate-900 dark:text-white tracking-tight leading-none">
                 {settings.schoolName}
               </h1>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1">نظام الإدارة المدرسية الشامل</p>
+              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1 flex items-center gap-1.5">
+                <span>نظام الإدارة المدرسية الشامل</span>
+                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
+                <span className="text-slate-500 dark:text-slate-400">{getDualDateString(new Date())}</span>
+              </p>
             </div>
           </div>
 
