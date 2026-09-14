@@ -14,7 +14,6 @@ export interface Employee {
   name: string;
   role: EmployeeRole;
   subject: string; // المادة أو التخصص
-  department: string; // القسم
   phone: string;
   email: string;
   maxPeriodsPerWeek: number; // نصاب الحصص الأسبوعي

@@ -174,7 +174,6 @@ export function parseNoorData(
       name: rawName,
       role: mappedRole,
       subject: rawSubject || 'اللغة العربية',
-      department: rawDept || 'قسم المعلمين',
       phone: rawPhone || `05${Math.floor(10000000 + Math.random() * 90000000)}`,
       email: rawEmail || `${nationalId}@school.edu.sa`,
       maxPeriodsPerWeek: validQuota,

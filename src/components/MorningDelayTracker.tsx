@@ -360,7 +360,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       </div>
                       <div>
                         <h4 className="font-bold text-slate-900 text-sm">{emp.name}</h4>
-                        <p className="text-xs text-slate-500 font-medium">{emp.subject} • {emp.department}</p>
+                        <p className="text-xs text-slate-500 font-medium">{emp.subject}</p>
                       </div>
                     </div>
 

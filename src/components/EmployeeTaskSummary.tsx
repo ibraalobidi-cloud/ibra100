@@ -61,8 +61,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
     const matchesSearch = 
       emp.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       emp.nationalId.includes(searchTerm) ||
-      emp.subject.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      emp.department.toLowerCase().includes(searchTerm.toLowerCase());
+      emp.subject.toLowerCase().includes(searchTerm.toLowerCase());
     
     if (!matchesSearch) return false;
     
@@ -244,7 +243,6 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
                   </div>
                   <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-3 font-medium">
                     <span>التخصص: <strong className="text-slate-700 dark:text-slate-200">{selectedEmployee.subject}</strong></span>
-                    <span>القسم: <strong className="text-slate-700 dark:text-slate-200">{selectedEmployee.department}</strong></span>
                     <span>السجل: <strong className="text-slate-700 dark:text-slate-200 font-mono">{selectedEmployee.nationalId}</strong></span>
                   </p>
                 </div>

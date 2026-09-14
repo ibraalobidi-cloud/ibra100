@@ -55,7 +55,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
     name: '',
     role: 'teacher_m' as EmployeeRole,
     subject: 'اللغة العربية',
-    department: 'قسم اللغة العربية',
     phone: '',
     email: '',
     maxPeriodsPerWeek: 24,
@@ -82,7 +81,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
       name: '',
       role: 'teacher_m',
       subject: 'اللغة العربية',
-      department: 'قسم اللغة العربية',
       phone: '',
       email: '',
       maxPeriodsPerWeek: 24,
@@ -99,7 +97,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
       name: emp.name,
       role: emp.role,
       subject: emp.subject,
-      department: emp.department,
       phone: emp.phone,
       email: emp.email,
       maxPeriodsPerWeek: Math.min(24, Math.max(0, emp.maxPeriodsPerWeek || 0)),
@@ -231,7 +228,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
         'الاسم الكامل': emp.name,
         'المسمى الوظيفي': ROLE_LABELS[emp.role],
         'المادة / التخصص': emp.subject,
-        'القسم': emp.department,
         'رقم الهاتف': emp.phone,
         'البريد الإلكتروني': emp.email,
         'الحصص الموزعة': assignedSlots,
@@ -714,17 +710,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               {isTeacherRole(formData.role) && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-medium text-slate-700 mb-1">القسم / الإدارة</label>
-                    <input
-                      type="text"
-                      placeholder="مثال: قسم العلوم"
-                      value={formData.department}
-                      onChange={e => setFormData({ ...formData, department: e.target.value })}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-
-                  <div>
                     <label className="block font-medium text-slate-700 mb-1">
                       نصاب الحصص الأسبوعي <span className="text-[11px] font-normal text-emerald-700">(الحد الأقصى 24 حصة)</span>
                     </label>
@@ -1093,7 +1078,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                 rows={4}
                 value={noorRawText}
                 onChange={e => handleParseNoorInput(e.target.value)}
-                placeholder="السجل المدني	اسم الموظف	الوظيفة	التخصص	القسم	الجوال...&#10;1098765432	سعد القحطاني	معلم	اللغة العربية	قسم العربي	0501234567"
+                placeholder="السجل المدني	اسم الموظف	الوظيفة	التخصص	الجوال...&#10;1098765432	سعد القحطاني	معلم	اللغة العربية	0501234567"
                 className="w-full p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition-all text-slate-800"
               />
             </div>
@@ -1122,7 +1107,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                         <th className="p-2.5">الاسم الكامل</th>
                         <th className="p-2.5">الوظيفة</th>
                         <th className="p-2.5">التخصص / المادة</th>
-                        <th className="p-2.5">القسم</th>
                         <th className="p-2.5">النصاب</th>
                       </tr>
                     </thead>
@@ -1137,7 +1121,6 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                             </span>
                           </td>
                           <td className="p-2.5 font-semibold text-emerald-700">{emp.subject}</td>
-                          <td className="p-2.5 text-slate-500">{emp.department}</td>
                           <td className="p-2.5 font-bold text-slate-800">{emp.maxPeriodsPerWeek} حصة</td>
                         </tr>
                       ))}
