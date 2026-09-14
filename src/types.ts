@@ -80,7 +80,7 @@ export interface SubstituteAssignment {
 export interface SupervisionDuty {
   id: string;
   day: DayOfWeek;
-  shiftType: 'morning_assembly' | 'first_recess' | 'second_recess' | 'dismissal' | 'general_corridors';
+  shiftType: 'morning_assembly' | 'first_recess' | 'second_recess' | 'dismissal' | 'general_corridors' | 'daily_admin_supervision';
   zone: string; // المنطقة أو الموقع
   assignedEmployees: {
     employeeId: string;

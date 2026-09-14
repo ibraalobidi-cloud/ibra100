@@ -90,6 +90,12 @@ const SHIFT_TYPES_MAP: Record<string, { label: string; icon: any; color: string;
     color: 'text-slate-600',
     badgeBg: 'bg-slate-100 text-slate-800 border-slate-200' 
   },
+  daily_admin_supervision: {
+    label: 'الإشراف اليومي (إداريين)',
+    icon: ShieldCheck,
+    color: 'text-rose-600',
+    badgeBg: 'bg-rose-50 text-rose-800 border-rose-200'
+  }
 };
 
 const DAYS: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -137,8 +143,15 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
   const [substituteModalEmpId, setSubstituteModalEmpId] = useState<string | null>(null);
   const [selectedSubTeacherId, setSelectedSubTeacherId] = useState<string>('');
 
-  // Filter teachers (isTeacherRole)
-  const availableTeachers = employees.filter(e => isTeacherRole(e.role));
+  // Filter employees
+  const availableEmployeesAddModal = newShiftType === 'daily_admin_supervision'
+    ? employees.filter(e => !isTeacherRole(e.role))
+    : employees.filter(e => isTeacherRole(e.role));
+    
+  const substituteDuty = supervisionDuties.find(d => d.id === substituteModalDutyId);
+  const availableEmployeesSubModal = substituteDuty?.shiftType === 'daily_admin_supervision'
+    ? employees.filter(e => !isTeacherRole(e.role))
+    : employees.filter(e => isTeacherRole(e.role));
 
   // Duties for selected day
   const dayDuties = supervisionDuties.filter(d => d.day === selectedDay);
@@ -218,7 +231,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
           </div>
           <h2 className="text-[12px] leading-[20px] font-bold tracking-tight text-slate-900 flex items-center gap-2">جدول المناوبة والإشراف اليومي</h2>
           <p className="text-slate-300 text-xs sm:text-sm mt-1">
-            متابعة مناوبة المعلمين في الطابور والفسحة والانصراف وتوزيع مناطق الإشراف المدرسية
+            متابعة مناوبة الموظفين في الطابور والفسحة والانصراف وتوزيع مناطق الإشراف المدرسية
           </p>
         </div>
 
@@ -385,7 +398,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
               <h3 className="text-sm font-bold text-slate-800">لا يوجد مناوبات مسجلة ليوم {DAYS_MAP[selectedDay]?.ar}</h3>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                انقر على زر "إضافة منطقة / تكليف مناوبة جديد" لتحديد مناطق المناوبة وتعيين المعلمين المناوبين لهذا اليوم.
+                انقر على زر "إضافة منطقة / تكليف مناوبة جديد" لتحديد مناطق المناوبة وتعيين الموظفين المناوبين لهذا اليوم.
               </p>
               <button
                 onClick={handleOpenAddModal}
@@ -434,7 +447,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                       <div className="p-4 space-y-3">
                         <p className="text-xs font-semibold text-slate-600 flex items-center gap-1">
                           <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>المعلمون المناوبون المكلفون:</span>
+                          <span>الموظفون المناوبون المكلفون:</span>
                         </p>
 
                         <div className="space-y-2">
@@ -759,7 +772,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               </div>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">تحديد المعلمين المناوبين:</label>
+                <label className="font-bold text-slate-700 block mb-1">تحديد الموظفين المناوبين:</label>
                 <div className="flex gap-2 mb-2">
                   <select
                     onChange={(e) => {
@@ -768,8 +781,8 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                     }}
                     className="flex-1 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-medium text-slate-800 focus:outline-none focus:border-emerald-500"
                   >
-                    <option value="">-- اضغط لاختيار معلم وإضافته للتكليف --</option>
-                    {availableTeachers.map(t => (
+                    <option value="">-- اضغط لاختيار موظف وإضافته للتكليف --</option>
+                    {availableEmployeesAddModal.map(t => (
                       <option key={t.id} value={t.id}>
                         {t.name} ({t.subject})
                       </option>
@@ -779,7 +792,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
 
                 {newSelectedEmployees.length > 0 && (
                   <div className="space-y-1.5 bg-slate-50 p-3 rounded-xl border border-slate-200">
-                    <span className="text-[11px] text-slate-500 block mb-1">المعلمون المضافون:</span>
+                    <span className="text-[11px] text-slate-500 block mb-1">الموظفون المضافون:</span>
                     {newSelectedEmployees.map(item => {
                       const emp = employees.find(e => e.id === item.employeeId);
                       return (
@@ -877,14 +890,14 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               </p>
 
               <div>
-                <label className="font-bold text-slate-700 block mb-1">المعلم البديل:</label>
+                <label className="font-bold text-slate-700 block mb-1">المكلف البديل:</label>
                 <select
                   value={selectedSubTeacherId}
                   onChange={(e) => setSelectedSubTeacherId(e.target.value)}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:outline-none focus:border-indigo-500"
                 >
-                  <option value="">-- اختر المعلم البديل --</option>
-                  {availableTeachers
+                  <option value="">-- اختر الموظف البديل --</option>
+                  {availableEmployeesSubModal
                     .filter(t => t.id !== substituteModalEmpId)
                     .map(t => (
                       <option key={t.id} value={t.id}>
@@ -954,7 +967,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 <tr className="bg-slate-100 font-bold">
                   <th className="p-2 border">فترة المناوبة</th>
                   <th className="p-2 border">منطقة الإشراف</th>
-                  <th className="p-2 border">المعلم المكلف</th>
+                  <th className="p-2 border">الموظف المكلف</th>
                   <th className="p-2 border">المشرف المسؤول (رئيس الفرقة)</th>
                   <th className="p-2 border">حالة الحضور والإنجاز</th>
                 </tr>
