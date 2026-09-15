@@ -483,7 +483,6 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
             <div className="pt-6 border-t border-slate-200 hidden print:block text-xs text-slate-800 space-y-4">
               <div className="flex justify-between items-center font-bold">
                 <div>توقيع الموظف بالاستلام: ..............................</div>
-                <div>مُعد التقرير: {settings.reportPreparerName || '..............................'}</div>
                 <div>اعتماد مدير المدرسة: ..............................</div>
               </div>
               <p className="text-[10px] text-slate-500 text-center pt-2">

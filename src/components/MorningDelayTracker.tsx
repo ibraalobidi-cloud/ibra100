@@ -969,15 +969,11 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               </div>
 
               <div className="flex justify-between items-end pt-20">
-                <div className="text-center w-1/3">
+                <div className="text-center w-1/2">
                   <p className="font-bold text-slate-900 mb-10">توقيع الموظف بالعلم</p>
-                  <div className="border-b-2 border-slate-400 border-dashed w-3/4 mx-auto"></div>
+                  <div className="border-b-2 border-slate-400 border-dashed w-1/2 mx-auto"></div>
                 </div>
-                <div className="text-center w-1/3">
-                  <p className="font-bold text-slate-900 mb-10">مُعد التقرير</p>
-                  <p className="font-bold text-slate-900">{settings.reportPreparerName || '....................'}</p>
-                </div>
-                <div className="text-center w-1/3">
+                <div className="text-center w-1/2">
                   <p className="font-bold text-slate-900 mb-10">مدير المدرسة</p>
                   <p className="font-bold text-slate-900">{settings.principalName || '....................'}</p>
                 </div>
