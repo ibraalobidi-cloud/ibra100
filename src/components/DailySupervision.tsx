@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
   Plus, 
@@ -39,6 +39,7 @@ interface DailySupervisionProps {
   supervisionDuties: SupervisionDuty[];
   supervisionLogs: DailySupervisionLog[];
   settings: SchoolSettings;
+  userRole?: string;
   onAddDuty: (duty: Omit<SupervisionDuty, 'id'>) => void;
   onDeleteDuty: (dutyId: string) => void;
   onClearDuties?: () => void;
@@ -105,6 +106,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
   supervisionDuties,
   supervisionLogs,
   settings,
+  userRole,
   onAddDuty,
   onDeleteDuty,
   onClearDuties,
@@ -126,8 +128,10 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
     return 'Sunday';
   };
 
+  const isAdmin = !isTeacherRole(userRole || 'teacher');
+
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(getDayFromDate(selectedDate));
-  const [activeTab, setActiveTab] = useState<'daily_check' | 'weekly_matrix'>('daily_check');
+  const [activeTab, setActiveTab] = useState<'daily_check' | 'weekly_matrix' | 'admin_supervision'>('daily_check');
   const [printType, setPrintType] = useState<'none' | 'daily' | 'weekly'>('none');
 
   // Add duty modal state
@@ -155,12 +159,22 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
 
   // Duties for selected day
   const dayDuties = supervisionDuties.filter(d => d.day === selectedDay);
+  
+  const displayedDuties = activeTab === 'admin_supervision'
+    ? dayDuties.filter(d => d.shiftType === 'daily_admin_supervision')
+    : dayDuties.filter(d => d.shiftType !== 'daily_admin_supervision');
 
   // Today's logs
   const todaysLogs = supervisionLogs.filter(l => l.date === selectedDate);
 
+  useEffect(() => {
+    if (!isAdmin && activeTab === 'admin_supervision') {
+      setActiveTab('daily_check');
+    }
+  }, [isAdmin, activeTab]);
+
   const handleOpenAddModal = () => {
-    setNewShiftType('morning_assembly');
+    setNewShiftType(activeTab === 'admin_supervision' ? 'daily_admin_supervision' : 'morning_assembly');
     setNewZone('');
     setNewSelectedEmployees([]);
     setNewNotes('');
@@ -352,6 +366,19 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
             <Clock className="w-4 h-4" />
             <span>متابعة مناوبة اليوم ({DAYS_MAP[selectedDay]?.ar})</span>
           </button>
+          {isAdmin && (
+            <button
+              onClick={() => setActiveTab('admin_supervision')}
+              className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
+                activeTab === 'admin_supervision'
+                  ? 'bg-rose-600 text-white shadow-xs'
+                  : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              }`}
+            >
+              <ShieldCheck className="w-4 h-4" />
+              <span>الإشراف اليومي (إداريين)</span>
+            </button>
+          )}
           <button
             onClick={() => setActiveTab('weekly_matrix')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
@@ -383,17 +410,17 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         </div>
       </div>
 
-      {/* Tab 1: Daily Check & Supervision Roster */}
-      {activeTab === 'daily_check' && (
+      {/* Tab 1 & 3: Daily Check & Admin Supervision Roster */}
+      {(activeTab === 'daily_check' || activeTab === 'admin_supervision') && (
         <div className="space-y-6">
           <div className="hidden print:block text-center border-b border-slate-300 pb-4">
             <h1 className="text-xl font-bold">{settings.schoolName}</h1>
             <h2 className="text-lg font-bold text-slate-800 mt-1">
-              جدول وكشف المناوبة والإشراف اليومي - يوم {DAYS_MAP[selectedDay]?.ar} ({selectedDate})
+              {activeTab === 'admin_supervision' ? 'جدول الإشراف اليومي للإداريين - يوم' : 'جدول وكشف المناوبة والإشراف اليومي - يوم'} {DAYS_MAP[selectedDay]?.ar} ({selectedDate})
             </h2>
           </div>
 
-          {dayDuties.length === 0 ? (
+          {displayedDuties.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center space-y-3">
               <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
               <h3 className="text-sm font-bold text-slate-800">لا يوجد مناوبات مسجلة ليوم {DAYS_MAP[selectedDay]?.ar}</h3>
@@ -410,7 +437,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {dayDuties.map(duty => {
+              {displayedDuties.map(duty => {
                 const shiftConfig = SHIFT_TYPES_MAP[duty.shiftType] || SHIFT_TYPES_MAP.general_corridors;
                 const ShiftIcon = shiftConfig.icon;
 
@@ -996,7 +1023,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 </tr>
               </thead>
               <tbody>
-                {dayDuties.map(duty => {
+                {displayedDuties.map(duty => {
                   const shiftInfo = SHIFT_TYPES_MAP[duty.shiftType] || { label: duty.shiftType };
                   return duty.assignedEmployees.map((ae, idx) => {
                     const log = todaysLogs.find(l => l.dutyId === duty.id && l.employeeId === ae.employeeId);

@@ -1224,6 +1224,7 @@ export default function App() {
                 supervisionDuties={supervisionDuties}
                 supervisionLogs={supervisionLogs}
                 settings={settings}
+                userRole={userSession.role}
                 onAddDuty={handleAddSupervisionDuty}
                 onDeleteDuty={handleDeleteSupervisionDuty}
                 onClearDuties={handleClearSupervisionDuties}
