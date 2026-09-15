@@ -622,6 +622,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   <th className="p-3 border-l border-slate-200 font-bold">الفسحة الأولى</th>
                   <th className="p-3 border-l border-slate-200 font-bold">الفسحة الثانية</th>
                   <th className="p-3 border-l border-slate-200 font-bold">الانصراف والحافلات</th>
+                  <th className="p-3 border-l border-slate-200 font-bold bg-rose-50 text-rose-800">الإشراف (إداريين)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -631,6 +632,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   const firstRecessDuties = dutiesForDay.filter(d => d.shiftType === 'first_recess');
                   const secondRecessDuties = dutiesForDay.filter(d => d.shiftType === 'second_recess');
                   const dismissalDuties = dutiesForDay.filter(d => d.shiftType === 'dismissal');
+                  const adminSupervisionDuties = dutiesForDay.filter(d => d.shiftType === 'daily_admin_supervision');
 
                   return (
                     <tr key={day} className="hover:bg-slate-50/80 transition-colors">
@@ -699,7 +701,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                       </td>
 
                       {/* Dismissal */}
-                      <td className="p-3 align-top">
+                      <td className="p-3 border-l border-slate-200 align-top">
                         {dismissalDuties.length === 0 ? (
                           <span className="text-slate-300 italic text-[11px]">- لا يوجد -</span>
                         ) : (
@@ -709,6 +711,26 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {d.assignedEmployees.map(e => (
                                   <span key={e.employeeId} className="bg-indigo-50 text-indigo-900 border border-indigo-200 px-1.5 py-0.5 rounded text-[10px] font-bold">
+                                    {e.employeeName} {e.isLeader ? '(رئيس)' : ''}
+                                  </span>
+                                ))}
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </td>
+
+                      {/* Admin Supervision */}
+                      <td className="p-3 align-top bg-rose-50/30">
+                        {adminSupervisionDuties.length === 0 ? (
+                          <span className="text-slate-300 italic text-[11px]">- لا يوجد -</span>
+                        ) : (
+                          adminSupervisionDuties.map(d => (
+                            <div key={d.id} className="mb-2 last:mb-0">
+                              <p className="font-semibold text-rose-800 text-[11px]">{d.zone}</p>
+                              <div className="flex flex-wrap gap-1 mt-1">
+                                {d.assignedEmployees.map(e => (
+                                  <span key={e.employeeId} className="bg-rose-50 text-rose-900 border border-rose-200 px-1.5 py-0.5 rounded text-[10px] font-bold">
                                     {e.employeeName} {e.isLeader ? '(رئيس)' : ''}
                                   </span>
                                 ))}
@@ -756,6 +778,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   <option value="second_recess">الفسحة الثانية</option>
                   <option value="dismissal">الانصراف وركوب الحافلات</option>
                   <option value="general_corridors">الإشراف العام والممرات</option>
+                  <option value="daily_admin_supervision">الإشراف اليومي (إداريين)</option>
                 </select>
               </div>
 
@@ -1008,6 +1031,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   <th className="p-2 border font-bold">الفسحة الأولى</th>
                   <th className="p-2 border font-bold">الفسحة الثانية</th>
                   <th className="p-2 border font-bold">الانصراف والحافلات</th>
+                  <th className="p-2 border font-bold bg-slate-200">الإشراف (إداريين)</th>
                 </tr>
               </thead>
               <tbody>
@@ -1017,6 +1041,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   const firstRecessDuties = dutiesForDay.filter(d => d.shiftType === 'first_recess');
                   const secondRecessDuties = dutiesForDay.filter(d => d.shiftType === 'second_recess');
                   const dismissalDuties = dutiesForDay.filter(d => d.shiftType === 'dismissal');
+                  const adminSupervisionDuties = dutiesForDay.filter(d => d.shiftType === 'daily_admin_supervision');
                   
                   const renderDutyCell = (duties: typeof supervisionDuties) => (
                     <td className="p-2 border align-top">
@@ -1050,6 +1075,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                       {renderDutyCell(firstRecessDuties)}
                       {renderDutyCell(secondRecessDuties)}
                       {renderDutyCell(dismissalDuties)}
+                      {renderDutyCell(adminSupervisionDuties)}
                     </tr>
                   );
                 })}

@@ -22,6 +22,7 @@ export const SHIFT_LABELS: Record<string, string> = {
   second_recess: 'الفسحة الثانية',
   dismissal: 'الانصراف وتأمين الطلاب',
   general_corridors: 'إشراف الممرات العامة',
+  daily_admin_supervision: 'الإشراف اليومي (إداريين)',
 };
 
 export const ROLE_LABELS: Record<string, string> = {
