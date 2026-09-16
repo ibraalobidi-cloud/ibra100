@@ -3,7 +3,7 @@ import {
   Clock, AlertCircle, CheckCircle2, UserCheck, Calendar, Filter, Plus, 
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserX, AlertTriangle
 } from 'lucide-react';
-import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
+import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus, AcademicEvent } from '../types';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -21,6 +21,7 @@ interface MorningDelayTrackerProps {
   attendanceRecords: MorningAttendanceRecord[];
   employees: Employee[];
   settings: SchoolSettings;
+  academicEvents: AcademicEvent[];
   onAddRecord: (record: Omit<MorningAttendanceRecord, 'id'>) => void;
   onUpdateRecord: (record: MorningAttendanceRecord) => void;
   onDeleteRecord: (recordId: string) => void;
@@ -30,6 +31,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   attendanceRecords,
   employees,
   settings,
+  academicEvents,
   onAddRecord,
   onUpdateRecord,
   onDeleteRecord,
@@ -59,8 +61,17 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     isApproved: true,
   });
 
+  const currentHoliday = React.useMemo(() => {
+    return academicEvents.find(
+      e => e.type === 'holiday' && e.startDate <= selectedDate && (!e.endDate || e.endDate >= selectedDate)
+    );
+  }, [academicEvents, selectedDate]);
+
+  const isHoliday = !!currentHoliday;
+
   // Calculate stats
   const selectedDateRecords = attendanceRecords.filter(r => r.date === selectedDate);
+
   const lateTodayCount = selectedDateRecords.filter(r => r.status === 'late' || r.status === 'excused').length;
   const onTimeTodayCount = selectedDateRecords.filter(r => r.status === 'on_time').length;
 
@@ -340,20 +351,32 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className="w-full pr-9 pl-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
+                disabled={isHoliday}
               />
             </div>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {employees
-              .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
-              .map(emp => {
-                const record = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
-                const currentArrTime = record ? record.arrivalTime : '07:15';
-                const isLate = record ? (record.status === 'late' || record.status === 'excused') : false;
+          {isHoliday ? (
+            <div className="p-12 text-center flex flex-col items-center justify-center bg-emerald-50/50">
+              <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
+                <Calendar className="w-8 h-8" />
+              </div>
+              <h3 className="text-lg font-bold text-slate-800 mb-2">إجازة رسمية: {currentHoliday?.title}</h3>
+              <p className="text-sm text-slate-500 max-w-md">
+                التاريخ المحدد يقع ضمن الإجازات الرسمية المعتمدة في التقويم المدرسي. تم إيقاف رصد الغياب والتأخير لهذا اليوم.
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {employees
+                .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
+                .map(emp => {
+                  const record = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
+                  const currentArrTime = record ? record.arrivalTime : '07:15';
+                  const isLate = record ? (record.status === 'late' || record.status === 'excused') : false;
 
-                return (
-                  <div key={emp.id} className="p-4 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  return (
+                    <div key={emp.id} className="p-4 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
                       <div className={`w-10 h-10 rounded-xl ${emp.avatarColor || 'bg-slate-700'} text-white flex items-center justify-center font-bold text-sm`}>
                         {emp.name.charAt(0)}
@@ -383,7 +406,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                               record?.reasonCategory || 'traffic',
                               record?.reasonDetails || '',
                               record?.isApproved ?? true
-                            );
+                            )
                           }}
                           className="font-bold text-slate-900 bg-transparent focus:outline-none"
                         />
@@ -419,7 +442,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             record?.reasonCategory || 'other',
                             isCurrentlyAbsent ? '' : 'تسجيل غياب اليوم',
                             false
-                          );
+                          )
                         }}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
                           record?.status === 'absent'
@@ -446,7 +469,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   </div>
                 );
               })}
-          </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -554,7 +578,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       </div>
                     </td>
                   </tr>
-                )})}
+                );
+              })}
               </tbody>
             </table>
           </div>
@@ -658,7 +683,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                               </div>
                             </td>
                           </tr>
-                        )})}
+                        )
+                })}
                       </tbody>
                     </table>
                   </div>
@@ -820,7 +846,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       </div>
                     </td>
                   </tr>
-                )})
+                );
+              })
               ) : (
                 <tr>
                   <td colSpan={6} className="p-4 text-center text-slate-400 font-bold">لا توجد بيانات تأخير للشهر المحدد.</td>
