@@ -580,9 +580,30 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                   )}
 
                   {totalLateMins > 0 && (
-                    <div className="flex items-center gap-1.5 text-[10px] text-amber-700 bg-amber-50 px-2 py-0.5 rounded-lg">
-                      <Clock className="w-3 h-3" />
-                      <span>إجمالي تأخير الشُهر: <strong>{formatMinutes(totalLateMins)}</strong></span>
+                    <div className="mt-2.5 bg-slate-50 p-2 rounded-xl border border-slate-100">
+                      <div className="flex justify-between items-center text-[11px] mb-1">
+                        <span className="text-slate-600 font-medium">سجل التأخير التراكمي:</span>
+                        <span className="font-bold text-slate-800">
+                          {formatMinutes(totalLateMins)}
+                        </span>
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                        <div
+                          className={`h-full transition-all ${
+                            totalLateMins >= 420 ? 'bg-rose-500' : totalLateMins >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                          }`}
+                          style={{ width: `${Math.min((totalLateMins / 420) * 100, 100)}%` }}
+                        />
+                      </div>
+                      {totalLateMins >= 420 ? (
+                        <p className="text-[10px] text-rose-600 mt-1.5 font-bold flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3" /> تم تجاوز الحد المسموح (7 ساعات)
+                        </p>
+                      ) : totalLateMins >= 300 ? (
+                        <p className="text-[10px] text-amber-600 mt-1.5 font-bold flex items-center gap-1">
+                          <AlertCircle className="w-3 h-3" /> اقترب من حد لفت النظر (7 ساعات)
+                        </p>
+                      ) : null}
                     </div>
                   )}
                 </div>

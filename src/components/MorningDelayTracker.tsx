@@ -629,10 +629,13 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           <th className="p-3 text-center">عدد مرات التأخير</th>
                           <th className="p-3 text-center">إجمالي الدقائق</th>
                           <th className="p-3 text-center">إجمالي الساعات</th>
+                          <th className="p-3 text-center w-1/4">مؤشر التأخير التراكمي</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
-                        {allStatsData.map((stat, index) => (
+                        {allStatsData.map((stat, index) => {
+                          const percentage = Math.min((stat.totalDelay / 420) * 100, 100);
+                          return (
                           <tr key={stat.employeeName} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 text-slate-500 font-medium w-10 text-center">{index + 1}</td>
                             <td className="p-3 font-bold text-slate-800">{stat.employeeName}</td>
@@ -641,8 +644,21 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             <td className="p-3 text-center font-bold text-rose-700">
                               {Math.floor(stat.totalDelay / 60)} س و {stat.totalDelay % 60} د
                             </td>
+                            <td className="p-3 align-middle">
+                              <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden flex">
+                                <div 
+                                  className={`h-2.5 rounded-full transition-all ${
+                                    stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                                  }`} 
+                                  style={{ width: `${percentage}%` }}
+                                ></div>
+                              </div>
+                              <div className="text-[10px] text-center mt-1 text-slate-500">
+                                {stat.totalDelay >= 420 ? 'تم تجاوز 7 ساعات' : stat.totalDelay >= 300 ? 'اقترب من لفت النظر' : 'ضمن الحد المقبول'}
+                              </div>
+                            </td>
                           </tr>
-                        ))}
+                        )})}
                       </tbody>
                     </table>
                   </div>
@@ -774,11 +790,14 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 <th className="p-2 border text-center">عدد مرات التأخير</th>
                 <th className="p-2 border text-center">إجمالي الدقائق</th>
                 <th className="p-2 border text-center">إجمالي الساعات</th>
+                <th className="p-2 border text-center w-32">مؤشر التأخير التراكمي</th>
               </tr>
             </thead>
             <tbody>
               {allStatsData.length > 0 ? (
-                allStatsData.map((stat, index) => (
+                allStatsData.map((stat, index) => {
+                  const percentage = Math.min((stat.totalDelay / 420) * 100, 100);
+                  return (
                   <tr key={stat.employeeName}>
                     <td className="p-2 border text-center">{index + 1}</td>
                     <td className="p-2 border font-bold">{stat.employeeName}</td>
@@ -787,11 +806,24 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-2 border text-center font-bold text-rose-700">
                       {Math.floor(stat.totalDelay / 60)} س و {stat.totalDelay % 60} د
                     </td>
+                    <td className="p-2 border align-middle">
+                      <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden flex">
+                        <div 
+                          className={`h-1.5 rounded-full ${
+                            stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                          }`} 
+                          style={{ width: `${percentage}%` }}
+                        ></div>
+                      </div>
+                      <div className="text-[8px] text-center mt-0.5 text-slate-500">
+                        {stat.totalDelay >= 420 ? 'تم تجاوز 7 ساعات' : stat.totalDelay >= 300 ? 'اقترب من لفت النظر' : 'ضمن الحد المقبول'}
+                      </div>
+                    </td>
                   </tr>
-                ))
+                )})
               ) : (
                 <tr>
-                  <td colSpan={5} className="p-4 text-center text-slate-400 font-bold">لا توجد بيانات تأخير للشهر المحدد.</td>
+                  <td colSpan={6} className="p-4 text-center text-slate-400 font-bold">لا توجد بيانات تأخير للشهر المحدد.</td>
                 </tr>
               )}
             </tbody>
