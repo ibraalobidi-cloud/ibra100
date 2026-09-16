@@ -26,7 +26,8 @@ import {
   SubstituteAssignment, 
   MorningAttendanceRecord, 
   DayOfWeek,
-  SchoolSettings 
+  SchoolSettings,
+  SupervisionDuty 
 } from '../types';
 import { DAYS_MAP, isTeacherRole } from '../utils/helpers';
 import { detectUncoveredPeriods, UncoveredPeriodAlert } from '../utils/vacantAlerts';
@@ -39,6 +40,7 @@ interface SubstituteManagementProps {
   substituteAssignments: SubstituteAssignment[];
   attendanceRecords: MorningAttendanceRecord[];
   settings: SchoolSettings;
+  supervisionDuties?: SupervisionDuty[];
   onAddSubstituteAssignment: (assignment: Omit<SubstituteAssignment, 'id' | 'createdAt'>) => void;
   onDeleteSubstituteAssignment: (id: string) => void;
   onOpenEmailAlertsModal?: () => void;
@@ -52,6 +54,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   substituteAssignments,
   attendanceRecords,
   settings,
+  supervisionDuties = [],
   onAddSubstituteAssignment,
   onDeleteSubstituteAssignment,
   onOpenEmailAlertsModal,
@@ -92,40 +95,24 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
       const existingAssignment = substituteAssignments.find(
         a => a.date === selectedDate && a.periodNumber === slot.periodNumber && a.absentTeacherId === teacherId
       );
+
       if (existingAssignment) return;
 
-      // Find available candidates
-      const busyTeacherIds = new Set(
-        timetableSlots
-          .filter(s => s.day === selectedDay && s.periodNumber === slot.periodNumber)
-          .map(s => s.employeeId)
-      );
-
-      const alreadySubstitutedTeacherIds = new Set(
-        substituteAssignments
-          .filter(a => a.date === selectedDate && a.periodNumber === slot.periodNumber)
-          .map(a => a.substituteTeacherId)
-      );
-
-      const availableCandidates = employees.filter(t => 
-        t.role.startsWith('teacher') &&
-        t.id !== teacherId && 
-        !busyTeacherIds.has(t.id) &&
-        !alreadySubstitutedTeacherIds.has(t.id) &&
-        t.status === 'active'
-      );
+      // Find available candidates using the smart algorithm
+      const availableCandidates = getAvailableSubstituteCandidates(slot.periodNumber, slot.subject, teacherId);
 
       if (availableCandidates.length > 0) {
-        // Sort candidates by current load (timetable + existing subs + local new subs)
-        const candidateLoads = availableCandidates.map(t => {
-          const timetableLoad = timetableSlots.filter(s => s.employeeId === t.id && s.day === selectedDay).length;
-          const subLoad = substituteAssignments.filter(a => a.date === selectedDate && a.substituteTeacherId === t.id).length;
-          const localLoad = localLoads.get(t.id) || 0;
-          return { teacher: t, load: timetableLoad + subLoad + localLoad };
-        });
+        // Find the best candidate that hasn't been locally overloaded yet
+        let bestCandidate = availableCandidates[0];
+        let lowestLoad = (localLoads.get(bestCandidate.id) || 0);
 
-        candidateLoads.sort((a, b) => a.load - b.load);
-        const bestCandidate = candidateLoads[0].teacher;
+        for (const candidate of availableCandidates) {
+          const load = localLoads.get(candidate.id) || 0;
+          if (load < lowestLoad) {
+            lowestLoad = load;
+            bestCandidate = candidate;
+          }
+        }
 
         // Increase local load
         localLoads.set(bestCandidate.id, (localLoads.get(bestCandidate.id) || 0) + 1);
@@ -143,7 +130,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           substituteTeacherId: bestCandidate.id,
           substituteTeacherName: bestCandidate.name,
           absenceReason: absenceReason,
-          notes: 'إسناد تلقائي',
+          notes: 'اقتراح ذكي تلقائي',
           isPending: false
         });
       }
@@ -173,7 +160,8 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   const selectedAbsentTeacher = employees.find(e => e.id === selectedAbsentTeacherId);
 
   // Find available teachers for a specific period on the selected day
-  const getAvailableSubstituteCandidates = (periodNum: number) => {
+  const getAvailableSubstituteCandidates = (periodNum: number, targetSubject?: string, absentId?: string) => {
+    const absentTeacherId = absentId || selectedAbsentTeacherId;
     // Teachers who have a timetable slot in this day and period
     const busyTeacherIds = new Set(
       timetableSlots
@@ -188,13 +176,51 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         .map(a => a.substituteTeacherId)
     );
 
+    // Teachers who have ANY supervision duty on this day
+    const supervisionTeacherIds = new Set(
+      supervisionDuties
+        .filter(d => d.day === selectedDay)
+        .flatMap(d => d.assignedEmployees.map(e => e.employeeId))
+    );
+
+    // Calculate total substitute assignments THIS WEEK for fairness (proxy: all logged substitute assignments)
+    const weeklySubCounts = new Map<string, number>();
+    substituteAssignments.forEach(a => {
+      weeklySubCounts.set(a.substituteTeacherId, (weeklySubCounts.get(a.substituteTeacherId) || 0) + 1);
+    });
+
     // Filter available teachers
-    return teachers.filter(t => 
-      t.id !== selectedAbsentTeacherId && 
+    let available = teachers.filter(t => 
+      t.id !== absentTeacherId && 
       !busyTeacherIds.has(t.id) &&
       !alreadySubstitutedTeacherIds.has(t.id) &&
       t.status === 'active'
     );
+
+    // Smart Suggestion Algorithm (الاقتراح الذكي)
+    available.sort((a, b) => {
+      // 1. Same subject gets high priority (التخصص)
+      const aSameSubject = targetSubject && a.subject === targetSubject ? 1 : 0;
+      const bSameSubject = targetSubject && b.subject === targetSubject ? 1 : 0;
+      if (aSameSubject !== bSameSubject) return bSameSubject - aSameSubject; // Descending
+
+      // 2. Avoid supervision duty on this day (المناوبة)
+      const aHasSupervision = supervisionTeacherIds.has(a.id) ? 1 : 0;
+      const bHasSupervision = supervisionTeacherIds.has(b.id) ? 1 : 0;
+      if (aHasSupervision !== bHasSupervision) return aHasSupervision - bHasSupervision; // Ascending
+
+      // 3. Fairness - least substitute assignments this week (العدالة)
+      const aSubCount = weeklySubCounts.get(a.id) || 0;
+      const bSubCount = weeklySubCounts.get(b.id) || 0;
+      if (aSubCount !== bSubCount) return aSubCount - bSubCount; // Ascending
+
+      // 4. Least classes today (timetable load)
+      const aTodayLoad = timetableSlots.filter(s => s.day === selectedDay && s.employeeId === a.id).length;
+      const bTodayLoad = timetableSlots.filter(s => s.day === selectedDay && s.employeeId === b.id).length;
+      return aTodayLoad - bTodayLoad;
+    });
+
+    return available;
   };
 
   const handleAssignSubstitute = (slot: TimetableSlot, substituteTeacher: Employee) => {
@@ -538,7 +564,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           ) : (
             <div className="space-y-4">
               {absentTeacherSlots.map(slot => {
-                const availableCandidates = getAvailableSubstituteCandidates(slot.periodNumber);
+                const availableCandidates = getAvailableSubstituteCandidates(slot.periodNumber, slot.subject);
                 const existingAssignment = todaysAssignments.find(
                   a => a.absentTeacherId === selectedAbsentTeacherId && a.periodNumber === slot.periodNumber
                 );
@@ -598,38 +624,62 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                           </p>
                         ) : (
                           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-48 overflow-y-auto pr-1">
-                            {availableCandidates.map(candidate => {
+                            {availableCandidates.map((candidate, candidateIndex) => {
                               const candidateSubstituteCount = todaysAssignments.filter(
                                 a => a.substituteTeacherId === candidate.id
                               ).length;
                               const isSameSubject = candidate.subject === slot.subject;
+                              const hasSupervision = supervisionDuties
+                                .filter(d => d.day === selectedDay)
+                                .flatMap(d => d.assignedEmployees.map(e => e.employeeId))
+                                .includes(candidate.id);
+                              
+                              const isTopRecommendation = candidateIndex === 0;
 
                               return (
                                 <div
                                   key={candidate.id}
-                                  className={`p-2.5 rounded-xl border flex items-center justify-between text-xs transition-all ${
-                                    isSameSubject
-                                      ? 'bg-emerald-50/50 border-emerald-200'
-                                      : 'bg-slate-50 border-slate-200/80'
+                                  className={`p-2.5 rounded-xl border flex flex-col sm:flex-row sm:items-center justify-between text-xs transition-all gap-2 sm:gap-0 ${
+                                    isTopRecommendation 
+                                      ? 'bg-emerald-50/80 border-emerald-300 ring-1 ring-emerald-400' 
+                                      : isSameSubject
+                                        ? 'bg-emerald-50/30 border-emerald-100'
+                                        : hasSupervision
+                                          ? 'bg-rose-50/50 border-rose-100 opacity-75'
+                                          : 'bg-slate-50 border-slate-200/80'
                                   }`}
                                 >
                                   <div>
-                                    <p className="font-bold text-slate-800 flex items-center gap-1">
+                                    <p className="font-bold text-slate-800 flex items-center gap-1.5 flex-wrap">
                                       <span>{candidate.name}</span>
-                                      {isSameSubject && (
-                                        <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.2 rounded font-bold">
+                                      {isTopRecommendation && (
+                                        <span className="bg-amber-400 text-slate-900 text-[9px] px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5">
+                                          <Sparkles className="w-2.5 h-2.5" /> الخيار الأفضل
+                                        </span>
+                                      )}
+                                      {isSameSubject && !isTopRecommendation && (
+                                        <span className="bg-emerald-600 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">
                                           نفس التخصص
                                         </span>
                                       )}
+                                      {hasSupervision && (
+                                        <span className="bg-rose-500 text-white text-[9px] px-1.5 py-0.5 rounded font-bold">
+                                          لديه مناوبة اليوم
+                                        </span>
+                                      )}
                                     </p>
-                                    <p className="text-[11px] text-slate-500">
+                                    <p className="text-[11px] text-slate-500 mt-1">
                                       {candidate.subject} • (حالة التغطية اليوم: {candidateSubstituteCount} حصص)
                                     </p>
                                   </div>
 
                                   <button
                                     onClick={() => handleAssignSubstitute(slot, candidate)}
-                                    className="px-3 py-1.5 bg-slate-900 hover:bg-emerald-600 text-white font-bold rounded-lg text-xs transition-colors flex items-center gap-1"
+                                    className={`px-3 py-1.5 font-bold rounded-lg text-xs transition-colors flex items-center justify-center gap-1 sm:w-auto w-full ${
+                                      isTopRecommendation
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm'
+                                        : 'bg-slate-900 hover:bg-emerald-600 text-white'
+                                    }`}
                                   >
                                     <UserPlus className="w-3.5 h-3.5" />
                                     <span>إسناد</span>

@@ -1084,6 +1084,7 @@ export default function App() {
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         settings={settings}
+                supervisionDuties={supervisionDuties}
         onOpenSettings={() => setIsSettingsOpen(true)}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(prev => !prev)}
@@ -1156,6 +1157,7 @@ export default function App() {
                 timetableSlots={timetableSlots}
                 attendanceRecords={attendanceRecords}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 onAddEmployee={handleAddEmployee}
                 onUpdateEmployee={handleUpdateEmployee}
                 onDeleteEmployee={handleDeleteEmployee}
@@ -1180,6 +1182,7 @@ export default function App() {
                 employees={employees}
                 classrooms={classrooms}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 selectedEmployeeId={selectedTeacherForSchedule}
                 onAddSlot={handleAddSlot}
                 onDeleteSlot={handleDeleteSlot}
@@ -1202,6 +1205,7 @@ export default function App() {
                 substituteAssignments={substituteAssignments}
                 attendanceRecords={attendanceRecords}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 onAddSubstituteAssignment={handleAddSubstituteAssignment}
                 onDeleteSubstituteAssignment={handleDeleteSubstituteAssignment}
                 onOpenEmailAlertsModal={() => setIsVacantEmailAlertsModalOpen(true)}
@@ -1224,6 +1228,7 @@ export default function App() {
                 supervisionDuties={supervisionDuties}
                 supervisionLogs={supervisionLogs}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 userRole={userSession.role}
                 onAddDuty={handleAddSupervisionDuty}
                 onDeleteDuty={handleDeleteSupervisionDuty}
@@ -1248,6 +1253,7 @@ export default function App() {
                 attendanceRecords={attendanceRecords}
                 employees={employees}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 onAddRecord={handleAddAttendanceRecord}
                 onUpdateRecord={handleUpdateAttendanceRecord}
                 onDeleteRecord={handleDeleteAttendanceRecord}
@@ -1272,6 +1278,7 @@ export default function App() {
                 onUpdateEvent={handleUpdateAcademicEvent}
                 onDeleteEvent={handleDeleteAcademicEvent}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 userSession={userSession}
                 onAddNotificationHistory={(item) => {
                   setNotificationHistory(prev => [
@@ -1297,6 +1304,7 @@ export default function App() {
                 substituteAssignments={substituteAssignments}
                 supervisionDuties={supervisionDuties}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 initialSelectedEmployeeId={userSession.role === 'teacher' ? userSession.employeeId : undefined}
                 onSelectTeacherForSchedule={(teacherId) => {
                   setSelectedTeacherForSchedule(teacherId);
@@ -1319,6 +1327,7 @@ export default function App() {
                 attendanceRecords={attendanceRecords}
                 timetableSlots={timetableSlots}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
                 onUpdateSettings={setSettings}
               />
             </motion.div>
@@ -1337,6 +1346,7 @@ export default function App() {
                 timetableSlots={timetableSlots}
                 attendanceRecords={attendanceRecords}
                 settings={settings}
+                supervisionDuties={supervisionDuties}
               />
             </motion.div>
           )}
@@ -1354,6 +1364,7 @@ export default function App() {
       {isSettingsOpen && (
         <SettingsModal
           settings={settings}
+                supervisionDuties={supervisionDuties}
           employees={employees}
           onSaveSettings={setSettings}
           onResetData={handleResetData}
@@ -1371,6 +1382,7 @@ export default function App() {
         timetableSlots={timetableSlots}
         supervisionDuties={supervisionDuties}
         settings={settings}
+                supervisionDuties={supervisionDuties}
         selectedNotificationEmployeeId={selectedNotificationEmployeeId}
         onSelectNotificationEmployeeId={setSelectedNotificationEmployeeId}
         leadTimeMinutes={notificationLeadTimeMinutes}
@@ -1408,6 +1420,7 @@ export default function App() {
         }}
         onSimulate10MinAlert={handleSimulate10MinVacantEmailAlert}
         settings={settings}
+                supervisionDuties={supervisionDuties}
       />
 
       {/* User Role Selection Modal */}
