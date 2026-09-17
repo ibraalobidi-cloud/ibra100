@@ -3,11 +3,10 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
-import { ShieldCheck, CalendarClock, Users, UserX, Clock, Megaphone, Calendar } from 'lucide-react';
-import { Employee, MorningAttendanceRecord, TimetableSlot, AcademicEvent } from '../types';
+import { ShieldCheck, CalendarClock, Users, UserX, Clock, Megaphone } from 'lucide-react';
+import { Employee, MorningAttendanceRecord, TimetableSlot } from '../types';
 
 interface ManagerDashboardProps {
-  academicEvents: AcademicEvent[];
   employees: Employee[];
   attendanceRecords: MorningAttendanceRecord[];
   timetableSlots: TimetableSlot[];
@@ -21,7 +20,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   timetableSlots,
   settings,
   onUpdateSettings,
-  academicEvents,
 }) => {
   const [announcementText, setAnnouncementText] = React.useState(settings.announcementText || '');
   const [announcementType, setAnnouncementType] = React.useState(settings.announcementType || 'info');
@@ -103,22 +101,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     }));
   }, [attendanceRecords]);
 
-  const upcomingEvents = useMemo(() => {
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    return academicEvents
-      .filter(e => (e.type === 'holiday' || e.type === 'exam') && new Date(e.startDate) >= today)
-      .sort((a, b) => new Date(a.startDate).getTime() - new Date(b.startDate).getTime())
-      .slice(0, 3)
-      .map(e => {
-        const eventDate = new Date(e.startDate);
-        const diffTime = eventDate.getTime() - today.getTime();
-        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-        return { ...e, diffDays };
-      });
-  }, [academicEvents]);
-
   const COLORS = ['#10b981', '#f59e0b', '#ef4444', '#3b82f6', '#8b5cf6'];
 
   return (
@@ -132,33 +114,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
           <p className="text-sm text-slate-500 dark:text-slate-400">نظرة شاملة على مؤشرات الأداء، الحضور، وتوزيع الأنصبة</p>
         </div>
       </div>
-
-      {upcomingEvents.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {upcomingEvents.map((evt, idx) => (
-            <div key={evt.id} className={`p-4 rounded-2xl border flex items-center justify-between ${
-              evt.type === 'holiday' ? 'bg-emerald-50 border-emerald-200' : 'bg-blue-50 border-blue-200'
-            }`}>
-              <div className="flex items-center gap-3">
-                <div className={`p-2.5 rounded-xl ${evt.type === 'holiday' ? 'bg-emerald-100 text-emerald-600' : 'bg-blue-100 text-blue-600'}`}>
-                  <Calendar className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-bold text-slate-800 text-sm">{evt.title}</h4>
-                  <p className="text-xs text-slate-500">{evt.startDate}</p>
-                </div>
-              </div>
-              <div className="text-center">
-                <span className={`block text-2xl font-black ${evt.type === 'holiday' ? 'text-emerald-600' : 'text-blue-600'}`}>
-                  {evt.diffDays}
-                </span>
-                <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider">يوم</span>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
 
 
       <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">

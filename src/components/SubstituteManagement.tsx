@@ -40,7 +40,6 @@ interface SubstituteManagementProps {
   substituteAssignments: SubstituteAssignment[];
   attendanceRecords: MorningAttendanceRecord[];
   settings: SchoolSettings;
-  academicEvents: AcademicEvent[];
   supervisionDuties?: SupervisionDuty[];
   onAddSubstituteAssignment: (assignment: Omit<SubstituteAssignment, 'id' | 'createdAt'>) => void;
   onDeleteSubstituteAssignment: (id: string) => void;
@@ -55,7 +54,6 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   substituteAssignments,
   attendanceRecords,
   settings,
-  academicEvents,
   supervisionDuties = [],
   onAddSubstituteAssignment,
   onDeleteSubstituteAssignment,
@@ -78,14 +76,6 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
 
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(getDayFromDate(selectedDate));
   const [selectedAbsentTeacherId, setSelectedAbsentTeacherId] = useState<string>('');
-
-  const currentHoliday = React.useMemo(() => {
-    return academicEvents.find(
-      e => e.type === 'holiday' && e.startDate <= selectedDate && (!e.endDate || e.endDate >= selectedDate)
-    );
-  }, [academicEvents, selectedDate]);
-
-  const isHoliday = !!currentHoliday;
 
   const handleSelectAbsentTeacher = (teacherId: string) => {
     setSelectedAbsentTeacherId(teacherId);
@@ -477,17 +467,6 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
       })()}
 
       {/* Main Grid Section: Assignment Workflow */}
-      {isHoliday ? (
-        <div className="p-12 text-center flex flex-col items-center justify-center bg-emerald-50/50 rounded-2xl border border-emerald-200">
-          <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mb-4">
-            <Calendar className="w-8 h-8" />
-          </div>
-          <h3 className="text-lg font-bold text-slate-800 mb-2">إجازة رسمية: {currentHoliday?.title}</h3>
-          <p className="text-sm text-slate-500 max-w-md">
-            التاريخ المحدد يقع ضمن الإجازات الرسمية المعتمدة في التقويم المدرسي. لا حاجة لإسناد حصص انتظار في هذا اليوم.
-          </p>
-        </div>
-      ) : (
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Column 1: Absent Teacher Picker & Options */}
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
@@ -719,7 +698,6 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           )}
         </div>
       </div>
-      )}
 
       {/* Log Section: Daily Assigned Substitute Periods Log */}
       <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
