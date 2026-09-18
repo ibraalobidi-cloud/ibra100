@@ -218,8 +218,8 @@ export const NotificationCenterModal = ({
           </div>
 
           {testStatusMessage && (
-            <div className="p-3 bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800 text-blue-900 dark:text-blue-200 text-xs rounded-xl font-bold flex items-center gap-2 animate-fade-in">
-              <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400 shrink-0" />
+            <div className="p-3 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 text-xs rounded-xl font-bold flex items-center gap-2 animate-fade-in">
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <span>{testStatusMessage}</span>
             </div>
           )}
@@ -440,7 +440,7 @@ export const NotificationCenterModal = ({
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-amber-500" />
+                <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>الجدول الزمني المبرمج للتنبيه لليوم ({DAY_LABELS[todayDay]})</span>
               </h4>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">

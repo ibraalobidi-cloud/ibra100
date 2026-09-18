@@ -281,7 +281,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
       {userSession.employeeId && (
         <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs print:hidden">
           <div className="flex items-center gap-2 mb-4">
-            <Check className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+            <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <h2 className="text-lg font-bold text-slate-900 dark:text-white">المهام اليومية</h2>
           </div>
           
@@ -294,7 +294,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
               {/* Classes */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <GraduationCap className="w-4 h-4 text-emerald-500" />
+                  <GraduationCap className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   الحصص الأساسية
                 </h3>
                 {myClasses.length === 0 ? (
@@ -319,7 +319,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
               {/* Substitutes */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <Sparkles className="w-4 h-4 text-amber-500" />
+                  <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   حصص الانتظار
                 </h3>
                 {mySubstitutes.length === 0 ? (
@@ -344,7 +344,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
               {/* Supervision */}
               <div className="space-y-3">
                 <h3 className="text-sm font-bold text-slate-700 dark:text-slate-300 flex items-center gap-1.5 border-b border-slate-100 dark:border-slate-800 pb-2">
-                  <ShieldCheck className="w-4 h-4 text-blue-500" />
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   المناوبة والإشراف
                 </h3>
                 {myDuties.length === 0 ? (

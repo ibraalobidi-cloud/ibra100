@@ -194,7 +194,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                 <BarChart3 className="w-5 h-5" />
               </div>
               <div>
@@ -204,7 +204,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
@@ -281,7 +281,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           <div key="monthly_delays" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
             <div className="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
-                <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 <span>تقرير التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
               </h3>
             </div>
@@ -347,7 +347,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         return (
           <div key="reason_distribution" className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
             <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
-              <PieChart className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              <PieChart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>توزيع أسباب التأخير الصباحي</span>
             </h3>
 

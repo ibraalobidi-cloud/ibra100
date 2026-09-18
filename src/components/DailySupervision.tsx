@@ -297,7 +297,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Metric 1 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
@@ -308,7 +308,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
 
         {/* Metric 2 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
@@ -319,12 +319,12 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
 
         {/* Metric 3 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <UserCheck className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">البدلاء المغطون</span>
-            <span className="text-xl font-bold text-indigo-700">{substitutedCountToday} بديل</span>
+            <span className="text-xl font-bold text-slate-900">{substitutedCountToday} بديل</span>
           </div>
         </div>
 

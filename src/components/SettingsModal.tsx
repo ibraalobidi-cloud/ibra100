@@ -260,7 +260,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           {/* Backup Section */}
           <div className="mt-4 p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
             <h4 className="font-bold text-slate-800 flex items-center gap-2">
-              <Database className="w-4 h-4 text-blue-600" />
+              <Database className="w-4 h-4 text-emerald-600" />
               <span>النسخ الاحتياطي للبيانات</span>
             </h4>
             

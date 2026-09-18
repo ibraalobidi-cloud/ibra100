@@ -300,7 +300,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
               <div className="p-4 bg-gradient-to-br from-amber-50 to-orange-50/40 rounded-2xl border border-amber-200/80 space-y-2">
                 <div className="flex justify-between items-center text-xs font-bold text-amber-900">
                   <span className="flex items-center gap-1.5">
-                    <ShieldCheck className="w-4 h-4 text-amber-600" />
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
                     مهام الإشراف والمناوبة
                   </span>
                   <span className="text-amber-800 font-black text-sm">{empDuties.length} مهام</span>
@@ -314,7 +314,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
               <div className="p-4 bg-gradient-to-br from-blue-50 to-indigo-50/40 rounded-2xl border border-blue-200/80 space-y-2">
                 <div className="flex justify-between items-center text-xs font-bold text-blue-900">
                   <span className="flex items-center gap-1.5">
-                    <UserX className="w-4 h-4 text-blue-600" />
+                    <UserX className="w-4 h-4 text-emerald-600" />
                     حصص الانتظار البديلة
                   </span>
                   <span className="text-blue-800 font-black text-sm">{empSubstitutes.length} حصص</span>

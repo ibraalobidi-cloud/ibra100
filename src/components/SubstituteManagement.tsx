@@ -358,7 +358,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         {/* Metric 1 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <UserX className="w-5 h-5" />
           </div>
           <div>
@@ -369,7 +369,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
 
         {/* Metric 2 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <CheckCircle2 className="w-5 h-5" />
           </div>
           <div>
@@ -380,7 +380,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
 
         {/* Metric 3 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+          <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
             <BadgeCheck className="w-5 h-5" />
           </div>
           <div>

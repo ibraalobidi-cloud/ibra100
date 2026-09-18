@@ -427,10 +427,10 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
 
           <button
             onClick={handleCopyTimetable}
-            className="px-4 py-2 bg-blue-50 hover:bg-blue-100 text-blue-700 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors border border-blue-200"
+            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors border border-slate-200"
             title="نسخ الجدول للأسبوع القادم"
           >
-            <Copy className="w-4 h-4 text-blue-600" />
+            <Copy className="w-4 h-4 text-emerald-600" />
             <span>نسخ الجدول</span>
           </button>
 
@@ -439,7 +439,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
             className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors border border-slate-200"
             title="طباعة الجدول"
           >
-            <Printer className="w-4 h-4 text-slate-600" />
+            <Printer className="w-4 h-4 text-emerald-600" />
             <span>طباعة الجدول</span>
           </button>
 

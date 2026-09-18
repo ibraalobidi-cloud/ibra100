@@ -106,7 +106,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex items-center gap-3">
-        <div className="p-3 bg-blue-100 text-blue-700 rounded-xl">
+        <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 rounded-xl">
           <ShieldCheck className="w-6 h-6" />
         </div>
         <div>
@@ -118,7 +118,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
 
       <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
-          <Megaphone className="w-5 h-5 text-emerald-500" />
+          <Megaphone className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           تخصيص شريط الأخبار / التنبيهات
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -168,7 +168,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         {/* Weekly Absence & Lateness */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <CalendarClock className="w-5 h-5 text-indigo-500" />
+            <CalendarClock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             مؤشر الغياب والتأخير الأسبوعي
           </h3>
           <div className="h-72 w-full">
@@ -192,7 +192,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         {/* Most Delayed Teachers */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-rose-500" />
+            <Clock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             أكثر المعلمين تسجيلاً لدقائق التأخير
           </h3>
           <div className="h-72 w-full">
@@ -226,7 +226,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         {/* Period Distribution */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-2">
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <Users className="w-5 h-5 text-blue-500" />
+            <Users className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             أعلى 10 معلمين في النصاب وتوزيع الحصص
           </h3>
           <div className="h-80 w-full">
