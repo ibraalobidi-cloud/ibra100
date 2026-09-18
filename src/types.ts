@@ -4,7 +4,7 @@ export type SchoolStage = 'ابتدائي' | 'متوسط' | 'ثانوي';
 
 export type DelayReasonCategory = 'traffic' | 'health' | 'family' | 'official_permission' | 'weather' | 'other';
 
-export type AttendanceStatus = 'on_time' | 'late' | 'excused' | 'absent';
+export type AttendanceStatus = 'on_time' | 'late' | 'excused' | 'absent' | 'no_checkout';
 
 export type DayOfWeek = 'Sunday' | 'Monday' | 'Tuesday' | 'Wednesday' | 'Thursday';
 
@@ -50,6 +50,7 @@ export interface MorningAttendanceRecord {
   employeeId: string;
   employeeName: string;
   arrivalTime: string; // e.g. "07:42"
+  departureTime?: string; // e.g. "13:30"
   scheduledTime: string; // e.g. "07:15"
   status: AttendanceStatus;
   delayMinutes: number;
@@ -57,6 +58,7 @@ export interface MorningAttendanceRecord {
   reasonDetails?: string;
   isApproved: boolean; // عذر مقبول / غير مقبول
   recordedBy?: string;
+  hasNoCheckout?: boolean;
 }
 
 export interface SubstituteAssignment {

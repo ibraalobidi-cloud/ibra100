@@ -5,7 +5,7 @@ import {
   Upload, Sparkles, FileText, Download, ShieldCheck, Printer
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
-import { ROLE_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
+import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
 import { parseNoorData, getNoorSampleCSV, NoorImportResult } from '../utils/noorImporter';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -985,17 +985,28 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                         <div>
                           <span className="font-bold text-slate-800">{record.date}</span>
                           <span className="text-slate-500 mx-2">وقت الوصول: {record.arrivalTime}</span>
+                          {record.departureTime && (
+                            <span className="text-slate-500 ml-2">الانصراف: {record.departureTime}</span>
+                          )}
                           {record.reasonDetails && (
                             <span className="text-slate-500 text-[11px]">({record.reasonDetails})</span>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
-                          <span className="font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</span>
-                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                            record.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
-                          }`}>
-                            {record.isApproved ? 'مقبول العذر' : 'غير مقبول'}
-                          </span>
+                          {record.status === 'no_checkout' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                              عدم تسجيل انصراف
+                            </span>
+                          ) : (
+                            <>
+                              <span className="font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</span>
+                              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                record.isApproved ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'
+                              }`}>
+                                {record.isApproved ? 'مقبول العذر' : 'غير مقبول'}
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     ))
@@ -1257,9 +1268,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               <thead>
                 <tr className="bg-slate-100 font-bold">
                   <th className="p-2 border border-slate-200">التاريخ</th>
+                  <th className="p-2 border border-slate-200">الحالة</th>
                   <th className="p-2 border border-slate-200">وقت الوصول</th>
+                  <th className="p-2 border border-slate-200">وقت الانصراف</th>
                   <th className="p-2 border border-slate-200">دقائق التأخير</th>
-                  <th className="p-2 border border-slate-200">حالة العذر</th>
                   <th className="p-2 border border-slate-200">السبب/ملاحظات</th>
                 </tr>
               </thead>
@@ -1267,11 +1279,18 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                 {attendanceRecords.filter(r => r.employeeId === selectedEmployeeDetail.id).map(record => (
                   <tr key={record.id}>
                     <td className="p-2 border border-slate-200">{record.date}</td>
-                    <td className="p-2 border border-slate-200">{record.arrivalTime}</td>
-                    <td className="p-2 border border-slate-200 font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</td>
-                    <td className="p-2 border border-slate-200">
-                      {record.isApproved ? 'مقبول العذر' : 'غير مقبول'}
+                    <td className="p-2 border border-slate-200 font-bold">
+                      {record.status === 'no_checkout' ? (
+                        <span className="text-purple-700">عدم تسجيل انصراف</span>
+                      ) : (
+                        STATUS_LABELS[record.status]?.label || record.status
+                      )}
                     </td>
+                    <td className="p-2 border border-slate-200">{record.arrivalTime}</td>
+                    <td className="p-2 border border-slate-200">
+                      {record.status === 'no_checkout' ? 'لم يسجل' : (record.departureTime || '-')}
+                    </td>
+                    <td className="p-2 border border-slate-200 font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</td>
                     <td className="p-2 border border-slate-200">{record.reasonDetails || '-'}</td>
                   </tr>
                 ))}

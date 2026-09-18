@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Clock, AlertCircle, CheckCircle2, UserCheck, Calendar, Filter, Plus, 
-  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserX, AlertTriangle
+  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserX, AlertTriangle, LogOut
 } from 'lucide-react';
 import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
@@ -53,6 +53,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     date: todayStr,
     employeeId: employees[0]?.id || '',
     arrivalTime: '07:30',
+    departureTime: '',
     status: 'late' as AttendanceStatus,
     reasonCategory: 'traffic' as DelayReasonCategory,
     reasonDetails: '',
@@ -63,29 +64,49 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const selectedDateRecords = attendanceRecords.filter(r => r.date === selectedDate);
   const lateTodayCount = selectedDateRecords.filter(r => r.status === 'late' || r.status === 'excused').length;
   const onTimeTodayCount = selectedDateRecords.filter(r => r.status === 'on_time').length;
+  const noCheckoutTodayCount = selectedDateRecords.filter(r => r.status === 'no_checkout' || r.hasNoCheckout).length;
 
   const currentMonth = selectedDate.substring(0, 7); // YYYY-MM
   const monthlyRecords = attendanceRecords.filter(r => r.date.startsWith(currentMonth));
   const monthlyLateMinutes = monthlyRecords.reduce((acc, r) => acc + r.delayMinutes, 0);
 
   // Quick Gate Check-in handler
-  const handleQuickRegister = (employee: Employee, arrivalTimeStr: string, status: AttendanceStatus, reasonCategory: DelayReasonCategory, reasonDetails: string, isApproved: boolean) => {
+  const handleQuickRegister = (
+    employee: Employee, 
+    arrivalTimeStr: string, 
+    status: AttendanceStatus, 
+    reasonCategory: DelayReasonCategory, 
+    reasonDetails: string, 
+    isApproved: boolean,
+    departureTimeStr?: string
+  ) => {
     const delayMins = calculateDelayMinutes(arrivalTimeStr, settings.morningStartTime);
 
     // Check if record exists for today
     const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === employee.id);
 
-    const payload = {
+    let finalStatus: AttendanceStatus = status;
+    if (status === 'absent' || status === 'no_checkout') {
+      finalStatus = status;
+    } else {
+      finalStatus = delayMins > settings.lateGracePeriodMinutes ? (status === 'on_time' ? 'late' : status) : 'on_time';
+    }
+
+    const payload: Omit<MorningAttendanceRecord, 'id'> = {
       date: selectedDate,
       employeeId: employee.id,
       employeeName: employee.name,
       arrivalTime: arrivalTimeStr,
+      departureTime: departureTimeStr !== undefined ? departureTimeStr : (existing?.departureTime || ''),
       scheduledTime: settings.morningStartTime,
-      status: delayMins > settings.lateGracePeriodMinutes ? (status === 'on_time' ? 'late' : status) : 'on_time',
-      delayMinutes: status === 'on_time' ? 0 : delayMins,
+      status: finalStatus,
+      delayMinutes: (finalStatus === 'on_time' || finalStatus === 'absent') 
+        ? 0 
+        : (finalStatus === 'no_checkout' ? (delayMins > settings.lateGracePeriodMinutes ? delayMins : 0) : delayMins),
       reasonCategory,
       reasonDetails,
       isApproved,
+      hasNoCheckout: finalStatus === 'no_checkout',
     };
 
     if (existing) {
@@ -101,10 +122,26 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       date: selectedDate,
       employeeId: employees[0]?.id || '',
       arrivalTime: '07:30',
+      departureTime: '',
       status: 'late',
       reasonCategory: 'traffic',
       reasonDetails: '',
       isApproved: true,
+    });
+    setIsModalOpen(true);
+  };
+
+  const handleOpenAddNoCheckoutModal = () => {
+    setEditingRecord(null);
+    setFormData({
+      date: selectedDate,
+      employeeId: employees[0]?.id || '',
+      arrivalTime: settings.morningStartTime || '07:15',
+      departureTime: '',
+      status: 'no_checkout',
+      reasonCategory: 'other',
+      reasonDetails: 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
+      isApproved: false,
     });
     setIsModalOpen(true);
   };
@@ -115,6 +152,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       date: record.date,
       employeeId: record.employeeId,
       arrivalTime: record.arrivalTime,
+      departureTime: record.departureTime || '',
       status: record.status,
       reasonCategory: record.reasonCategory,
       reasonDetails: record.reasonDetails || '',
@@ -130,17 +168,23 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
     const delayMins = calculateDelayMinutes(formData.arrivalTime, settings.morningStartTime);
 
-    const payload = {
+    const finalDelay = (formData.status === 'on_time' || formData.status === 'absent')
+      ? 0
+      : (formData.status === 'no_checkout' ? (delayMins > settings.lateGracePeriodMinutes ? delayMins : 0) : delayMins);
+
+    const payload: Omit<MorningAttendanceRecord, 'id'> = {
       date: formData.date,
       employeeId: formData.employeeId,
       employeeName: emp.name,
       arrivalTime: formData.arrivalTime,
+      departureTime: formData.departureTime,
       scheduledTime: settings.morningStartTime,
       status: formData.status,
-      delayMinutes: formData.status === 'on_time' ? 0 : delayMins,
+      delayMinutes: finalDelay,
       reasonCategory: formData.reasonCategory,
       reasonDetails: formData.reasonDetails,
       isApproved: formData.isApproved,
+      hasNoCheckout: formData.status === 'no_checkout',
     };
 
     if (editingRecord) {
@@ -158,13 +202,14 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       'اسم الموظف': r.employeeName,
       'وقت الدوام المعتمد': r.scheduledTime,
       'وقت الوصول الفعلي': r.arrivalTime,
+      'وقت الانصراف': r.departureTime || (r.status === 'no_checkout' ? 'لم يسجل انصراف' : '-'),
       'دقائق التأخير': r.delayMinutes,
-      'الحالة': STATUS_LABELS[r.status].label,
-      'سبب التأخير': REASON_LABELS[r.reasonCategory],
-      'تفاصيل العذر': r.reasonDetails || '-',
+      'الحالة': STATUS_LABELS[r.status]?.label || r.status,
+      'سبب التأخير': REASON_LABELS[r.reasonCategory] || r.reasonCategory,
+      'تفاصيل العذر والملاحظات': r.reasonDetails || '-',
       'قبول العذر': r.isApproved ? 'مقبول' : 'غير مقبول',
     }));
-    exportToCSV(`سجل_التأخير الصباحي_${selectedDate}.csv`, rows);
+    exportToCSV(`سجل_الحضور_والتأخير_${selectedDate}.csv`, rows);
   };
 
   const filteredHistory = attendanceRecords.filter(r => {
@@ -174,18 +219,25 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   });
 
   const { chartData, allStatsData } = React.useMemo(() => {
-    const monthRecords = attendanceRecords.filter(r => r.date.startsWith(chartMonth) && r.delayMinutes > 0);
-    const stats: Record<string, { employeeName: string; totalDelay: number; delayCount: number }> = {};
+    const monthRecords = attendanceRecords.filter(r => r.date.startsWith(chartMonth));
+    const stats: Record<string, { employeeName: string; totalDelay: number; delayCount: number; noCheckoutCount: number }> = {};
     
     monthRecords.forEach(r => {
       if (!stats[r.employeeId]) {
-        stats[r.employeeId] = { employeeName: r.employeeName, totalDelay: 0, delayCount: 0 };
+        stats[r.employeeId] = { employeeName: r.employeeName, totalDelay: 0, delayCount: 0, noCheckoutCount: 0 };
       }
-      stats[r.employeeId].totalDelay += r.delayMinutes;
-      stats[r.employeeId].delayCount += 1;
+      if (r.delayMinutes > 0) {
+        stats[r.employeeId].totalDelay += r.delayMinutes;
+        stats[r.employeeId].delayCount += 1;
+      }
+      if (r.status === 'no_checkout' || r.hasNoCheckout) {
+        stats[r.employeeId].noCheckoutCount += 1;
+      }
     });
 
-    const sortedStats = Object.values(stats).sort((a, b) => b.totalDelay - a.totalDelay);
+    const sortedStats = Object.values(stats)
+      .filter(s => s.totalDelay > 0 || s.noCheckoutCount > 0)
+      .sort((a, b) => b.totalDelay - a.totalDelay || b.noCheckoutCount - a.noCheckoutCount);
 
     return {
       allStatsData: sortedStats,
@@ -200,10 +252,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
           <div>
             <h2 className="text-[12px] leading-[20px] font-bold text-slate-900 flex items-center gap-2">
-              سجل ومتابعة التأخير الصباحي للموظفين
+              سجل ومتابعة الحضور والتأخير والانصراف
             </h2>
             <p className="text-xs text-slate-500 mt-1">
-              توثيق وقت الحضور الفعلي عند بوابة المدرسة، احتساب دقائق التأخير، وتدوين الأسباب والاعتذارات.
+              توثيق وقت الحضور الفعلي والانصراف، تسجيل حالات عدم تسجيل الانصراف، واحتساب دقائق التأخير والغياب.
             </p>
           </div>
 
@@ -243,13 +295,22 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <Plus className="w-4 h-4" />
               <span>تسجيل حالة تأخير</span>
             </button>
+
+            <button
+              id="add-no-checkout-record-btn"
+              onClick={handleOpenAddNoCheckoutModal}
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
+            >
+              <LogOut className="w-4 h-4" />
+              <span>تسجيل عدم انصراف</span>
+            </button>
           </div>
         </div>
 
         {/* Analytics Mini Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
           <div className="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
               <Clock className="w-5 h-5" />
             </div>
             <div>
@@ -259,7 +320,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           </div>
 
           <div className="bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div>
@@ -268,8 +329,18 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </div>
           </div>
 
+          <div className="bg-purple-50/80 p-3.5 rounded-xl border border-purple-200/60 flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0">
+              <LogOut className="w-5 h-5" />
+            </div>
+            <div>
+              <p className="text-xs text-purple-800 font-medium">عدم تسجيل الانصراف اليوم</p>
+              <p className="text-lg font-extrabold text-purple-900">{noCheckoutTodayCount} موظف</p>
+            </div>
+          </div>
+
           <div className="bg-blue-50/80 p-3.5 rounded-xl border border-blue-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold">
+            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
               <ShieldAlert className="w-5 h-5" />
             </div>
             <div>
@@ -375,26 +446,63 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           onBlur={e => {
                             const timeVal = e.target.value;
                             const mins = calculateDelayMinutes(timeVal, settings.morningStartTime);
-                            const newStatus: AttendanceStatus = mins > settings.lateGracePeriodMinutes ? 'late' : 'on_time';
+                            const newStatus: AttendanceStatus = record?.status === 'no_checkout' 
+                              ? 'no_checkout' 
+                              : (record?.status === 'absent' ? 'absent' : (mins > settings.lateGracePeriodMinutes ? 'late' : 'on_time'));
                             handleQuickRegister(
                               emp,
                               timeVal,
                               newStatus,
                               record?.reasonCategory || 'traffic',
                               record?.reasonDetails || '',
-                              record?.isApproved ?? true
+                              record?.isApproved ?? true,
+                              record?.departureTime
                             );
                           }}
                           className="font-bold text-slate-900 bg-transparent focus:outline-none"
                         />
                       </div>
 
+                      {/* Departure Time Input */}
+                      <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                        <LogOut className="w-3.5 h-3.5 text-slate-500" />
+                        <span className="text-slate-500 font-medium">انصراف:</span>
+                        <input
+                          type="time"
+                          defaultValue={record?.departureTime || ''}
+                          onBlur={e => {
+                            const depVal = e.target.value;
+                            const currentArr = record?.arrivalTime || '07:15';
+                            const mins = calculateDelayMinutes(currentArr, settings.morningStartTime);
+                            // If departure time is provided, switch out of no_checkout unless marked absent
+                            let newStatus: AttendanceStatus = record?.status || 'on_time';
+                            if (depVal && newStatus === 'no_checkout') {
+                              newStatus = mins > settings.lateGracePeriodMinutes ? 'late' : 'on_time';
+                            }
+                            handleQuickRegister(
+                              emp,
+                              currentArr,
+                              newStatus,
+                              record?.reasonCategory || 'traffic',
+                              record?.reasonDetails || '',
+                              record?.isApproved ?? true,
+                              depVal
+                            );
+                          }}
+                          placeholder="--:--"
+                          className="font-bold text-slate-900 bg-transparent focus:outline-none"
+                        />
+                      </div>
+
                       {/* Status Indicator */}
                       {record ? (
-                        <div className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 border ${STATUS_LABELS[record.status].bg} ${STATUS_LABELS[record.status].text} ${STATUS_LABELS[record.status].border}`}>
+                        <div className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 border ${STATUS_LABELS[record.status]?.bg || 'bg-slate-50'} ${STATUS_LABELS[record.status]?.text || 'text-slate-700'} ${STATUS_LABELS[record.status]?.border || 'border-slate-200'}`}>
                           {record.status === 'on_time' && <CheckCircle2 className="w-3.5 h-3.5" />}
                           {record.status === 'late' && <AlertCircle className="w-3.5 h-3.5" />}
-                          <span>{STATUS_LABELS[record.status].label}</span>
+                          {record.status === 'no_checkout' && <LogOut className="w-3.5 h-3.5" />}
+                          {record.status === 'absent' && <UserX className="w-3.5 h-3.5" />}
+                          {record.status === 'excused' && <ShieldAlert className="w-3.5 h-3.5" />}
+                          <span>{STATUS_LABELS[record.status]?.label || record.status}</span>
                           {record.delayMinutes > 0 && (
                             <span className="bg-amber-200/80 text-amber-900 text-[10px] px-1.5 py-0.2 rounded-md font-mono">
                               +{record.delayMinutes} د
@@ -418,7 +526,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             isCurrentlyAbsent ? 'on_time' : 'absent',
                             record?.reasonCategory || 'other',
                             isCurrentlyAbsent ? '' : 'تسجيل غياب اليوم',
-                            false
+                            false,
+                            isCurrentlyAbsent ? record?.departureTime : ''
                           );
                         }}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
@@ -432,14 +541,41 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <span>{record?.status === 'absent' ? 'غائب اليوم' : 'تسجيل غياب'}</span>
                       </button>
 
-                      {/* Quick Reason Trigger */}
-                      {record && isLate && (
+                      {/* Quick No-Checkout Toggle Button */}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const isCurrentlyNoCheckout = record?.status === 'no_checkout' || record?.hasNoCheckout;
+                          handleQuickRegister(
+                            emp,
+                            record?.arrivalTime || '07:15',
+                            isCurrentlyNoCheckout ? 'on_time' : 'no_checkout',
+                            record?.reasonCategory || 'other',
+                            isCurrentlyNoCheckout ? '' : 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام',
+                            false,
+                            isCurrentlyNoCheckout ? record?.departureTime : ''
+                          );
+                        }}
+                        className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
+                          record?.status === 'no_checkout'
+                            ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
+                            : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
+                        }`}
+                        title={record?.status === 'no_checkout' ? 'إلغاء حالة عدم تسجيل الانصراف' : 'تسجيل حالة عدم تسجيل انصراف اليوم'}
+                      >
+                        <LogOut className="w-3.5 h-3.5" />
+                        <span>{record?.status === 'no_checkout' ? 'لم يسجل انصراف' : 'عدم تسجيل انصراف'}</span>
+                      </button>
+
+                      {/* Quick Edit Trigger */}
+                      {record && (
                         <button
                           onClick={() => handleOpenEditModal(record)}
-                          className="text-xs text-amber-700 hover:text-amber-900 font-semibold underline flex items-center gap-1"
+                          className="text-xs text-slate-600 hover:text-slate-900 font-semibold underline flex items-center gap-1"
+                          title="تعديل التفاصيل أو العذر"
                         >
                           <FileText className="w-3.5 h-3.5" />
-                          <span>تعديل العذر ({REASON_LABELS[record.reasonCategory]})</span>
+                          <span>تفاصيل</span>
                         </button>
                       )}
                     </div>
@@ -471,12 +607,14 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <select
                 value={filterStatus}
                 onChange={e => setFilterStatus(e.target.value)}
-                className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700"
+                className="px-3 py-1.5 bg-white border border-slate-200 rounded-xl text-xs text-slate-700 font-bold"
               >
                 <option value="all">جميع الحالات</option>
                 <option value="late">تأخير صباحي</option>
+                <option value="no_checkout">عدم تسجيل انصراف</option>
                 <option value="on_time">حضور منتظم</option>
                 <option value="excused">بعذر رسمي</option>
+                <option value="absent">غياب اليوم</option>
               </select>
             </div>
           </div>
@@ -487,7 +625,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                   <th className="p-3">التاريخ</th>
                   <th className="p-3">الموظف</th>
+                  <th className="p-3">الحالة</th>
                   <th className="p-3">وقت الوصول</th>
+                  <th className="p-3">وقت الانصراف</th>
                   <th className="p-3">مقدار التأخير</th>
                   <th className="p-3">تفاصيل وملاحظات</th>
                   <th className="p-3 text-center">إجراءات</th>
@@ -518,7 +658,25 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         )}
                       </div>
                     </td>
+                    <td className="p-3">
+                      <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-bold text-[11px] border ${STATUS_LABELS[record.status]?.bg || 'bg-slate-50'} ${STATUS_LABELS[record.status]?.text || 'text-slate-700'} ${STATUS_LABELS[record.status]?.border || 'border-slate-200'}`}>
+                        {record.status === 'no_checkout' && <LogOut className="w-3 h-3" />}
+                        {record.status === 'on_time' && <CheckCircle2 className="w-3 h-3" />}
+                        {record.status === 'late' && <AlertCircle className="w-3 h-3" />}
+                        {record.status === 'absent' && <UserX className="w-3 h-3" />}
+                        <span>{STATUS_LABELS[record.status]?.label || record.status}</span>
+                      </span>
+                    </td>
                     <td className="p-3 font-mono text-slate-700">{record.arrivalTime} ص</td>
+                    <td className="p-3 font-mono text-slate-700">
+                      {record.status === 'no_checkout' ? (
+                        <span className="text-purple-700 font-bold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
+                          لم يسجل
+                        </span>
+                      ) : (
+                        record.departureTime ? `${record.departureTime} م` : '-'
+                      )}
+                    </td>
                     <td className="p-3 font-bold">
                       {record.delayMinutes > 0 ? (
                         <span className="text-amber-700 font-mono">+{record.delayMinutes} دقيقة</span>
@@ -561,7 +719,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
           {filteredHistory.length === 0 && (
             <div className="p-8 text-center text-slate-400 text-xs">
-              لا توجد سجلاّت تأخير مطابقة للبحث.
+              لا توجد سجلاّت مطابقة لمعايير البحث.
             </div>
           )}
         </div>
@@ -572,7 +730,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
             <h3 className="font-bold text-slate-900 text-sm">
-              إحصائيات أكثر الموظفين تأخراً
+              إحصائيات التأخير وعدم تسجيل الانصراف
             </h3>
             <div className="flex items-center gap-2">
               <span className="text-xs text-slate-500 font-medium">الشهر:</span>
@@ -619,14 +777,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
                 {/* All Employees Total Delays Table */}
                 <div className="mt-8 border-t border-slate-200 pt-6">
-                  <h4 className="font-bold text-slate-900 mb-4 text-sm">تفاصيل إجمالي التأخير لجميع الموظفين ({chartMonth})</h4>
+                  <h4 className="font-bold text-slate-900 mb-4 text-sm">تفاصيل إجمالي التأخير وحالات عدم الانصراف لجميع الموظفين ({chartMonth})</h4>
                   <div className="overflow-x-auto rounded-xl border border-slate-200">
                     <table className="w-full text-right border-collapse text-xs">
                       <thead>
                         <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                           <th className="p-3">م</th>
                           <th className="p-3">اسم الموظف</th>
-                          <th className="p-3 text-center">عدد مرات التأخير</th>
+                          <th className="p-3 text-center">مرات التأخير</th>
+                          <th className="p-3 text-center">عدم تسجيل انصراف</th>
                           <th className="p-3 text-center">إجمالي الدقائق</th>
                           <th className="p-3 text-center">إجمالي الساعات</th>
                           <th className="p-3 text-center w-1/4">مؤشر التأخير التراكمي</th>
@@ -640,6 +799,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             <td className="p-3 text-slate-500 font-medium w-10 text-center">{index + 1}</td>
                             <td className="p-3 font-bold text-slate-800">{stat.employeeName}</td>
                             <td className="p-3 text-center font-mono bg-slate-50/50">{stat.delayCount}</td>
+                            <td className="p-3 text-center font-mono">
+                              {stat.noCheckoutCount > 0 ? (
+                                <span className="bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">
+                                  {stat.noCheckoutCount}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">0</span>
+                              )}
+                            </td>
                             <td className="p-3 text-center font-bold text-amber-700">{stat.totalDelay} د</td>
                             <td className="p-3 text-center font-bold text-rose-700">
                               {Math.floor(stat.totalDelay / 60)} س و {stat.totalDelay % 60} د
@@ -666,7 +834,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               </div>
             ) : (
               <div className="text-center py-12 text-slate-400 text-xs">
-                لا توجد بيانات تأخير للشهر المحدد.
+                لا توجد بيانات للشهر المحدد.
               </div>
             )}
           </div>
@@ -678,8 +846,18 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-slate-900 text-base">
-                {editingRecord ? 'تعديل حالة التأخير' : 'تسجيل حالة تأخير صباحي'}
+              <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
+                {formData.status === 'no_checkout' ? (
+                  <>
+                    <LogOut className="w-5 h-5 text-purple-600" />
+                    <span>{editingRecord ? 'تعديل حالة عدم الانصراف' : 'تسجيل حالة عدم تسجيل انصراف'}</span>
+                  </>
+                ) : (
+                  <>
+                    <Clock className="w-5 h-5 text-amber-600" />
+                    <span>{editingRecord ? 'تعديل سجل الحضور' : 'تسجيل حالة حضور / تأخير'}</span>
+                  </>
+                )}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
@@ -715,6 +893,27 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               </div>
 
               <div>
+                <label className="block font-medium text-slate-700 mb-1">وقت الانصراف (إن وُجد)</label>
+                <input
+                  type="time"
+                  value={formData.departureTime}
+                  disabled={formData.status === 'no_checkout'}
+                  onChange={e => setFormData({ ...formData, departureTime: e.target.value })}
+                  placeholder="--:--"
+                  className={`w-full p-2.5 border rounded-xl font-bold ${
+                    formData.status === 'no_checkout' 
+                      ? 'bg-purple-50/50 border-purple-200 text-purple-600 cursor-not-allowed' 
+                      : 'bg-slate-50 border-slate-200 text-slate-900'
+                  }`}
+                />
+                {formData.status === 'no_checkout' && (
+                  <p className="text-[11px] text-purple-600 mt-1 font-medium">
+                    ⚠️ الحالة محددة كـ "عدم تسجيل انصراف" - لن يتم رصد وقت انصراف رسمي.
+                  </p>
+                )}
+              </div>
+
+              <div>
                 <label className="block font-medium text-slate-700 mb-1">الموظف *</label>
                 <select
                   value={formData.employeeId}
@@ -728,24 +927,35 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">حالة الحضور</label>
+                <label className="block font-medium text-slate-700 mb-1">حالة الحضور والانصراف</label>
                 <select
                   value={formData.status}
-                  onChange={e => setFormData({ ...formData, status: e.target.value as AttendanceStatus })}
+                  onChange={e => {
+                    const newStatus = e.target.value as AttendanceStatus;
+                    setFormData({
+                      ...formData,
+                      status: newStatus,
+                      departureTime: newStatus === 'no_checkout' ? '' : formData.departureTime,
+                      reasonDetails: newStatus === 'no_checkout' && !formData.reasonDetails 
+                        ? 'لم يتم توثيق أو تسجيل بصمة الانصراف بنهاية الدوام' 
+                        : formData.reasonDetails
+                    });
+                  }}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
                 >
                   <option value="late">تأخير صباحي</option>
-                  <option value="excused">تأخير بعذر رسمى</option>
+                  <option value="no_checkout">عدم تسجيل انصراف</option>
+                  <option value="excused">تأخير بعذر رسمي</option>
                   <option value="on_time">منتظم</option>
                   <option value="absent">غياب اليوم</option>
                 </select>
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">تفاصيل العذر والملاحظات</label>
+                <label className="block font-medium text-slate-700 mb-1">تفاصيل العذر أو الملاحظات</label>
                 <textarea
                   rows={2}
-                  placeholder="مثال: مراجعة المستشفى صباحاً برفق كتاب استئذان..."
+                  placeholder="مثال: مراجعة مستشفى / خروج دون تسجيل بصمة الانصراف..."
                   value={formData.reasonDetails}
                   onChange={e => setFormData({ ...formData, reasonDetails: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl"
@@ -762,7 +972,11 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium shadow-sm"
+                  className={`px-5 py-2 text-white rounded-xl font-medium shadow-sm transition-colors ${
+                    formData.status === 'no_checkout' 
+                      ? 'bg-purple-600 hover:bg-purple-700' 
+                      : 'bg-amber-600 hover:bg-amber-700'
+                  }`}
                 >
                   حفظ السجل
                 </button>
@@ -787,7 +1001,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <tr className="bg-slate-100 font-bold">
                 <th className="p-2 border text-center">م</th>
                 <th className="p-2 border">اسم الموظف</th>
-                <th className="p-2 border text-center">عدد مرات التأخير</th>
+                <th className="p-2 border text-center">مرات التأخير</th>
+                <th className="p-2 border text-center">عدم تسجيل انصراف</th>
                 <th className="p-2 border text-center">إجمالي الدقائق</th>
                 <th className="p-2 border text-center">إجمالي الساعات</th>
                 <th className="p-2 border text-center w-32">مؤشر التأخير التراكمي</th>
@@ -802,6 +1017,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-2 border text-center">{index + 1}</td>
                     <td className="p-2 border font-bold">{stat.employeeName}</td>
                     <td className="p-2 border text-center">{stat.delayCount}</td>
+                    <td className="p-2 border text-center font-bold text-purple-800">{stat.noCheckoutCount || 0}</td>
                     <td className="p-2 border text-center font-bold text-amber-700">{stat.totalDelay} د</td>
                     <td className="p-2 border text-center font-bold text-rose-700">
                       {Math.floor(stat.totalDelay / 60)} س و {stat.totalDelay % 60} د
@@ -823,7 +1039,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 )})
               ) : (
                 <tr>
-                  <td colSpan={6} className="p-4 text-center text-slate-400 font-bold">لا توجد بيانات تأخير للشهر المحدد.</td>
+                  <td colSpan={7} className="p-4 text-center text-slate-400 font-bold">لا توجد بيانات للشهر المحدد.</td>
                 </tr>
               )}
             </tbody>
@@ -835,7 +1051,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       <PrintPreviewModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
-        title="سجل الحضور والتأخير الصباحي للموظفين"
+        title="سجل الحضور والتأخير والانصراف للموظفين"
         subtitle={`التاريخ: ${getDualDateString(selectedDate)}`}
         settings={settings}
         orientation="landscape"
@@ -848,9 +1064,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 <th className="p-2 border">اسم الموظف</th>
                 <th className="p-2 border">وقت الحضور المعتمد</th>
                 <th className="p-2 border">وقت الوصول الفعلي</th>
+                <th className="p-2 border">وقت الانصراف</th>
                 <th className="p-2 border">دقائق التأخير</th>
                 <th className="p-2 border">الحالة</th>
-                <th className="p-2 border">تفاصيل العذر</th>
+                <th className="p-2 border">تفاصيل وملاحظات</th>
               </tr>
             </thead>
             <tbody>
@@ -861,6 +1078,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-2 border font-bold">{record.employeeName}</td>
                     <td className="p-2 border">{record.scheduledTime}</td>
                     <td className="p-2 border font-bold text-amber-700">{record.arrivalTime}</td>
+                    <td className="p-2 border font-mono">
+                      {record.status === 'no_checkout' ? 'لم يسجل انصراف' : (record.departureTime || '-')}
+                    </td>
                     <td className="p-2 border font-bold text-rose-700">{formatMinutes(record.delayMinutes)}</td>
                     <td className="p-2 border">{STATUS_LABELS[record.status]?.label || record.status}</td>
                     <td className="p-2 border text-slate-500">{record.reasonDetails || '-'}</td>
@@ -868,7 +1088,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 ))
               ) : (
                 <tr>
-                  <td colSpan={7} className="p-4 text-center text-slate-400 font-bold">لا توجد سجلات تأخير مطابقة.</td>
+                  <td colSpan={8} className="p-4 text-center text-slate-400 font-bold">لا توجد سجلات مطابقة.</td>
                 </tr>
               )}
             </tbody>

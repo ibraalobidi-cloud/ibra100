@@ -170,6 +170,21 @@ export const initialAttendanceRecords: MorningAttendanceRecord[] = [
     reasonCategory: 'official_permission',
     reasonDetails: 'إذن رسمي مسبق من الإدارة',
     isApproved: true,
+  },
+  {
+    id: 'att-8',
+    date: new Date().toISOString().split('T')[0],
+    employeeId: 'emp-6',
+    employeeName: '',
+    arrivalTime: '07:15',
+    departureTime: '',
+    scheduledTime: '07:15',
+    status: 'no_checkout',
+    delayMinutes: 0,
+    reasonCategory: 'other',
+    reasonDetails: 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
+    isApproved: false,
+    hasNoCheckout: true,
   }
 ];
 

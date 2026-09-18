@@ -1228,7 +1228,6 @@ export default function App() {
                 supervisionDuties={supervisionDuties}
                 supervisionLogs={supervisionLogs}
                 settings={settings}
-                supervisionDuties={supervisionDuties}
                 userRole={userSession.role}
                 onAddDuty={handleAddSupervisionDuty}
                 onDeleteDuty={handleDeleteSupervisionDuty}
@@ -1278,7 +1277,6 @@ export default function App() {
                 onUpdateEvent={handleUpdateAcademicEvent}
                 onDeleteEvent={handleDeleteAcademicEvent}
                 settings={settings}
-                supervisionDuties={supervisionDuties}
                 userSession={userSession}
                 onAddNotificationHistory={(item) => {
                   setNotificationHistory(prev => [
@@ -1304,7 +1302,6 @@ export default function App() {
                 substituteAssignments={substituteAssignments}
                 supervisionDuties={supervisionDuties}
                 settings={settings}
-                supervisionDuties={supervisionDuties}
                 initialSelectedEmployeeId={userSession.role === 'teacher' ? userSession.employeeId : undefined}
                 onSelectTeacherForSchedule={(teacherId) => {
                   setSelectedTeacherForSchedule(teacherId);
@@ -1382,7 +1379,6 @@ export default function App() {
         timetableSlots={timetableSlots}
         supervisionDuties={supervisionDuties}
         settings={settings}
-                supervisionDuties={supervisionDuties}
         selectedNotificationEmployeeId={selectedNotificationEmployeeId}
         onSelectNotificationEmployeeId={setSelectedNotificationEmployeeId}
         leadTimeMinutes={notificationLeadTimeMinutes}

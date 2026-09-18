@@ -55,6 +55,7 @@ export const STATUS_LABELS: Record<AttendanceStatus, { label: string; bg: string
   late: { label: 'تأخير صباحي', bg: 'bg-amber-50', text: 'text-amber-700', border: 'border-amber-200' },
   excused: { label: 'تأخير بعذر', bg: 'bg-blue-50', text: 'text-blue-700', border: 'border-blue-200' },
   absent: { label: 'غياب', bg: 'bg-rose-50', text: 'text-rose-700', border: 'border-rose-200' },
+  no_checkout: { label: 'عدم تسجيل انصراف', bg: 'bg-purple-50', text: 'text-purple-700', border: 'border-purple-200' },
 };
 
 export function calculateDelayMinutes(arrivalTime: string, scheduledTime: string): number {
