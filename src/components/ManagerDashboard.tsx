@@ -3,21 +3,21 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
-import { ShieldCheck, CalendarClock, Users, UserX, Clock, Megaphone } from 'lucide-react';
+import { ShieldCheck, CalendarClock, Clock, Megaphone } from 'lucide-react';
 import { Employee, MorningAttendanceRecord, TimetableSlot } from '../types';
 
 interface ManagerDashboardProps {
   employees: Employee[];
   attendanceRecords: MorningAttendanceRecord[];
-  timetableSlots: TimetableSlot[];
+  timetableSlots?: TimetableSlot[];
   settings: any;
   onUpdateSettings?: (settings: any) => void;
+  supervisionDuties?: any[];
 }
 
 export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
   employees,
   attendanceRecords,
-  timetableSlots,
   settings,
   onUpdateSettings,
 }) => {
@@ -35,19 +35,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
       });
     }
   };
-
-
-  const periodDistribution = useMemo(() => {
-    const data = employees.map(emp => {
-      const assigned = timetableSlots.filter(s => s.employeeId === emp.id).length;
-      return {
-        name: emp.name,
-        assigned,
-        max: emp.maxPeriodsPerWeek || 24,
-      };
-    }).sort((a, b) => b.assigned - a.assigned).slice(0, 10);
-    return data;
-  }, [employees, timetableSlots]);
 
   const delayStats = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -111,7 +98,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         </div>
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">لوحة تحكم المدير التفاعلية</h2>
-          <p className="text-sm text-slate-500 dark:text-slate-400">نظرة شاملة على مؤشرات الأداء، الحضور، وتوزيع الأنصبة</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">نظرة شاملة على مؤشرات الأداء، الحضور، والتأخير الصباحي</p>
         </div>
       </div>
 
@@ -222,31 +209,6 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
             </ResponsiveContainer>
           </div>
         </div>
-
-        {/* Period Distribution */}
-        <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm lg:col-span-2">
-          <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <Users className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-            أعلى 10 معلمين في النصاب وتوزيع الحصص
-          </h3>
-          <div className="h-80 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={periodDistribution} layout="vertical" margin={{ top: 10, right: 30, left: 40, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" horizontal={true} vertical={false} stroke="#e2e8f0" />
-                <XAxis type="number" tick={{ fill: '#64748b' }} axisLine={false} tickLine={false} />
-                <YAxis dataKey="name" type="category" width={100} tick={{ fill: '#475569', fontSize: 12 }} axisLine={false} tickLine={false} />
-                <RechartsTooltip 
-                  cursor={{ fill: 'rgba(241, 245, 249, 0.5)' }}
-                  contentStyle={{ borderRadius: '12px', border: 'none', boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1)' }}
-                />
-                <Legend iconType="circle" wrapperStyle={{ paddingTop: '20px' }} />
-                <Bar dataKey="assigned" name="الحصص المسندة" fill="#3b82f6" radius={[0, 4, 4, 0]} barSize={16} />
-                <Bar dataKey="max" name="النصاب الأقصى" fill="#cbd5e1" radius={[0, 4, 4, 0]} barSize={16} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
       </div>
     </div>
   );
