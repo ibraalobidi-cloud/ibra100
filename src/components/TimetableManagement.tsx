@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { 
-  Calendar, Plus, Trash2, Copy, AlertTriangle, Printer, Filter, CheckCircle, UserCheck, BookOpen, Clock, X, LayoutGrid, List, Sparkles, Wand2, RefreshCw, Zap, Sliders, ShieldCheck, Search
+  CalendarRange, PlusCircle, Trash2, Copy, AlertTriangle, Printer, Filter, CheckCheck, UserCheck, BookOpen, X, LayoutGrid, List, Wand2, RefreshCw, Zap, Sliders, ShieldCheck, Search
 } from 'lucide-react';
 import { TimetableSlot, Employee, Classroom, DayOfWeek, SchoolStage, SchoolSettings } from '../types';
 import { DAYS_MAP, checkScheduleConflict, isTeacherRole } from '../utils/helpers';
@@ -337,7 +337,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
     <div className="space-y-6 relative">
       {showCopySuccess && (
         <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-emerald-50 text-emerald-900 border border-emerald-200 px-6 py-3 rounded-2xl shadow-xl z-[100] flex items-center gap-3 animate-in fade-in slide-in-from-top-4 print:hidden">
-          <CheckCircle className="w-5 h-5 text-emerald-600" />
+          <CheckCheck className="w-5 h-5 text-emerald-600" />
           <span className="font-bold text-sm">تم تكرار توزيع الحصص للأسبوع القادم بنجاح!</span>
         </div>
       )}
@@ -448,7 +448,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
             onClick={() => handleOpenAddModal()}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
           >
-            <Plus className="w-4 h-4" />
+            <PlusCircle className="w-4 h-4" />
             <span>إضافة حصة جديدة</span>
           </button>
         </div>
@@ -679,7 +679,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
         <div className="bg-emerald-50/70 dark:bg-emerald-950/40 p-5 rounded-2xl border border-emerald-200 dark:border-emerald-800/80 space-y-4 print:hidden animate-fade-in">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <Wand2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h3 className="font-extrabold text-sm text-slate-900 dark:text-white">
                 نتائج التصفية المتقدمة ({searchFilteredSlots.length} حصة)
               </h3>
@@ -868,7 +868,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                               onClick={() => handleOpenAddModal(day, periodNum)}
                               className="w-full h-full border-2 border-dashed border-slate-200/90 rounded-xl flex flex-col items-center justify-center text-slate-400 hover:text-emerald-600 hover:border-emerald-400 hover:bg-emerald-50/40 transition-all p-2 print:hidden group/empty"
                             >
-                              <Plus className="w-4 h-4 transition-transform group-hover/empty:scale-110" />
+                              <PlusCircle className="w-4 h-4 transition-transform group-hover/empty:scale-110" />
                               <span className="text-[10px] font-bold mt-0.5">شاغر (إضافة)</span>
                             </button>
                           )}
@@ -902,7 +902,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
               <div key={day} className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                 <div className="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <Calendar className="w-4 h-4 text-emerald-400" />
+                    <CalendarRange className="w-4 h-4 text-emerald-400" />
                     <h3 className="font-bold text-sm">{DAYS_MAP[day].ar}</h3>
                   </div>
                   <span className="text-xs bg-slate-800 text-emerald-300 px-2.5 py-1 rounded-full border border-slate-700">
@@ -965,7 +965,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                             onClick={() => handleOpenAddModal(day, periodNum)}
                             className="text-xs text-slate-400 hover:text-emerald-600 flex items-center gap-1 transition-colors"
                           >
-                            <Plus className="w-3.5 h-3.5" />
+                            <PlusCircle className="w-3.5 h-3.5" />
                             <span>إضافة حصة</span>
                           </button>
                         </div>
@@ -1323,7 +1323,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
               <div className="space-y-4 border-t border-slate-200 pt-4">
                 <div className="flex justify-between items-center">
                   <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                    <CheckCircle className="w-4 h-4 text-emerald-600" />
+                    <CheckCheck className="w-4 h-4 text-emerald-600" />
                     <span>تم توليد التوزيع الذكي بنجاح (معاينة التخريج):</span>
                   </h4>
                   <button
@@ -1400,7 +1400,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                     onClick={handleApplySmartDistribution}
                     className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-sm"
                   >
-                    <CheckCircle className="w-4 h-4" />
+                    <CheckCheck className="w-4 h-4" />
                     <span>تأكيد وتطبيق هذا التوزيع على الجدول</span>
                   </button>
                 </div>

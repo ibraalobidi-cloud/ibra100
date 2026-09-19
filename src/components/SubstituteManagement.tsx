@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { 
-  UserX, 
-  CheckCircle2, 
-  Clock, 
+  UserRoundX, 
+  CheckCheck, 
+  Timer, 
   AlertCircle, 
-  UserPlus, 
+  UserRoundPlus, 
   Printer, 
-  Calendar, 
-  Sparkles, 
+  CalendarRange, 
+  Wand2, 
   Trash2, 
   Search, 
   BookOpen, 
@@ -17,8 +17,8 @@ import {
   ShieldAlert,
   AlertTriangle,
   HelpCircle,
-  Mail,
-  MessageCircle
+  MailCheck,
+  MessageSquare
 } from 'lucide-react';
 import { 
   Employee, 
@@ -306,7 +306,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
       <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-1">
-            <Sparkles className="w-4 h-4" />
+            <Wand2 className="w-4 h-4" />
             <span>نظام إسناد وتغطية حصص الانتظار</span>
           </div>
           <h2 className="text-[12px] leading-[20px] font-bold tracking-tight text-slate-900 flex items-center gap-2">إسناد حصص المعلمين الغائبين (الانتظار)</h2>
@@ -322,7 +322,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
               className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md relative"
               title="عرض سجل إشعارات البريد الإلكتروني للمدير (مرور 10 دقائق على الحصة الشاغرة)"
             >
-              <Mail className="w-4 h-4 text-rose-100" />
+              <MailCheck className="w-4 h-4 text-rose-100" />
               <span>بريد إشعارات 10 دقائق</span>
               {vacantEmailAlertsCount > 0 && (
                 <span className="px-1.5 py-0.5 bg-white text-rose-700 font-extrabold text-[10px] rounded-full animate-bounce">
@@ -338,7 +338,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
               className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors"
               title="محاكاة إرسال تنبيه إيميل للمدير بمرور 10 دقائق على حصة شاغرة دون بديل"
             >
-              <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+              <Wand2 className="w-3.5 h-3.5 text-amber-400" />
               <span>تجربة تنبيه 10د</span>
             </button>
           )}
@@ -359,7 +359,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         {/* Metric 1 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
-            <UserX className="w-5 h-5" />
+            <UserRoundX className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">المعلمون الغائبون (اليوم)</span>
@@ -370,7 +370,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         {/* Metric 2 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
-            <CheckCircle2 className="w-5 h-5" />
+            <CheckCheck className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">إجمالي حصص التغطية</span>
@@ -392,7 +392,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         {/* Date & Day selector */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2">
           <label className="text-xs font-bold text-slate-700 block flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+            <CalendarRange className="w-3.5 h-3.5 text-emerald-600" />
             <span>تاريخ اليوم واليوم الأسبوعي:</span>
           </label>
           <div className="flex gap-2">
@@ -472,7 +472,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-2xs space-y-4">
           <div className="border-b border-slate-100 pb-3">
             <h3 className="font-bold text-slate-900 text-sm flex items-center gap-2">
-              <UserX className="w-4 h-4 text-rose-500" />
+              <UserRoundX className="w-4 h-4 text-rose-500" />
               <span>1. تحديد المعلم الغائب</span>
             </h3>
             <p className="text-xs text-slate-500 mt-1">اختر المعلم الغائب للاطلاع على جدول حصصه اليومية</p>
@@ -552,12 +552,12 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
 
           {!selectedAbsentTeacherId ? (
             <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-2xl space-y-3">
-              <UserX className="w-10 h-10 text-slate-300 mx-auto" />
+              <UserRoundX className="w-10 h-10 text-slate-300 mx-auto" />
               <p className="text-xs text-slate-600 font-medium">الرجاء اختيار المعلم الغائب من القائمة الجانبية لبدء إسناد الحصص</p>
             </div>
           ) : absentTeacherSlots.length === 0 ? (
             <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200">
-              <CheckCircle2 className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
+              <CheckCheck className="w-8 h-8 text-emerald-500 mx-auto mb-2" />
               <p className="text-xs font-bold text-slate-800">لا يوجد حصص مسجلة للمعلم ({selectedAbsentTeacher?.name}) يوم {DAYS_MAP[selectedDay]?.ar}</p>
               <p className="text-[11px] text-slate-500 mt-1">المعلم لا يملك أي جدول دراسي في هذا اليوم المحدد.</p>
             </div>
@@ -592,7 +592,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                       {existingAssignment ? (
                         <div className="flex items-center gap-2 text-xs">
                           <span className="bg-emerald-600 text-white font-bold px-3 py-1 rounded-lg flex items-center gap-1">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            <CheckCheck className="w-3.5 h-3.5" />
                             <span>تم إسناد البديل: {existingAssignment.substituteTeacherName}</span>
                           </span>
                           <button
@@ -654,7 +654,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                                       <span>{candidate.name}</span>
                                       {isTopRecommendation && (
                                         <span className="bg-amber-400 text-slate-900 text-[9px] px-1.5 py-0.5 rounded font-bold flex items-center gap-0.5">
-                                          <Sparkles className="w-2.5 h-2.5" /> الخيار الأفضل
+                                          <Wand2 className="w-2.5 h-2.5" /> الخيار الأفضل
                                         </span>
                                       )}
                                       {isSameSubject && !isTopRecommendation && (
@@ -681,7 +681,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                                         : 'bg-slate-900 hover:bg-emerald-600 text-white'
                                     }`}
                                   >
-                                    <UserPlus className="w-3.5 h-3.5" />
+                                    <UserRoundPlus className="w-3.5 h-3.5" />
                                     <span>إسناد</span>
                                   </button>
                                 </div>
@@ -724,7 +724,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
 
         {todaysAssignments.length === 0 ? (
           <div className="p-8 text-center bg-slate-50 rounded-2xl border border-slate-200/60">
-            <Clock className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+            <Timer className="w-8 h-8 text-slate-300 mx-auto mb-2" />
             <p className="text-xs font-bold text-slate-700">لم يتم إسناد أي حصص انتظار لهذا اليوم بعد</p>
           </div>
         ) : (
@@ -781,7 +781,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                                 className="p-1.5 text-green-600 hover:bg-green-50 rounded-lg transition-colors"
                                 title="إرسال عبر الواتساب"
                               >
-                                <MessageCircle className="w-4 h-4" />
+                                <MessageSquare className="w-4 h-4" />
                               </button>
                               <button
                                 onClick={() => handlePrintSlip(a)}

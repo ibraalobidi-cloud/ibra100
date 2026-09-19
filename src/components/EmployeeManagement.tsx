@@ -1,8 +1,8 @@
 import React, { useState, useMemo } from 'react';
 import { 
-  UserPlus, Search, Filter, Edit3, Trash2, Phone, Mail, FileSpreadsheet, 
-  CalendarDays, Award, Clock, ChevronLeft, CheckCircle2, AlertCircle, X, Check,
-  Upload, Sparkles, FileText, Download, ShieldCheck, Printer
+  UserRoundPlus, Search, Filter, Edit3, Trash2, PhoneCall, MailCheck, FileSpreadsheet, 
+  CalendarRange, Award, Timer, ChevronLeft, CheckCheck, AlertCircle, X, Check,
+  Upload, Wand2, FileText, Download, ShieldAlert, Printer
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
 import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
@@ -339,7 +339,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             onClick={handleOpenNoorModal}
             className="px-3.5 py-1.5 bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 hover:from-emerald-500 hover:to-teal-500 text-white rounded-xl font-bold text-[11px] flex items-center gap-1.5 transition-all shadow-xs border border-emerald-500"
           >
-            <Sparkles className="w-3.5 h-3.5 text-emerald-200 animate-pulse" />
+            <Wand2 className="w-3.5 h-3.5 text-emerald-200 animate-pulse" />
             <span>🇸🇦 استيراد من نظام نور</span>
           </button>
 
@@ -358,7 +358,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               className="px-3 py-1.5 hover:bg-blue-100 text-blue-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors border-l border-blue-200"
               title="رسالة نصية لجميع المعروضين"
             >
-              <Phone className="w-3.5 h-3.5" />
+              <PhoneCall className="w-3.5 h-3.5" />
               <span>SMS للجميع</span>
             </button>
             <button
@@ -366,7 +366,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               className="px-3 py-1.5 hover:bg-blue-100 text-blue-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors"
               title="بريد إلكتروني لجميع المعروضين"
             >
-              <Mail className="w-3.5 h-3.5" />
+              <MailCheck className="w-3.5 h-3.5" />
               <span>إيميل للجميع</span>
             </button>
           </div>
@@ -377,7 +377,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               className="px-3 py-1.5 hover:bg-amber-100 text-amber-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors border-l border-amber-200"
               title="تنبيه نصي جماعي للمتأخرين"
             >
-              <Phone className="w-3.5 h-3.5" />
+              <PhoneCall className="w-3.5 h-3.5" />
               <span>SMS لجميع المتأخرين</span>
             </button>
             <button
@@ -385,7 +385,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               className="px-3 py-1.5 hover:bg-amber-100 text-amber-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors"
               title="تنبيه بريدي جماعي للمتأخرين"
             >
-              <Mail className="w-3.5 h-3.5" />
+              <MailCheck className="w-3.5 h-3.5" />
               <span>إيميل لجميع المتأخرين</span>
             </button>
           </div>
@@ -404,7 +404,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             onClick={handleOpenAddModal}
             className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-[11px] flex items-center gap-1.5 transition-colors shadow-xs"
           >
-            <UserPlus className="w-3.5 h-3.5" />
+            <UserRoundPlus className="w-3.5 h-3.5" />
             <span>إضافة موظف جديد</span>
           </button>
         </div>
@@ -625,7 +625,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                       className="p-1 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"
                       title="عرض الجدول الدراسي"
                     >
-                      <CalendarDays className="w-3.5 h-3.5 text-blue-600" />
+                      <CalendarRange className="w-3.5 h-3.5 text-blue-600" />
                     </button>
                   )}
                   <button
@@ -881,11 +881,11 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 space-y-2">
                 <p className="text-slate-500 font-medium">معلومات التواصل</p>
                 <div className="flex items-center gap-2 text-slate-700">
-                  <Phone className="w-3.5 h-3.5 text-slate-400" />
+                  <PhoneCall className="w-3.5 h-3.5 text-slate-400" />
                   <span className="font-mono">{selectedEmployeeDetail.phone || 'غير مسجل'}</span>
                 </div>
                 <div className="flex items-center gap-2 text-slate-700">
-                  <Mail className="w-3.5 h-3.5 text-slate-400" />
+                  <MailCheck className="w-3.5 h-3.5 text-slate-400" />
                   <span className="font-mono">{selectedEmployeeDetail.email || 'غير مسجل'}</span>
                 </div>
               </div>
@@ -894,7 +894,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             {/* Timetable Slots Assigned */}
             <div>
               <h4 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-1.5">
-                <CalendarDays className="w-4 h-4 text-emerald-600" />
+                <CalendarRange className="w-4 h-4 text-emerald-600" />
                 <span>الحصص الموزعة في جدول الأسبوع</span>
               </h4>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100">
@@ -919,7 +919,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             {/* Tardiness Pledge Tracker */}
             <div>
               <h4 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-rose-600" />
+                <ShieldAlert className="w-4 h-4 text-rose-600" />
                 <span>إدارة تعهدات التأخير الصباحي</span>
               </h4>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-3 flex-wrap">
@@ -945,14 +945,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                     onClick={() => handleSendPledgeSMS(selectedEmployeeDetail)}
                     className="px-3 py-1.5 bg-amber-50 hover:bg-amber-100 text-amber-700 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors border border-amber-200"
                   >
-                    <Phone className="w-3.5 h-3.5" />
+                    <PhoneCall className="w-3.5 h-3.5" />
                     <span>رسالة نصية</span>
                   </button>
                   <button
                     onClick={() => handleSendPledgeEmail(selectedEmployeeDetail)}
                     className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold flex items-center gap-1.5 transition-colors border border-rose-200"
                   >
-                    <Mail className="w-3.5 h-3.5" />
+                    <MailCheck className="w-3.5 h-3.5" />
                     <span>تنبيه بريدي</span>
                   </button>
                 </div>
@@ -963,7 +963,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             <div>
               <div className="flex justify-between items-center mb-2">
                 <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                  <Clock className="w-4 h-4 text-amber-600" />
+                  <Timer className="w-4 h-4 text-amber-600" />
                   <span>سجل التأخيرات الصباحية الأخير</span>
                 </h4>
                 {attendanceRecords.filter(r => r.employeeId === selectedEmployeeDetail.id).length > 0 && (
@@ -1178,7 +1178,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                 onClick={handleApplyNoorImport}
                 className="px-5 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 disabled:opacity-40 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md"
               >
-                <CheckCircle2 className="w-4 h-4" />
+                <CheckCheck className="w-4 h-4" />
                 <span>اعتماد واستيراد ({noorResult?.importedEmployees.length || 0}) موظف</span>
               </button>
             </div>

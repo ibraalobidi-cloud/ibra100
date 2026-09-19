@@ -3,7 +3,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip as RechartsTooltip, Legend, ResponsiveContainer,
   PieChart, Pie, Cell
 } from 'recharts';
-import { ShieldCheck, CalendarClock, Clock, Megaphone } from 'lucide-react';
+import { LayoutDashboard, CalendarRange, Timer, Radio } from 'lucide-react';
 import { Employee, MorningAttendanceRecord, TimetableSlot } from '../types';
 
 interface ManagerDashboardProps {
@@ -94,7 +94,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
     <div className="space-y-6">
       <div className="flex items-center gap-3">
         <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 rounded-xl">
-          <ShieldCheck className="w-6 h-6" />
+          <LayoutDashboard className="w-6 h-6" />
         </div>
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white">لوحة تحكم المدير التفاعلية</h2>
@@ -105,7 +105,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
 
       <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
         <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-4 flex items-center gap-2">
-          <Megaphone className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+          <Radio className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
           تخصيص شريط الأخبار / التنبيهات
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -155,7 +155,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         {/* Weekly Absence & Lateness */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <CalendarClock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <CalendarRange className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             مؤشر الغياب والتأخير الأسبوعي
           </h3>
           <div className="h-72 w-full">
@@ -179,7 +179,7 @@ export const ManagerDashboard: React.FC<ManagerDashboardProps> = ({
         {/* Most Delayed Teachers */}
         <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm">
           <h3 className="text-base font-bold text-slate-800 dark:text-slate-100 mb-6 flex items-center gap-2">
-            <Clock className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <Timer className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             أكثر المعلمين تسجيلاً لدقائق التأخير
           </h3>
           <div className="h-72 w-full">

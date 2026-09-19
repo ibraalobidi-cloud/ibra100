@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { 
-  Users, CalendarDays, Clock, BarChart3, Settings, ShieldCheck, Sparkles, School, UserX, FileText, 
-  Sun, Moon, AlertTriangle, Bell, Menu, X, UserCheck, GraduationCap, User, Calendar, Mail, LogOut
+  UsersRound, CalendarRange, ArrowLeftRight, TrendingUp, SlidersHorizontal, Eye, 
+  GraduationCap, Fingerprint, ListTodo, SunMedium, MoonStar, BellRing, Menu, X, 
+  CalendarDays, MailCheck, LogOut, LayoutDashboard
 } from 'lucide-react';
 import { SchoolSettings, UserSession } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -47,15 +48,15 @@ export const Header: React.FC<HeaderProps> = ({
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const TABS = [
-    { id: 'manager' as TabType, label: 'لوحة المدير', icon: BarChart3, role: ['admin', 'staff'] },
-    { id: 'employees' as TabType, label: 'الموظفين', icon: Users, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'timetable' as TabType, label: 'الجدول', icon: CalendarDays, role: ['admin', 'staff'] },
-    { id: 'substitutes' as TabType, label: 'الانتظار', icon: Clock, badge: uncoveredCount, role: ['admin', 'staff'] },
-    { id: 'supervision' as TabType, label: 'المناوبة', icon: ShieldCheck, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'attendance' as TabType, label: 'الحضور', icon: UserX, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'tasks' as TabType, label: 'مهامي', icon: FileText, role: ['teacher'] },
-    { id: 'reports' as TabType, label: 'التقارير', icon: BarChart3, role: ['admin', 'staff'] },
-    { id: 'calendar' as TabType, label: 'التقويم', icon: Calendar, role: ['admin', 'staff'] },
+    { id: 'manager' as TabType, label: 'لوحة المدير', icon: LayoutDashboard, role: ['admin', 'staff'] },
+    { id: 'employees' as TabType, label: 'الموظفين', icon: UsersRound, role: ['admin', 'receptionist', 'staff'] },
+    { id: 'timetable' as TabType, label: 'الجدول', icon: CalendarRange, role: ['admin', 'staff'] },
+    { id: 'substitutes' as TabType, label: 'الانتظار', icon: ArrowLeftRight, badge: uncoveredCount, role: ['admin', 'staff'] },
+    { id: 'supervision' as TabType, label: 'المناوبة', icon: Eye, role: ['admin', 'receptionist', 'staff'] },
+    { id: 'attendance' as TabType, label: 'الحضور', icon: Fingerprint, role: ['admin', 'receptionist', 'staff'] },
+    { id: 'tasks' as TabType, label: 'مهامي', icon: ListTodo, role: ['teacher'] },
+    { id: 'reports' as TabType, label: 'التقارير', icon: TrendingUp, role: ['admin', 'staff'] },
+    { id: 'calendar' as TabType, label: 'التقويم', icon: CalendarDays, role: ['admin', 'staff'] },
   ];
 
   const allowedTabs = TABS.filter(tab => tab.role.includes(userSession.role));
@@ -67,7 +68,7 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Logo & Branding */}
           <div className="flex items-center gap-3">
             <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2 rounded-xl shadow-lg shadow-emerald-500/20 text-white shrink-0">
-              <School className="w-5 h-5" />
+              <GraduationCap className="w-5 h-5" />
             </div>
             <div>
               <h1 className="font-black text-lg text-slate-900 dark:text-white tracking-tight leading-none">
@@ -131,7 +132,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
                 title="تنبيهات البريد الإلكتروني"
               >
-                <Mail className="w-4 h-4" />
+                <MailCheck className="w-4 h-4" />
                 {vacantEmailAlertsCount > 0 && (
                   <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full animate-pulse"></span>
                 )}
@@ -143,7 +144,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
               title="مركز الإشعارات والتنبيهات"
             >
-              <Bell className="w-4 h-4" />
+              <BellRing className="w-4 h-4" />
               {uncoveredCount > 0 && (
                 <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full animate-pulse"></span>
               )}
@@ -153,7 +154,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
               title="تبديل المظهر"
             >
-              {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-600" />}
+              {isDarkMode ? <SunMedium className="w-4 h-4 text-amber-400" /> : <MoonStar className="w-4 h-4 text-slate-600" />}
             </button>
 
             {/* Logout Button */}
@@ -180,7 +181,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
               title="إعدادات النظام"
             >
-              <Settings className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4" />
             </button>
 
             {/* PWA Install Button */}
@@ -238,7 +239,7 @@ export const Header: React.FC<HeaderProps> = ({
                 className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
               >
                 <div className="relative">
-                  <Mail className="w-5 h-5" />
+                  <MailCheck className="w-5 h-5" />
                   {vacantEmailAlertsCount > 0 && (
                     <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
                   )}
@@ -251,7 +252,7 @@ export const Header: React.FC<HeaderProps> = ({
               className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
               <div className="relative">
-                <Bell className="w-5 h-5" />
+                <BellRing className="w-5 h-5" />
                 {uncoveredCount > 0 && (
                   <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
                 )}
@@ -262,14 +263,14 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={onToggleDarkMode}
               className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
-              {isDarkMode ? <Sun className="w-5 h-5 text-amber-500" /> : <Moon className="w-5 h-5" />}
+              {isDarkMode ? <SunMedium className="w-5 h-5 text-amber-500" /> : <MoonStar className="w-5 h-5" />}
               <span className="text-[10px] font-bold">{isDarkMode ? 'فاتح' : 'داكن'}</span>
             </button>
             <button
               onClick={() => { onOpenSettings(); setIsMobileMenuOpen(false); }}
               className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
             >
-              <Settings className="w-5 h-5" />
+              <SlidersHorizontal className="w-5 h-5" />
               <span className="text-[10px] font-bold">الإعدادات</span>
             </button>
             

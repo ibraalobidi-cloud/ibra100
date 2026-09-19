@@ -1,16 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
-  Plus, 
+  Eye,
+  CheckCheck,
+  ArrowLeftRight,
+  Timer,
+  CalendarRange,
+  PlusCircle,
+  Wand2,
+  BellRing,
   Trash2, 
   Printer, 
-  Calendar, 
-  Clock, 
-  CheckCircle2, 
   XCircle, 
-  UserPlus, 
+  UserRoundPlus, 
   UserCheck, 
-  Sparkles, 
   AlertTriangle,
   Search,
   Users,
@@ -240,7 +243,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
       <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-1">
-            <Sparkles className="w-4 h-4" />
+            <Wand2 className="w-4 h-4" />
             <span>نظام ضبط جودة الإشراف المدرسي</span>
           </div>
           <h2 className="text-[12px] leading-[20px] font-bold tracking-tight text-slate-900 flex items-center gap-2">جدول المناوبة والإشراف اليومي</h2>
@@ -257,7 +260,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               title="تجربة إرسال إشعار تذكير مخصص للمعلم قبل مناوبته بـ 30 دقيقة"
               id="simulate-30m-duty-alert-btn"
             >
-              <Bell className="w-3.5 h-3.5 text-amber-100" />
+              <BellRing className="w-3.5 h-3.5 text-amber-100" />
               <span>تجربة تذكير 30د للمناوبة</span>
             </button>
           )}
@@ -268,7 +271,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
               title="ضبط إشعارات وتذكيرات المناوبة الإشرافية بـ 30 دقيقة"
             >
-              <ShieldCheck className="w-4 h-4 text-amber-400" />
+              <Eye className="w-4 h-4 text-amber-400" />
               <span>إشعارات 30د {enable30MinDutyAlert ? 'مفعلة' : 'معطلة'}</span>
             </button>
           )}
@@ -278,7 +281,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
             id="add-supervision-duty-btn"
           >
-            <Plus className="w-4 h-4" />
+            <PlusCircle className="w-4 h-4" />
             <span>إضافة منطقة / تكليف مناوبة جديد</span>
           </button>
 
@@ -298,7 +301,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         {/* Metric 1 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
-            <ShieldCheck className="w-5 h-5" />
+            <Eye className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">إجمالي مكلفي اليوم</span>
@@ -309,7 +312,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         {/* Metric 2 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
-            <CheckCircle2 className="w-5 h-5" />
+            <CheckCheck className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">تأكيد الحضور للمناوبة</span>
@@ -320,7 +323,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         {/* Metric 3 */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs flex items-center gap-3">
           <div className="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200/60 flex items-center justify-center font-bold">
-            <UserCheck className="w-5 h-5" />
+            <ArrowLeftRight className="w-5 h-5" />
           </div>
           <div>
             <span className="text-xs text-slate-500 font-medium block">البدلاء المغطون</span>
@@ -331,7 +334,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         {/* Date Selector & View Switcher */}
         <div className="bg-white rounded-2xl p-4 border border-slate-200 shadow-2xs space-y-2">
           <label className="text-xs font-bold text-slate-700 block flex items-center gap-1">
-            <Calendar className="w-3.5 h-3.5 text-emerald-600" />
+            <CalendarRange className="w-3.5 h-3.5 text-emerald-600" />
             <span>تاريخ اليوم واليوم الأسبوعي:</span>
           </label>
           <div className="flex gap-2">
@@ -363,7 +366,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <Clock className="w-4 h-4" />
+            <Timer className="w-4 h-4" />
             <span>متابعة مناوبة اليوم ({DAYS_MAP[selectedDay]?.ar})</span>
           </button>
           {isAdmin && (
@@ -375,7 +378,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
-              <ShieldCheck className="w-4 h-4" />
+              <Eye className="w-4 h-4" />
               <span>الإشراف اليومي (إداريين)</span>
             </button>
           )}
@@ -387,7 +390,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
-            <Calendar className="w-4 h-4" />
+            <CalendarRange className="w-4 h-4" />
             <span>جدول المناوبة الأسبوعي العام</span>
           </button>
         </div>
@@ -431,7 +434,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 onClick={handleOpenAddModal}
                 className="mt-2 px-4 py-2 bg-emerald-600 text-white font-bold rounded-xl text-xs inline-flex items-center gap-1 hover:bg-emerald-500"
               >
-                <Plus className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4" />
                 <span>إضافة تكليف مناوبة</span>
               </button>
             </div>
@@ -533,7 +536,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                                         : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
                                     }`}
                                   >
-                                    <CheckCircle2 className="w-3 h-3" />
+                                    <CheckCheck className="w-3 h-3" />
                                     <span>حاضر</span>
                                   </button>
 

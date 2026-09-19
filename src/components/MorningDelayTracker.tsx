@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
-  Clock, AlertCircle, CheckCircle2, UserCheck, Calendar, Filter, Plus, 
-  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserX, AlertTriangle, LogOut
+  Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
+  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut
 } from 'lucide-react';
 import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
@@ -261,7 +261,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-              <Calendar className="w-4 h-4 text-emerald-600" />
+              <CalendarRange className="w-4 h-4 text-emerald-600" />
               <span className="font-bold text-slate-700">تاريخ التسجيل:</span>
               <input
                 type="date"
@@ -292,7 +292,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               onClick={handleOpenAddModal}
               className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
             >
-              <Plus className="w-4 h-4" />
+              <PlusCircle className="w-4 h-4" />
               <span>تسجيل حالة تأخير</span>
             </button>
 
@@ -311,7 +311,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
           <div className="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/60 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
-              <Clock className="w-5 h-5" />
+              <Timer className="w-5 h-5" />
             </div>
             <div>
               <p className="text-xs text-amber-800 font-medium">حالات التأخير بتاريخ ({getDualDateString(selectedDate)})</p>
@@ -321,7 +321,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
           <div className="bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200/60 flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
-              <CheckCircle2 className="w-5 h-5" />
+              <CheckCheck className="w-5 h-5" />
             </div>
             <div>
               <p className="text-xs text-emerald-800 font-medium">الحضور المنضبط اليوم</p>
@@ -438,7 +438,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       {/* Arrival Time Input */}
                       <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                        <Clock className="w-3.5 h-3.5 text-slate-500" />
+                        <Timer className="w-3.5 h-3.5 text-slate-500" />
                         <span className="text-slate-500 font-medium">وصول:</span>
                         <input
                           type="time"
@@ -497,10 +497,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       {/* Status Indicator */}
                       {record ? (
                         <div className={`px-3 py-1 rounded-xl font-bold flex items-center gap-1.5 border ${STATUS_LABELS[record.status]?.bg || 'bg-slate-50'} ${STATUS_LABELS[record.status]?.text || 'text-slate-700'} ${STATUS_LABELS[record.status]?.border || 'border-slate-200'}`}>
-                          {record.status === 'on_time' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                          {record.status === 'on_time' && <CheckCheck className="w-3.5 h-3.5" />}
                           {record.status === 'late' && <AlertCircle className="w-3.5 h-3.5" />}
                           {record.status === 'no_checkout' && <LogOut className="w-3.5 h-3.5" />}
-                          {record.status === 'absent' && <UserX className="w-3.5 h-3.5" />}
+                          {record.status === 'absent' && <UserRoundX className="w-3.5 h-3.5" />}
                           {record.status === 'excused' && <ShieldAlert className="w-3.5 h-3.5" />}
                           <span>{STATUS_LABELS[record.status]?.label || record.status}</span>
                           {record.delayMinutes > 0 && (
@@ -537,7 +537,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         }`}
                         title={record?.status === 'absent' ? 'إلغاء الغياب' : 'تسجيل غياب اليوم للتنبيه الفوري'}
                       >
-                        <UserX className="w-3.5 h-3.5" />
+                        <UserRoundX className="w-3.5 h-3.5" />
                         <span>{record?.status === 'absent' ? 'غائب اليوم' : 'تسجيل غياب'}</span>
                       </button>
 
@@ -661,9 +661,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-3">
                       <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg font-bold text-[11px] border ${STATUS_LABELS[record.status]?.bg || 'bg-slate-50'} ${STATUS_LABELS[record.status]?.text || 'text-slate-700'} ${STATUS_LABELS[record.status]?.border || 'border-slate-200'}`}>
                         {record.status === 'no_checkout' && <LogOut className="w-3 h-3" />}
-                        {record.status === 'on_time' && <CheckCircle2 className="w-3 h-3" />}
+                        {record.status === 'on_time' && <CheckCheck className="w-3 h-3" />}
                         {record.status === 'late' && <AlertCircle className="w-3 h-3" />}
-                        {record.status === 'absent' && <UserX className="w-3 h-3" />}
+                        {record.status === 'absent' && <UserRoundX className="w-3 h-3" />}
                         <span>{STATUS_LABELS[record.status]?.label || record.status}</span>
                       </span>
                     </td>
@@ -854,7 +854,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   </>
                 ) : (
                   <>
-                    <Clock className="w-5 h-5 text-amber-600" />
+                    <Timer className="w-5 h-5 text-amber-600" />
                     <span>{editingRecord ? 'تعديل سجل الحضور' : 'تسجيل حالة حضور / تأخير'}</span>
                   </>
                 )}
