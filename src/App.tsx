@@ -1344,6 +1344,8 @@ export default function App() {
                 attendanceRecords={attendanceRecords}
                 settings={settings}
                 supervisionDuties={supervisionDuties}
+                onAddRecord={handleAddAttendanceRecord}
+                onUpdateRecord={handleUpdateAttendanceRecord}
               />
             </motion.div>
           )}

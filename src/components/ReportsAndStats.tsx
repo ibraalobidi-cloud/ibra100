@@ -5,7 +5,7 @@ import {
   LogOut, UserX, UserCheck, AlertTriangle, Search, Filter, Share2, MessageSquare, CalendarRange, Timer, ShieldAlert, CheckCheck,
   ChevronRight, ChevronLeft, Calendar as CalendarIcon, ExternalLink, HelpCircle, PhoneCall
 } from 'lucide-react';
-import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
+import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings, SupervisionDuty } from '../types';
 import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV, getDualDateStringWithDay, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -71,6 +71,9 @@ interface ReportsAndStatsProps {
   timetableSlots: TimetableSlot[];
   attendanceRecords: MorningAttendanceRecord[];
   settings: SchoolSettings;
+  supervisionDuties?: SupervisionDuty[];
+  onAddRecord?: (newRecordData: Omit<MorningAttendanceRecord, 'id'>) => void;
+  onUpdateRecord?: (updatedRecord: MorningAttendanceRecord) => void;
 }
 
 export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
@@ -78,19 +81,23 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   timetableSlots,
   attendanceRecords,
   settings,
+  onAddRecord,
+  onUpdateRecord,
 }) => {
   const todayStr = new Date().toISOString().substring(0, 10);
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
   const [selectedDailyDate, setSelectedDailyDate] = useState<string>(todayStr);
   const [activeTab, setActiveTab] = useState<'dashboard' | 'daily_no_checkout' | 'monthly_report'>('dashboard');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'within_limit'>('all');
-  const [noCheckoutFilter, setNoCheckoutFilter] = useState<'all' | 'no_checkout' | 'checked_out' | 'absent'>('no_checkout');
+  const [noCheckoutFilter, setNoCheckoutFilter] = useState<'all' | 'no_checkout' | 'attended_no_checkout' | 'not_registered' | 'checked_out' | 'absent'>('all');
   const [dailySearchQuery, setDailySearchQuery] = useState<string>('');
   const [dailyRoleFilter, setDailyRoleFilter] = useState<'all' | 'teachers' | 'admins'>('all');
   const [printType, setPrintType] = useState<'monthly_delays' | 'daily_no_checkout'>('monthly_delays');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [copiedNoticeEmployeeId, setCopiedNoticeEmployeeId] = useState<string | null>(null);
+  const [quickCheckoutModalEmployee, setQuickCheckoutModalEmployee] = useState<Employee | null>(null);
+  const [quickCheckoutTime, setQuickCheckoutTime] = useState<string>('13:30');
 
   // Load saved widget state from localStorage or use defaults
   const [widgets, setWidgets] = useState<WidgetItem[]>(() => {
@@ -231,12 +238,17 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
   // Calculate daily summary metrics
   const totalEmployeesCount = employees.length;
-  const attendedCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'checked_out' || e.checkoutStatus === 'no_checkout').length;
+  const attendedDailyEmployees = evaluatedDailyEmployees.filter(e => e.record && e.record.status !== 'absent');
+  const attendedCount = attendedDailyEmployees.length;
   const checkedOutCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'checked_out').length;
-  const noCheckoutCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'no_checkout').length;
-  const absentCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'absent').length;
+  const attendedNoCheckoutCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'no_checkout').length;
   const notRegisteredCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'not_registered').length;
-  const complianceRate = attendedCount > 0 ? Math.round((checkedOutCount / attendedCount) * 100) : 100;
+  const totalWithoutCheckoutCount = attendedNoCheckoutCount + notRegisteredCount;
+  const absentCount = evaluatedDailyEmployees.filter(e => e.checkoutStatus === 'absent').length;
+  const complianceRate = attendedCount > 0 ? Math.round((checkedOutCount / attendedCount) * 100) : 0;
+
+  // Available dates with attendance records in the database
+  const datesWithRecords = Array.from(new Set(attendanceRecords.map(r => r.date))).filter(Boolean).sort().reverse();
 
   // For the today alert badge in tab:
   const todayRecords = attendanceRecords.filter(r => r.date === todayStr);
@@ -252,9 +264,22 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   // Filtered daily employees based on user selection & search
   const filteredDailyEmployees = evaluatedDailyEmployees.filter(item => {
     // Status filter
-    if (noCheckoutFilter === 'no_checkout' && item.checkoutStatus !== 'no_checkout') return false;
-    if (noCheckoutFilter === 'checked_out' && item.checkoutStatus !== 'checked_out') return false;
-    if (noCheckoutFilter === 'absent' && item.checkoutStatus !== 'absent') return false;
+    if (noCheckoutFilter === 'all') {
+      // Show all employees
+    } else if (noCheckoutFilter === 'no_checkout') {
+      // Show anyone who has NOT recorded departure (both attended without checkout and unrecorded)
+      if (item.checkoutStatus !== 'no_checkout' && item.checkoutStatus !== 'not_registered') return false;
+    } else if (noCheckoutFilter === 'attended_no_checkout') {
+      // Only those who were logged present in morning but missed departure
+      if (item.checkoutStatus !== 'no_checkout') return false;
+    } else if (noCheckoutFilter === 'not_registered') {
+      // Only those not recorded for today
+      if (item.checkoutStatus !== 'not_registered') return false;
+    } else if (noCheckoutFilter === 'checked_out') {
+      if (item.checkoutStatus !== 'checked_out') return false;
+    } else if (noCheckoutFilter === 'absent') {
+      if (item.checkoutStatus !== 'absent') return false;
+    }
 
     // Role filter
     if (dailyRoleFilter === 'teachers' && !item.isTeacher) return false;
@@ -344,6 +369,90 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     const d = new Date(selectedDailyDate);
     d.setDate(d.getDate() + deltaDays);
     setSelectedDailyDate(d.toISOString().substring(0, 10));
+  };
+
+  const handleQuickConfirmCheckout = (emp: Employee, depTime: string) => {
+    const existing = dailyAttendanceForDate.find(r => r.employeeId === emp.id);
+    if (existing && onUpdateRecord) {
+      onUpdateRecord({
+        ...existing,
+        departureTime: depTime,
+        status: existing.status === 'no_checkout' ? 'on_time' : existing.status,
+        hasNoCheckout: false,
+      });
+    } else if (onAddRecord) {
+      onAddRecord({
+        date: selectedDailyDate,
+        employeeId: emp.id,
+        employeeName: emp.name,
+        arrivalTime: settings.morningStartTime || '07:15',
+        departureTime: depTime,
+        scheduledTime: settings.morningStartTime || '07:15',
+        status: 'on_time',
+        delayMinutes: 0,
+        reasonCategory: 'traffic',
+        isApproved: true,
+        hasNoCheckout: false,
+      });
+    }
+    setQuickCheckoutModalEmployee(null);
+  };
+
+  const handleSeedDailySampleRecords = () => {
+    if (!onAddRecord) return;
+    const sampleEmployees = employees.slice(0, 12);
+    sampleEmployees.forEach((emp, i) => {
+      const existing = attendanceRecords.find(r => r.date === selectedDailyDate && r.employeeId === emp.id);
+      if (existing) return;
+      if (i < 5) {
+        // Checked out
+        onAddRecord({
+          date: selectedDailyDate,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          arrivalTime: '07:10',
+          departureTime: '13:30',
+          scheduledTime: settings.morningStartTime || '07:15',
+          status: 'on_time',
+          delayMinutes: 0,
+          reasonCategory: 'traffic',
+          isApproved: true,
+          hasNoCheckout: false,
+        });
+      } else if (i < 9) {
+        // Present, but unrecorded checkout
+        onAddRecord({
+          date: selectedDailyDate,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          arrivalTime: '07:15',
+          departureTime: '',
+          scheduledTime: settings.morningStartTime || '07:15',
+          status: 'no_checkout',
+          delayMinutes: 0,
+          reasonCategory: 'other',
+          reasonDetails: 'حاضر صباحاً - لم يوثق بصمة أو توقيع الانصراف بنهاية الدوام',
+          isApproved: false,
+          hasNoCheckout: true,
+        });
+      } else {
+        // Absent
+        onAddRecord({
+          date: selectedDailyDate,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          arrivalTime: '-',
+          departureTime: '',
+          scheduledTime: settings.morningStartTime || '07:15',
+          status: 'absent',
+          delayMinutes: 0,
+          reasonCategory: 'health',
+          reasonDetails: 'إجازة مرضية موثقة ومعتمدة',
+          isApproved: true,
+          hasNoCheckout: false,
+        });
+      }
+    });
   };
 
   // Render individual widget component based on ID
@@ -1067,6 +1176,44 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
           )}
 
+          {/* Smart Attendance Date Helper Banner */}
+          {dailyAttendanceForDate.length === 0 && (
+            <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
+                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+                <div>
+                  <p className="font-bold">لا توجد بصمات أو سجلات حضور/انصراف مسجلة لتاريخ اليوم المحدد ({selectedDailyDate}).</p>
+                  <p className="text-[11px] text-amber-700 dark:text-amber-300">يتم عرض كافة منسوبي المدرسة ({employees.length} موظفاً) بحالة غير مرصود لمتابعتهم.</p>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                {datesWithRecords.length > 0 && (
+                  <div className="flex items-center gap-1.5 text-[11px]">
+                    <span className="text-slate-500 dark:text-slate-400">تواريخ مسجلة:</span>
+                    {datesWithRecords.slice(0, 3).map(d => (
+                      <button
+                        key={d}
+                        onClick={() => setSelectedDailyDate(d)}
+                        className="px-2.5 py-1 bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded-lg font-mono font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                      >
+                        {d}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {onAddRecord && (
+                  <button
+                    onClick={handleSeedDailySampleRecords}
+                    className="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    <span>تعبئة عينة بيانات تجريبية لليوم</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -1075,7 +1222,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <Users className="w-4 h-4 text-slate-400" />
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-mono">{totalEmployeesCount}</h3>
-              <p className="text-[10px] text-slate-400 mt-0.5">موظف مسجل بالمدرسة</p>
+              <p className="text-[10px] text-slate-400 mt-0.5">كافة الموظفين المعروضين</p>
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -1101,8 +1248,10 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <span className="text-[11px] font-bold">لم يسجلوا انصراف</span>
                 <AlertTriangle className="w-4 h-4 text-purple-600" />
               </div>
-              <h3 className="text-2xl font-black text-purple-700 dark:text-purple-300 font-mono">{noCheckoutCount}</h3>
-              <p className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5 font-bold">مخالفة عدم إثبات الانصراف</p>
+              <h3 className="text-2xl font-black text-purple-700 dark:text-purple-300 font-mono">{totalWithoutCheckoutCount}</h3>
+              <p className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5 font-bold">
+                {attendedNoCheckoutCount} حاضر بدون انصراف {notRegisteredCount > 0 && `• ${notRegisteredCount} غير مرصود`}
+              </p>
             </div>
 
             <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
@@ -1123,22 +1272,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 تصفية القائمة:
               </span>
 
-              <div className="flex bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
-                <button
-                  id="btn-filter-no-checkout-only"
-                  onClick={() => setNoCheckoutFilter('no_checkout')}
-                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
-                    noCheckoutFilter === 'no_checkout'
-                      ? 'bg-purple-700 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
-                  }`}
-                >
-                  <span>لم يسجلوا انصراف فقط</span>
-                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
-                    {noCheckoutCount}
-                  </span>
-                </button>
-
+              <div className="flex flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold gap-1">
                 <button
                   id="btn-filter-all-daily"
                   onClick={() => setNoCheckoutFilter('all')}
@@ -1149,6 +1283,33 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   }`}
                 >
                   الكل ({evaluatedDailyEmployees.length})
+                </button>
+
+                <button
+                  id="btn-filter-no-checkout-all"
+                  onClick={() => setNoCheckoutFilter('no_checkout')}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                    noCheckoutFilter === 'no_checkout'
+                      ? 'bg-purple-700 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>لم يسجلوا انصراف</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                    {totalWithoutCheckoutCount}
+                  </span>
+                </button>
+
+                <button
+                  id="btn-filter-attended-no-checkout"
+                  onClick={() => setNoCheckoutFilter('attended_no_checkout')}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                    noCheckoutFilter === 'attended_no_checkout'
+                      ? 'bg-purple-900 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>حاضرون لم يسجلوا ({attendedNoCheckoutCount})</span>
                 </button>
 
                 <button
@@ -1229,7 +1390,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   قائمة الموظفين في تقرير الانصراف اليومي
                 </h3>
                 <span className="text-xs text-slate-500 dark:text-slate-400">
-                  (المعروض: {filteredDailyEmployees.length} من {evaluatedDailyEmployees.length})
+                  (المعروض: <strong className="text-purple-700 dark:text-purple-400">{filteredDailyEmployees.length}</strong> من إجمالي {evaluatedDailyEmployees.length} موظفاً)
                 </span>
               </div>
               <span className="text-[11px] text-slate-500 dark:text-slate-400">
@@ -1258,13 +1419,14 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                       const isNoCheckout = item.checkoutStatus === 'no_checkout';
                       const isCheckedOut = item.checkoutStatus === 'checked_out';
                       const isAbsent = item.checkoutStatus === 'absent';
+                      const isNotRegistered = item.checkoutStatus === 'not_registered';
 
                       return (
                         <tr
                           key={item.employee.id}
                           className={`transition-colors ${
                             isNoCheckout
-                              ? 'bg-purple-50/40 dark:bg-purple-950/20 hover:bg-purple-50/70 dark:hover:bg-purple-950/40'
+                              ? 'bg-purple-50/50 dark:bg-purple-950/30 hover:bg-purple-50/80 dark:hover:bg-purple-950/50'
                               : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
                           }`}
                         >
@@ -1273,7 +1435,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           </td>
                           <td className="p-3.5">
                             <div className="flex items-center gap-2">
-                              <div className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold ${
+                              <div className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-bold shrink-0 ${
                                 isNoCheckout 
                                   ? 'bg-purple-100 dark:bg-purple-900 text-purple-700 dark:text-purple-300' 
                                   : isCheckedOut
@@ -1283,8 +1445,11 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                                 {item.employee.name.charAt(0)}
                               </div>
                               <div>
-                                <p className={`font-bold ${isNoCheckout ? 'text-purple-950 dark:text-purple-200' : 'text-slate-900 dark:text-slate-100'}`}>
+                                <p className={`font-bold text-sm ${isNoCheckout ? 'text-purple-950 dark:text-purple-200' : 'text-slate-900 dark:text-slate-100'}`}>
                                   {item.employee.name}
+                                </p>
+                                <p className="text-[10px] text-slate-400 font-mono">
+                                  {item.employee.nationalId ? `سجل: ${item.employee.nationalId}` : 'الرقم الوظيفي: -'}
                                 </p>
                               </div>
                             </div>
@@ -1293,7 +1458,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                             {item.employee.nationalId || '-'}
                           </td>
                           <td className="p-3.5 text-slate-600 dark:text-slate-400">
-                            {ROLE_LABELS[item.employee.role]} • {item.employee.subject || 'عام'}
+                            <span className="font-semibold">{ROLE_LABELS[item.employee.role]}</span>
+                            {item.employee.subject && <span className="text-slate-400"> • {item.employee.subject}</span>}
                           </td>
                           <td className="p-3.5 text-center font-mono font-semibold text-slate-700 dark:text-slate-300">
                             {item.arrivalTime}
@@ -1310,7 +1476,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                               {isNoCheckout ? (
                                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-950/80 dark:text-purple-300 border border-purple-200 dark:border-purple-800 flex items-center gap-1 shadow-xs">
                                   <AlertTriangle className="w-3 h-3 text-purple-600" />
-                                  <span>لم يسجل انصراف</span>
+                                  <span>حاضر - لم يسجل انصراف</span>
                                 </span>
                               ) : isCheckedOut ? (
                                 <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 flex items-center gap-1">
@@ -1323,22 +1489,38 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                                   <span>غياب موثق</span>
                                 </span>
                               ) : (
-                                <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400">
-                                  غير مرصود
+                                <span className="px-2.5 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                                  لم يرصد اليوم
                                 </span>
                               )}
                             </div>
                           </td>
                           <td className="p-3.5 text-slate-600 dark:text-slate-400 text-[11px]">
-                            {item.note || (isNoCheckout ? 'عدم تسجيل بصمة/توقيع الانصراف بنهاية الدوام' : '-')}
+                            {item.note || (isNoCheckout ? 'عدم تسجيل بصمة/توقيع الانصراف بنهاية الدوام' : isNotRegistered ? 'لم يتم رصد بصمة الحضور أو الانصراف اليوم' : '-')}
                           </td>
                           <td className="p-3.5 text-center print:hidden">
                             <div className="flex items-center justify-center gap-1.5">
+                              {/* Quick departure logging button */}
+                              {(!isCheckedOut && (onUpdateRecord || onAddRecord)) && (
+                                <button
+                                  type="button"
+                                  title="تسجيل وتوثيق وقت الانصراف الآن"
+                                  onClick={() => {
+                                    setQuickCheckoutModalEmployee(item.employee);
+                                    setQuickCheckoutTime('13:30');
+                                  }}
+                                  className="px-2 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                                >
+                                  <LogOut className="w-3 h-3" />
+                                  <span>تسجيل انصراف</span>
+                                </button>
+                              )}
+
                               <button
                                 type="button"
                                 title="نسخ إشعار التنبيه لعدم تسجيل الانصراف"
                                 onClick={() => handleCopyNotice(item.employee)}
-                                className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors"
+                                className="px-2 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                               >
                                 <Share2 className="w-3 h-3 text-purple-600" />
                                 <span>{copiedNoticeEmployeeId === item.employee.id ? 'تم النسخ!' : 'نسخ إشعار'}</span>
@@ -1351,7 +1533,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                                 target="_blank"
                                 rel="noreferrer"
                                 title="إرسال تنبيه واتساب مباشر"
-                                className="p-1 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg transition-colors"
+                                className="p-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900 text-emerald-700 dark:text-emerald-300 rounded-lg transition-colors cursor-pointer"
                               >
                                 <MessageSquare className="w-3.5 h-3.5" />
                               </a>
@@ -1362,15 +1544,27 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={9} className="p-8 text-center text-slate-500 dark:text-slate-400">
-                        <div className="flex flex-col items-center justify-center gap-2">
-                          <CheckCheck className="w-8 h-8 text-emerald-500" />
-                          <p className="font-bold text-slate-700 dark:text-slate-300">
-                            لا توجد سجلات تطابق شروط التصفية الحالية.
-                          </p>
-                          <p className="text-xs text-slate-400">
-                            كافة الموظفين الحاضرين مسجلون للانصراف أو لا يوجد بيانات لهذا الاختيار.
-                          </p>
+                      <td colSpan={9} className="p-10 text-center text-slate-500 dark:text-slate-400">
+                        <div className="flex flex-col items-center justify-center gap-3">
+                          <CheckCheck className="w-10 h-10 text-emerald-500" />
+                          <div>
+                            <p className="font-bold text-slate-800 dark:text-slate-200 text-sm">
+                              لا توجد سجلات تطابق شروط التصفية الحالية.
+                            </p>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                              قد يكون جميع الموظفين مسجلين أو أن التصفية الحالية تستثنيهم.
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => {
+                              setNoCheckoutFilter('all');
+                              setDailyRoleFilter('all');
+                              setDailySearchQuery('');
+                            }}
+                            className="px-4 py-1.5 bg-slate-900 text-white rounded-xl text-xs font-bold hover:bg-slate-800 transition-colors shadow-xs cursor-pointer"
+                          >
+                            عرض كافة الموظفين ({evaluatedDailyEmployees.length} موظفاً)
+                          </button>
                         </div>
                       </td>
                     </tr>
@@ -1591,7 +1785,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 </div>
                 <div className="border border-purple-300 rounded-xl p-3 text-center bg-purple-50">
                   <div className="text-purple-800 text-[11px] font-bold">لم يسجلوا الانصراف</div>
-                  <div className="text-lg font-black text-purple-900">{noCheckoutCount}</div>
+                  <div className="text-lg font-black text-purple-900">{totalWithoutCheckoutCount}</div>
                 </div>
                 <div className="border border-emerald-300 rounded-xl p-3 text-center bg-emerald-50">
                   <div className="text-emerald-800 text-[11px] font-bold">نسبة التوثيق والانضباط</div>
@@ -1599,11 +1793,24 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 </div>
               </div>
 
-              {/* Table of Violations */}
+              {/* Table of Violations / Monitored Staff */}
               <div className="space-y-3">
-                <h3 className="font-bold text-sm text-slate-900 border-b border-slate-300 pb-1">
-                  قائمة الموظفين غير المسجلين لوقت الانصراف الرسمي ({filteredDailyEmployees.filter(e => e.checkoutStatus === 'no_checkout').length} موظفاً)
-                </h3>
+                <div className="flex justify-between items-center border-b border-slate-300 pb-1">
+                  <h3 className="font-bold text-sm text-slate-900">
+                    قائمة الموظفين في تقرير الانصراف ({filteredDailyEmployees.length} موظفاً)
+                  </h3>
+                  <span className="text-xs text-slate-600 font-bold">
+                    {noCheckoutFilter === 'no_checkout'
+                      ? 'حصر غير المسجلين للانصراف'
+                      : noCheckoutFilter === 'attended_no_checkout'
+                      ? 'حاضرون لم يسجلوا انصراف'
+                      : noCheckoutFilter === 'checked_out'
+                      ? 'مسجلو الانصراف'
+                      : noCheckoutFilter === 'absent'
+                      ? 'سجل الغائبين'
+                      : 'عرض كافة الموظفين'}
+                  </span>
+                </div>
                 <div className="rounded-xl border border-slate-300 overflow-hidden">
                   <table className="w-full text-right border-collapse text-xs">
                     <thead>
@@ -1613,30 +1820,65 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                         <th className="p-2.5">السجل المدني</th>
                         <th className="p-2.5">المسمى الوظيفي / التخصص</th>
                         <th className="p-2.5 text-center">وقت الحضور</th>
+                        <th className="p-2.5 text-center">وقت الانصراف</th>
                         <th className="p-2.5 text-center">حالة الانصراف</th>
                         <th className="p-2.5">الملاحظات والإجراء</th>
-                        <th className="p-2.5 text-center w-32">توقيع الموظف بالعلم</th>
+                        <th className="p-2.5 text-center w-28">التوقيع بالعلم</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
-                      {filteredDailyEmployees
-                        .filter(e => e.checkoutStatus === 'no_checkout')
-                        .map((item, idx) => (
-                          <tr key={item.employee.id} className="text-slate-900">
-                            <td className="p-2.5 text-center font-mono font-bold">{idx + 1}</td>
-                            <td className="p-2.5 font-bold">{item.employee.name}</td>
-                            <td className="p-2.5 font-mono">{item.employee.nationalId || '-'}</td>
-                            <td className="p-2.5">{ROLE_LABELS[item.employee.role]} • {item.employee.subject || '-'}</td>
-                            <td className="p-2.5 text-center font-mono">{item.arrivalTime}</td>
-                            <td className="p-2.5 text-center">
-                              <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-900 font-bold text-[10px]">
-                                لم يسجل انصراف
-                              </span>
-                            </td>
-                            <td className="p-2.5 text-[11px] text-slate-700">{item.note || 'مخالفة عدم إثبات الانصراف بنهاية الدوام'}</td>
-                            <td className="p-2.5 border-r border-slate-200"></td>
-                          </tr>
-                        ))}
+                      {filteredDailyEmployees.length > 0 ? (
+                        filteredDailyEmployees.map((item, idx) => {
+                          const isNoCheckout = item.checkoutStatus === 'no_checkout';
+                          const isCheckedOut = item.checkoutStatus === 'checked_out';
+                          const isAbsent = item.checkoutStatus === 'absent';
+                          return (
+                            <tr key={item.employee.id} className="text-slate-900">
+                              <td className="p-2 text-center font-mono font-bold">{idx + 1}</td>
+                              <td className="p-2 font-bold">{item.employee.name}</td>
+                              <td className="p-2 font-mono">{item.employee.nationalId || '-'}</td>
+                              <td className="p-2">{ROLE_LABELS[item.employee.role]} • {item.employee.subject || '-'}</td>
+                              <td className="p-2 text-center font-mono">{item.arrivalTime}</td>
+                              <td className="p-2 text-center font-mono">
+                                {isNoCheckout ? (
+                                  <span className="font-bold text-purple-900">لم يسجل</span>
+                                ) : isCheckedOut ? (
+                                  <span>{item.departureTime}</span>
+                                ) : isAbsent ? (
+                                  <span className="text-rose-700">غياب</span>
+                                ) : (
+                                  <span className="text-slate-400">-</span>
+                                )}
+                              </td>
+                              <td className="p-2 text-center">
+                                {isNoCheckout ? (
+                                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-900 font-bold text-[10px]">
+                                    لم يسجل انصراف
+                                  </span>
+                                ) : isCheckedOut ? (
+                                  <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[10px]">
+                                    مسجل انصراف
+                                  </span>
+                                ) : isAbsent ? (
+                                  <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 font-bold text-[10px]">
+                                    غياب موثق
+                                  </span>
+                                ) : (
+                                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[10px]">
+                                    لم يرصد
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-2 text-[11px] text-slate-700">{item.note || (isNoCheckout ? 'عدم تسجيل الانصراف بنهاية الدوام' : '-')}</td>
+                              <td className="p-2 border-r border-slate-200"></td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={9} className="p-4 text-center text-slate-500">لا توجد سجلات مطابقة للطباعة.</td>
+                        </tr>
+                      )}
                     </tbody>
                   </table>
                 </div>
@@ -1733,6 +1975,77 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           )}
         </div>
       </PrintPreviewModal>
+
+      {/* Quick Departure Registration Modal */}
+      {quickCheckoutModalEmployee && (
+        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xl w-full max-w-md overflow-hidden animate-scale-up">
+            <div className="p-5 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-purple-50/50 dark:bg-purple-950/20">
+              <div className="flex items-center gap-2 text-purple-900 dark:text-purple-200">
+                <LogOut className="w-5 h-5 text-purple-600" />
+                <h3 className="font-bold text-sm">تسجيل وتوثيق انصراف موظف</h3>
+              </div>
+              <button
+                onClick={() => setQuickCheckoutModalEmployee(null)}
+                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4 text-xs">
+              <div className="bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl border border-slate-200 dark:border-slate-700 space-y-1">
+                <div className="flex justify-between">
+                  <span className="text-slate-500">اسم الموظف:</span>
+                  <span className="font-bold text-slate-900 dark:text-slate-100">{quickCheckoutModalEmployee.name}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">السجل المدني:</span>
+                  <span className="font-mono text-slate-700 dark:text-slate-300">{quickCheckoutModalEmployee.nationalId || '-'}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-slate-500">تاريخ اليوم:</span>
+                  <span className="font-mono font-bold text-purple-700 dark:text-purple-300">{selectedDailyDate}</span>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1.5">
+                  وقت الانصراف الفعلي:
+                </label>
+                <input
+                  type="time"
+                  value={quickCheckoutTime}
+                  onChange={e => setQuickCheckoutTime(e.target.value)}
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-sm font-bold text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-purple-500/30 text-center"
+                />
+              </div>
+
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                سيتم حفظ وتحديث حالة الموظف في سجلات الحضور والانصراف مباشرة كـ "مسجل انصراف"، وإزالة وسم عدم تسجيل الانصراف.
+              </p>
+            </div>
+
+            <div className="p-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 flex justify-end gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => setQuickCheckoutModalEmployee(null)}
+                className="px-4 py-2 text-slate-600 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-xl font-bold transition-colors cursor-pointer"
+              >
+                إلغاء
+              </button>
+              <button
+                type="button"
+                onClick={() => handleQuickConfirmCheckout(quickCheckoutModalEmployee, quickCheckoutTime)}
+                className="px-5 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+              >
+                <CheckCheck className="w-4 h-4" />
+                <span>تأكيد وحفظ الانصراف</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
