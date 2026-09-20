@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { 
   UserRoundPlus, Search, Filter, Edit3, Trash2, PhoneCall, MailCheck, FileSpreadsheet, 
   CalendarRange, Award, Timer, ChevronLeft, CheckCheck, AlertCircle, X, Check,
-  Upload, Wand2, FileText, Download, ShieldAlert, Printer
+  Upload, Wand2, FileText, Download, ShieldAlert, ShieldCheck, Printer
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
 import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
@@ -1036,7 +1036,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             <div className="flex justify-between items-start pb-4 border-b border-slate-100">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-emerald-100/80 text-emerald-800 flex items-center justify-center font-bold">
-                  <Sparkles className="w-5 h-5 text-emerald-700" />
+                  <Wand2 className="w-5 h-5 text-emerald-700" />
                 </div>
                 <div>
                   <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
