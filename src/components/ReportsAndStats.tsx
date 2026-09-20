@@ -2354,17 +2354,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         <div className="space-y-6 print-content">
           {printType === 'monthly_no_checkout' ? (
             <div className="space-y-6">
-              {/* Official Heading */}
-              <div className="border-b-2 border-slate-900 pb-4 text-center">
-                <h2 className="text-xl font-black text-slate-900">تقرير حصر عدم تسجيل الانصراف الشهري</h2>
-                <p className="text-sm font-bold text-slate-700 mt-1">
-                  لشهر: {selectedMonth} ({getDualDateString(selectedMonth + '-01')})
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  المملكة العربية السعودية • وزارة التعليم • {settings.schoolName || 'المدرسة'}
-                </p>
-              </div>
-
               {/* Statistical Summary Box */}
               <div className="grid grid-cols-5 gap-3">
                 <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
@@ -2493,17 +2482,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
           ) : printType === 'daily_no_checkout' ? (
             <div className="space-y-6">
-              {/* Official Heading */}
-              <div className="border-b-2 border-slate-900 pb-4 text-center">
-                <h2 className="text-xl font-black text-slate-900">تقرير حصر عدم تسجيل الانصراف اليومي</h2>
-                <p className="text-sm font-bold text-slate-700 mt-1">
-                  ليوم: {getDualDateStringWithDay(selectedDailyDate)}
-                </p>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  المملكة العربية السعودية • وزارة التعليم • {settings.schoolName || 'المدرسة'}
-                </p>
-              </div>
-
               {/* Statistical Summary Box */}
               <div className="grid grid-cols-4 gap-4">
                 <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">

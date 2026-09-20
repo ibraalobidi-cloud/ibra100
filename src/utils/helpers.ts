@@ -155,11 +155,12 @@ export function exportToCSV(filename: string, rows: object[]) {
 export const getHijriDate = (date: Date | string | number): string => {
   const d = new Date(date);
   if (isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
+  const formatted = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
     day: 'numeric',
     month: 'long',
     year: 'numeric'
   }).format(d);
+  return formatted.replace(/\s*هـ\s*$/g, '').trim();
 };
 
 export const getDualDateString = (date: Date | string | number): string => {
@@ -171,7 +172,7 @@ export const getDualDateString = (date: Date | string | number): string => {
     year: 'numeric'
   }).format(d);
   const hijri = getHijriDate(d);
-  return `${hijri} هـ  ( ${gregorian} م )`;
+  return `${hijri} هـ (${gregorian} م)`;
 };
 
 export const getDualDateStringWithDay = (date: Date | string | number): string => {
