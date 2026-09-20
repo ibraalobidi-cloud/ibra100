@@ -87,12 +87,16 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const todayStr = new Date().toISOString().substring(0, 10);
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
   const [selectedDailyDate, setSelectedDailyDate] = useState<string>(todayStr);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'daily_no_checkout' | 'monthly_report'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'daily_no_checkout' | 'monthly_report'>('daily_no_checkout');
+  const [noCheckoutViewMode, setNoCheckoutViewMode] = useState<'monthly' | 'daily'>('monthly');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'within_limit'>('all');
   const [noCheckoutFilter, setNoCheckoutFilter] = useState<'all' | 'no_checkout' | 'attended_no_checkout' | 'not_registered' | 'checked_out' | 'absent'>('all');
+  const [monthlyNoCheckoutFilter, setMonthlyNoCheckoutFilter] = useState<'all' | 'violators' | 'repeat' | 'compliant'>('all');
+  const [monthlySearchTerm, setMonthlySearchTerm] = useState<string>('');
+  const [monthlyRoleFilter, setMonthlyRoleFilter] = useState<string>('all');
   const [dailySearchQuery, setDailySearchQuery] = useState<string>('');
   const [dailyRoleFilter, setDailyRoleFilter] = useState<'all' | 'teachers' | 'admins'>('all');
-  const [printType, setPrintType] = useState<'monthly_delays' | 'daily_no_checkout'>('monthly_delays');
+  const [printType, setPrintType] = useState<'monthly_delays' | 'monthly_no_checkout' | 'daily_no_checkout'>('monthly_no_checkout');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [copiedNoticeEmployeeId, setCopiedNoticeEmployeeId] = useState<string | null>(null);
@@ -297,23 +301,114 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     return true;
   });
 
-  // Monthly repeat analysis for unrecorded checkout
-  const currentDailyMonth = selectedDailyDate.substring(0, 7);
-  const monthlyNoCheckoutViolations = employees.map(emp => {
+  // Monthly comprehensive analysis for unrecorded checkout
+  const monthlyNoCheckoutStats = employees.map(emp => {
     const monthRecords = attendanceRecords.filter(r => 
-      r.date.startsWith(currentDailyMonth) && 
+      r.date.startsWith(selectedMonth) && 
       r.employeeId === emp.id
     );
-    const noCheckoutDates = monthRecords
-      .filter(r => r.status === 'no_checkout' || r.hasNoCheckout || (r.status !== 'absent' && (!r.departureTime || r.departureTime.trim() === '')))
-      .map(r => r.date);
+
+    // Present days in school
+    const attendedRecords = monthRecords.filter(r => r.status !== 'absent');
+    const absentRecords = monthRecords.filter(r => r.status === 'absent');
+
+    // Present in morning but did not register departure
+    const missedCheckoutRecords = attendedRecords.filter(r => 
+      r.status === 'no_checkout' || 
+      r.hasNoCheckout || 
+      (!r.departureTime || r.departureTime.trim() === '')
+    );
+
+    const missedCheckoutDates = missedCheckoutRecords.map(r => r.date).sort();
+    const missedCheckoutCount = missedCheckoutDates.length;
+    const attendedDays = attendedRecords.length;
+    const checkedOutDays = Math.max(0, attendedDays - missedCheckoutCount);
+    const complianceRate = attendedDays > 0 
+      ? Math.round((checkedOutDays / attendedDays) * 100) 
+      : (monthRecords.length === 0 ? 100 : 0);
+
+    const isTeacher = emp.role === 'teacher' || emp.role === 'supervisor' || emp.role === 'teacher_m' || emp.role === 'teacher_f';
+
+    let administrativeStatus: 'compliant' | 'warning' | 'repeat_violation' | 'critical';
+    let statusLabel = '';
+    if (missedCheckoutCount === 0) {
+      administrativeStatus = 'compliant';
+      statusLabel = 'منضبط بالانصراف';
+    } else if (missedCheckoutCount <= 2) {
+      administrativeStatus = 'warning';
+      statusLabel = 'تنبيه إداري أول';
+    } else if (missedCheckoutCount <= 4) {
+      administrativeStatus = 'repeat_violation';
+      statusLabel = 'مخالفة متكررة (إنذار)';
+    } else {
+      administrativeStatus = 'critical';
+      statusLabel = 'مساءلة إدارية';
+    }
 
     return {
       employee: emp,
-      count: noCheckoutDates.length,
-      dates: noCheckoutDates,
+      monthRecords,
+      attendedDays,
+      absentDays: absentRecords.length,
+      missedCheckoutCount,
+      missedCheckoutDates,
+      checkedOutDays,
+      complianceRate,
+      administrativeStatus,
+      statusLabel,
+      isTeacher,
     };
-  }).filter(item => item.count > 0).sort((a, b) => b.count - a.count);
+  });
+
+  const monthlyActiveSchoolDates = Array.from(
+    new Set(attendanceRecords.filter(r => r.date.startsWith(selectedMonth)).map(r => r.date))
+  ).sort();
+  const monthlyTotalIncidents = monthlyNoCheckoutStats.reduce((acc, s) => acc + s.missedCheckoutCount, 0);
+  const monthlyViolatorsCount = monthlyNoCheckoutStats.filter(s => s.missedCheckoutCount > 0).length;
+  const monthlyRepeatCount = monthlyNoCheckoutStats.filter(s => s.missedCheckoutCount >= 2).length;
+  const monthlyCompliantCount = monthlyNoCheckoutStats.filter(s => s.missedCheckoutCount === 0).length;
+  const monthlyTotalAttendedDays = monthlyNoCheckoutStats.reduce((acc, s) => acc + s.attendedDays, 0);
+  const monthlyTotalCheckedOutDays = monthlyNoCheckoutStats.reduce((acc, s) => acc + s.checkedOutDays, 0);
+  const monthlyOverallCompliance = monthlyTotalAttendedDays > 0 
+    ? Math.round((monthlyTotalCheckedOutDays / monthlyTotalAttendedDays) * 100) 
+    : 100;
+
+  const currentDailyMonth = selectedDailyDate.substring(0, 7);
+  const monthlyNoCheckoutViolations = monthlyNoCheckoutStats
+    .filter(s => s.missedCheckoutCount > 0)
+    .map(s => ({
+      employee: s.employee,
+      count: s.missedCheckoutCount,
+      dates: s.missedCheckoutDates,
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const filteredMonthlyEmployees = monthlyNoCheckoutStats.filter(item => {
+    // Status filter
+    if (monthlyNoCheckoutFilter === 'violators') {
+      if (item.missedCheckoutCount === 0) return false;
+    } else if (monthlyNoCheckoutFilter === 'repeat') {
+      if (item.missedCheckoutCount < 2) return false;
+    } else if (monthlyNoCheckoutFilter === 'compliant') {
+      if (item.missedCheckoutCount > 0) return false;
+    }
+
+    // Role filter
+    if (monthlyRoleFilter === 'TEACHER' && !item.isTeacher) return false;
+    if (monthlyRoleFilter === 'ADMIN' && item.isTeacher) return false;
+    if (monthlyRoleFilter === 'PRINCIPAL' && item.employee.role !== 'principal') return false;
+
+    // Search query
+    if (monthlySearchTerm.trim()) {
+      const q = monthlySearchTerm.trim().toLowerCase();
+      const matchName = item.employee.name.toLowerCase().includes(q);
+      const matchId = item.employee.nationalId?.toLowerCase().includes(q);
+      const matchSubject = item.employee.subject?.toLowerCase().includes(q);
+      if (!matchName && !matchId && !matchSubject) return false;
+    }
+
+    return true;
+  });
 
   const handleExportDelayReport = () => {
     const rows = employeeDelayStats.map(stat => ({
@@ -343,6 +438,23 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     exportToCSV(`تقرير_حصر_عدم_تسجيل_الانصراف_${selectedDailyDate}.csv`, rows);
   };
 
+  const handleExportMonthlyNoCheckoutReport = () => {
+    const rows = filteredMonthlyEmployees.map((item, idx) => ({
+      'م': idx + 1,
+      'اسم الموظف': item.employee.name,
+      'السجل المدني': item.employee.nationalId || '-',
+      'المسمى الوظيفي': ROLE_LABELS[item.employee.role] || item.employee.role,
+      'المادة / التخصص': item.employee.subject || '-',
+      'أيام الحضور بالشهر': item.attendedDays,
+      'مرات عدم تسجيل الانصراف': item.missedCheckoutCount,
+      'تواريخ عدم تسجيل الانصراف': item.missedCheckoutDates.join(' ; '),
+      'نسبة الالتزام بالانصراف': `${item.complianceRate}%`,
+      'الحالة النظامية': item.statusLabel,
+      'شهر التقرير': selectedMonth,
+    }));
+    exportToCSV(`تقرير_حصر_عدم_تسجيل_الانصراف_الشهري_${selectedMonth}.csv`, rows);
+  };
+
   const handleCopyNotice = (emp: Employee) => {
     const text = `المكرم/ة: ${emp.name} المحترم/ة
 إدارة مدرسة: ${settings.schoolName || 'المدرسة'}
@@ -352,6 +464,21 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 شاكرين ومقدرين حسن تعاونكم.`;
     navigator.clipboard.writeText(text);
     setCopiedNoticeEmployeeId(emp.id);
+    setTimeout(() => setCopiedNoticeEmployeeId(null), 3000);
+  };
+
+  const handleCopyMonthlyNotice = (item: typeof monthlyNoCheckoutStats[0]) => {
+    const datesStr = item.missedCheckoutDates.length > 0 ? item.missedCheckoutDates.join('، ') : 'لا يوجد';
+    const text = `المكرم/ة: ${item.employee.name} المحترم/ة
+إدارة مدرسة: ${settings.schoolName || 'المدرسة'}
+السلام عليكم ورحمة الله وبركاته،
+نفيدكم بصدور بيان حصر عدم تسجيل الانصراف لشهر (${selectedMonth}).
+حيث تم رصد عدم توثيق الانصراف لعدد (${item.missedCheckoutCount}) مرات خلال الشهر في التواريخ التالية:
+[ ${datesStr} ]
+نأمل التكرم بمراجعة إدارة المدرسة وإفادة الشؤون الإدارية لتسوية السجلات واستكمال التوثيق نظامياً حرصاً على اكتمال سجلاتكم الوظيفية.
+شاكرين ومقدرين حسن تعاونكم.`;
+    navigator.clipboard.writeText(text);
+    setCopiedNoticeEmployeeId(item.employee.id);
     setTimeout(() => setCopiedNoticeEmployeeId(null), 3000);
   };
 
@@ -365,10 +492,25 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     setIsPrintModalOpen(true);
   };
 
+  const handlePrintMonthlyNoCheckout = () => {
+    setPrintType('monthly_no_checkout');
+    setIsPrintModalOpen(true);
+  };
+
   const handleDateShift = (deltaDays: number) => {
     const d = new Date(selectedDailyDate);
     d.setDate(d.getDate() + deltaDays);
     setSelectedDailyDate(d.toISOString().substring(0, 10));
+  };
+
+  const handleMonthShift = (deltaMonths: number) => {
+    const [yStr, mStr] = selectedMonth.split('-');
+    const curYear = parseInt(yStr, 10);
+    const curMonth = parseInt(mStr, 10) - 1;
+    const d = new Date(curYear, curMonth + deltaMonths, 1);
+    const newY = d.getFullYear();
+    const newM = String(d.getMonth() + 1).padStart(2, '0');
+    setSelectedMonth(`${newY}-${newM}`);
   };
 
   const handleQuickConfirmCheckout = (emp: Employee, depTime: string) => {
@@ -823,7 +965,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         </button>
 
         <button
-          id="tab-daily-no-checkout"
+          id="tab-monthly-no-checkout"
           onClick={() => setActiveTab('daily_no_checkout')}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'daily_no_checkout'
@@ -832,10 +974,10 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           }`}
         >
           <LogOut className="w-4 h-4 text-purple-300" />
-          <span>تقرير عدم تسجيل الانصراف اليومي</span>
-          {todayNoCheckoutEmployeesCount > 0 && (
+          <span>تقرير عدم تسجيل الانصراف الشهري</span>
+          {monthlyViolatorsCount > 0 && (
             <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs">
-              {todayNoCheckoutEmployeesCount}
+              {monthlyViolatorsCount}
             </span>
           )}
         </button>
@@ -1070,7 +1212,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
       {activeTab === 'daily_no_checkout' && (
         <div className="space-y-6 animate-fade-in">
-          {/* Header & Date Controller */}
+          {/* Header & Mode Switcher & Date/Month Controller */}
           <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -1078,79 +1220,123 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   <LogOut className="w-4 h-4" />
                 </span>
                 <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  تقرير حصر عدم تسجيل الانصراف اليومي
+                  {noCheckoutViewMode === 'monthly' ? 'تقرير حصر عدم تسجيل الانصراف الشهري' : 'تقرير حصر عدم تسجيل الانصراف اليومي'}
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
-                <span>تاريخ التقرير:</span>
-                <span className="font-bold text-slate-800 dark:text-slate-200">{getDualDateStringWithDay(selectedDailyDate)}</span>
+                <span>فترة التقرير:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  {noCheckoutViewMode === 'monthly'
+                    ? `شهر: ${selectedMonth} (${getDualDateString(selectedMonth + '-01')})`
+                    : getDualDateStringWithDay(selectedDailyDate)}
+                </span>
               </p>
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
-              {/* Date navigation */}
-              <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 gap-1">
+              {/* View Mode Toggle: Monthly vs Daily */}
+              <div className="flex items-center bg-purple-50 dark:bg-purple-950/60 p-1 rounded-xl border border-purple-200 dark:border-purple-800 text-xs font-bold">
                 <button
                   type="button"
-                  title="اليوم السابق"
-                  onClick={() => handleDateShift(-1)}
-                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  id="btn-mode-monthly"
+                  onClick={() => setNoCheckoutViewMode('monthly')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    noCheckoutViewMode === 'monthly'
+                      ? 'bg-purple-700 text-white shadow-xs'
+                      : 'text-purple-800 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40'
+                  }`}
                 >
-                  <ChevronRight className="w-4 h-4" />
+                  <CalendarRange className="w-3.5 h-3.5" />
+                  <span>التقرير الشهري التراكمي</span>
                 </button>
-                <input
-                  id="input-daily-no-checkout-date"
-                  type="date"
-                  value={selectedDailyDate}
-                  onChange={e => setSelectedDailyDate(e.target.value)}
-                  className="px-2.5 py-1 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
-                />
                 <button
                   type="button"
-                  title="اليوم التالي"
-                  onClick={() => handleDateShift(1)}
-                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  id="btn-mode-daily"
+                  onClick={() => setNoCheckoutViewMode('daily')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
+                    noCheckoutViewMode === 'daily'
+                      ? 'bg-purple-700 text-white shadow-xs'
+                      : 'text-purple-800 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40'
+                  }`}
                 >
-                  <ChevronLeft className="w-4 h-4" />
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>سجل يوم محدد</span>
                 </button>
               </div>
 
-              {/* Quick Date Shortcuts */}
-              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 text-xs font-bold">
-                <button
-                  onClick={() => setSelectedDailyDate(todayStr)}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    selectedDailyDate === todayStr
-                      ? 'bg-purple-700 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
-                  }`}
-                >
-                  اليوم
-                </button>
-                <button
-                  onClick={() => {
-                    const y = new Date();
-                    y.setDate(y.getDate() - 1);
-                    setSelectedDailyDate(y.toISOString().substring(0, 10));
-                  }}
-                  className={`px-3 py-1.5 rounded-lg transition-all ${
-                    (() => {
-                      const y = new Date();
-                      y.setDate(y.getDate() - 1);
-                      return selectedDailyDate === y.toISOString().substring(0, 10);
-                    })()
-                      ? 'bg-purple-700 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
-                  }`}
-                >
-                  أمس
-                </button>
-              </div>
+              {/* Month or Date Navigation */}
+              {noCheckoutViewMode === 'monthly' ? (
+                <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 gap-1">
+                  <button
+                    type="button"
+                    title="الشهر السابق"
+                    onClick={() => handleMonthShift(-1)}
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <input
+                    id="input-monthly-no-checkout-month"
+                    type="month"
+                    value={selectedMonth}
+                    onChange={e => setSelectedMonth(e.target.value)}
+                    className="px-2 py-1 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    title="الشهر التالي"
+                    onClick={() => handleMonthShift(1)}
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedMonth(new Date().toISOString().substring(0, 7))}
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    الشهر الحالي
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 gap-1">
+                  <button
+                    type="button"
+                    title="اليوم السابق"
+                    onClick={() => handleDateShift(-1)}
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <input
+                    id="input-daily-no-checkout-date"
+                    type="date"
+                    value={selectedDailyDate}
+                    onChange={e => setSelectedDailyDate(e.target.value)}
+                    className="px-2.5 py-1 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    title="اليوم التالي"
+                    onClick={() => handleDateShift(1)}
+                    className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDailyDate(todayStr)}
+                    className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors"
+                  >
+                    اليوم
+                  </button>
+                </div>
+              )}
 
               {/* Action Buttons */}
               <button
-                id="btn-export-daily-no-checkout-csv"
-                onClick={handleExportNoCheckoutReport}
+                id="btn-export-no-checkout-csv"
+                onClick={noCheckoutViewMode === 'monthly' ? handleExportMonthlyNoCheckoutReport : handleExportNoCheckoutReport}
                 className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
@@ -1158,8 +1344,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               </button>
 
               <button
-                id="btn-print-daily-no-checkout"
-                onClick={handlePrintDailyNoCheckout}
+                id="btn-print-no-checkout"
+                onClick={noCheckoutViewMode === 'monthly' ? handlePrintMonthlyNoCheckout : handlePrintDailyNoCheckout}
                 className="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
@@ -1176,43 +1362,434 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
           )}
 
-          {/* Smart Attendance Date Helper Banner */}
-          {dailyAttendanceForDate.length === 0 && (
-            <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
-              <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
-                <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
-                <div>
-                  <p className="font-bold">لا توجد بصمات أو سجلات حضور/انصراف مسجلة لتاريخ اليوم المحدد ({selectedDailyDate}).</p>
-                  <p className="text-[11px] text-amber-700 dark:text-amber-300">يتم عرض كافة منسوبي المدرسة ({employees.length} موظفاً) بحالة غير مرصود لمتابعتهم.</p>
+          {/* MONTHLY VIEW */}
+          {noCheckoutViewMode === 'monthly' && (
+            <div className="space-y-6">
+              {/* Monthly KPI Summary Cards */}
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+                    <span className="text-[11px] font-semibold">إجمالي الكادر المدرسي</span>
+                    <Users className="w-4 h-4 text-slate-400" />
+                  </div>
+                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-mono">{employees.length}</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">موظفاً مسجلاً</p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+                    <span className="text-[11px] font-semibold">أيام الرصد بالشهر</span>
+                    <CalendarRange className="w-4 h-4 text-purple-500" />
+                  </div>
+                  <h3 className="text-xl font-bold text-purple-600 dark:text-purple-400 font-mono">{monthlyActiveSchoolDates.length}</h3>
+                  <p className="text-[10px] text-slate-400 mt-0.5">يوماً دراسياً موثقاً</p>
+                </div>
+
+                <div className="bg-purple-50 dark:bg-purple-950/40 p-4 rounded-2xl border-2 border-purple-300 dark:border-purple-800 shadow-xs">
+                  <div className="flex items-center justify-between text-purple-700 dark:text-purple-300 mb-1">
+                    <span className="text-[11px] font-bold">إجمالي حالات عدم الانصراف</span>
+                    <AlertTriangle className="w-4 h-4 text-purple-600" />
+                  </div>
+                  <h3 className="text-2xl font-black text-purple-700 dark:text-purple-300 font-mono">{monthlyTotalIncidents}</h3>
+                  <p className="text-[10px] text-purple-600 dark:text-purple-400 mt-0.5 font-bold">
+                    حالة موثقة خلال الشهر
+                  </p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1">
+                    <span className="text-[11px] font-semibold">الموظفون غير الملتزمين</span>
+                    <UserX className="w-4 h-4 text-rose-500" />
+                  </div>
+                  <h3 className="text-xl font-bold text-rose-600 dark:text-rose-400 font-mono">{monthlyViolatorsCount}</h3>
+                  <p className="text-[10px] text-rose-600/80 dark:text-rose-400/80 mt-0.5">موظف لديهم حالة واحدة فأكثر</p>
+                </div>
+
+                <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1">
+                    <span className="text-[11px] font-semibold">نسبة الانضباط بالانصراف</span>
+                    <ShieldCheck className="w-4 h-4 text-emerald-500" />
+                  </div>
+                  <h3 className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">{monthlyOverallCompliance}%</h3>
+                  <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
+                    {monthlyCompliantCount} موظفاً ملتزم 100%
+                  </p>
                 </div>
               </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {datesWithRecords.length > 0 && (
-                  <div className="flex items-center gap-1.5 text-[11px]">
-                    <span className="text-slate-500 dark:text-slate-400">تواريخ مسجلة:</span>
-                    {datesWithRecords.slice(0, 3).map(d => (
-                      <button
-                        key={d}
-                        onClick={() => setSelectedDailyDate(d)}
-                        className="px-2.5 py-1 bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded-lg font-mono font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
-                      >
-                        {d}
-                      </button>
-                    ))}
+
+              {/* Filtering and Search Toolbar */}
+              <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                    <Filter className="w-3.5 h-3.5" />
+                    تصفية الحالات:
+                  </span>
+
+                  <div className="flex flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold gap-1">
+                    <button
+                      id="btn-monthly-filter-all"
+                      onClick={() => setMonthlyNoCheckoutFilter('all')}
+                      className={`px-3 py-1.5 rounded-lg transition-all ${
+                        monthlyNoCheckoutFilter === 'all'
+                          ? 'bg-slate-900 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      الكل ({employees.length})
+                    </button>
+
+                    <button
+                      id="btn-monthly-filter-violators"
+                      onClick={() => setMonthlyNoCheckoutFilter('violators')}
+                      className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                        monthlyNoCheckoutFilter === 'violators'
+                          ? 'bg-purple-700 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>غير الملتزمين</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                        {monthlyViolatorsCount}
+                      </span>
+                    </button>
+
+                    <button
+                      id="btn-monthly-filter-repeat"
+                      onClick={() => setMonthlyNoCheckoutFilter('repeat')}
+                      className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                        monthlyNoCheckoutFilter === 'repeat'
+                          ? 'bg-rose-700 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>تكرار مرتين فأكثر</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                        {monthlyRepeatCount}
+                      </span>
+                    </button>
+
+                    <button
+                      id="btn-monthly-filter-compliant"
+                      onClick={() => setMonthlyNoCheckoutFilter('compliant')}
+                      className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 ${
+                        monthlyNoCheckoutFilter === 'compliant'
+                          ? 'bg-emerald-700 text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                      }`}
+                    >
+                      <span>منضبطون 100%</span>
+                      <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                        {monthlyCompliantCount}
+                      </span>
+                    </button>
                   </div>
-                )}
-                {onAddRecord && (
-                  <button
-                    onClick={handleSeedDailySampleRecords}
-                    className="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+                  {/* Role filter */}
+                  <select
+                    id="select-monthly-role-filter"
+                    value={monthlyRoleFilter}
+                    onChange={e => setMonthlyRoleFilter(e.target.value)}
+                    className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
                   >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    <span>تعبئة عينة بيانات تجريبية لليوم</span>
-                  </button>
-                )}
+                    <option value="all">كافة الفئات الوظيفية</option>
+                    <option value="TEACHER">المعلمون فقط</option>
+                    <option value="ADMIN">الإداريون فقط</option>
+                    <option value="PRINCIPAL">الإدارة المدرسية</option>
+                  </select>
+
+                  {/* Search input */}
+                  <div className="relative flex-1 md:w-60">
+                    <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      id="input-monthly-no-checkout-search"
+                      type="text"
+                      placeholder="بحث بالاسم أو السجل..."
+                      value={monthlySearchTerm}
+                      onChange={e => setMonthlySearchTerm(e.target.value)}
+                      className="w-full pl-3 pr-9 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Monthly Table */}
+              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+                <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+                  <div className="flex items-center gap-2">
+                    <CalendarRange className="w-4 h-4 text-purple-600" />
+                    <h3 className="font-extrabold text-sm text-slate-900 dark:text-slate-100">
+                      بيان حصر عدم تسجيل الانصراف الشهري للموظفين ({filteredMonthlyEmployees.length} موظفاً)
+                    </h3>
+                  </div>
+                  <span className="text-xs text-slate-500 dark:text-slate-400">
+                    لشهر: <span className="font-bold text-purple-700 dark:text-purple-300">{selectedMonth}</span>
+                  </span>
+                </div>
+
+                <div className="overflow-x-auto">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/80 dark:bg-slate-800/80 text-slate-700 dark:text-slate-300 font-extrabold border-b border-slate-200 dark:border-slate-700">
+                        <th className="p-3 text-center w-12">م</th>
+                        <th className="p-3">اسم الموظف</th>
+                        <th className="p-3">السجل المدني</th>
+                        <th className="p-3">المسمى الوظيفي / التخصص</th>
+                        <th className="p-3 text-center">أيام الحضور</th>
+                        <th className="p-3 text-center">مرات عدم الانصراف</th>
+                        <th className="p-3 text-center min-w-[180px]">تواريخ الأيام غير الموثقة</th>
+                        <th className="p-3 text-center min-w-[120px]">نسبة الالتزام</th>
+                        <th className="p-3 text-center">الحالة النظامية</th>
+                        <th className="p-3 text-center w-36">الإجراءات والمتابعة</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                      {filteredMonthlyEmployees.length > 0 ? (
+                        filteredMonthlyEmployees.map((item, idx) => {
+                          const isViolator = item.missedCheckoutCount > 0;
+                          return (
+                            <tr
+                              key={item.employee.id}
+                              className={`transition-colors hover:bg-slate-50/80 dark:hover:bg-slate-800/50 ${
+                                isViolator ? 'bg-purple-50/20 dark:bg-purple-950/10' : ''
+                              }`}
+                            >
+                              <td className="p-3 text-center font-mono font-bold text-slate-500 dark:text-slate-400">
+                                {idx + 1}
+                              </td>
+                              <td className="p-3">
+                                <div className="font-bold text-slate-900 dark:text-slate-100">
+                                  {item.employee.name}
+                                </div>
+                                <div className="text-[10px] text-slate-400">
+                                  {item.employee.phone ? item.employee.phone : 'لا يوجد رقم هاتف'}
+                                </div>
+                              </td>
+                              <td className="p-3 font-mono text-slate-600 dark:text-slate-400">
+                                {item.employee.nationalId || '-'}
+                              </td>
+                              <td className="p-3">
+                                <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                                  {ROLE_LABELS[item.employee.role]}
+                                </span>
+                                {item.employee.subject && (
+                                  <span className="text-[11px] text-slate-500 dark:text-slate-400 block mt-0.5">
+                                    {item.employee.subject}
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-3 text-center font-mono font-bold text-slate-700 dark:text-slate-300">
+                                {item.attendedDays} يوماً
+                              </td>
+                              <td className="p-3 text-center">
+                                {item.missedCheckoutCount > 0 ? (
+                                  <span className="px-2.5 py-1 rounded-lg text-xs font-black bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                                    {item.missedCheckoutCount} {item.missedCheckoutCount === 1 ? 'يوم' : 'أيام'}
+                                  </span>
+                                ) : (
+                                  <span className="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300">
+                                    0 (ملتزم تماماً)
+                                  </span>
+                                )}
+                              </td>
+                              <td className="p-3 text-center">
+                                {item.missedCheckoutDates.length > 0 ? (
+                                  <div className="flex flex-wrap items-center justify-center gap-1 max-w-xs mx-auto">
+                                    {item.missedCheckoutDates.map(dateStr => (
+                                      <button
+                                        key={dateStr}
+                                        type="button"
+                                        title={`عرض تفاصيل سجل يوم ${dateStr}`}
+                                        onClick={() => {
+                                          setSelectedDailyDate(dateStr);
+                                          setNoCheckoutViewMode('daily');
+                                        }}
+                                        className="px-2 py-0.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-800 rounded-md font-mono text-[10px] font-bold text-purple-700 dark:text-purple-300 transition-colors cursor-pointer"
+                                      >
+                                        {dateStr.substring(5)}
+                                      </button>
+                                    ))}
+                                  </div>
+                                ) : (
+                                  <span className="text-slate-400 text-[11px]">-</span>
+                                )}
+                              </td>
+                              <td className="p-3 text-center">
+                                <div className="space-y-1">
+                                  <div className="flex items-center justify-between text-[10px] font-mono font-bold">
+                                    <span className="text-slate-600 dark:text-slate-400">{item.complianceRate}%</span>
+                                  </div>
+                                  <div className="w-24 mx-auto bg-slate-100 dark:bg-slate-800 rounded-full h-2 overflow-hidden">
+                                    <div
+                                      className={`h-full rounded-full transition-all ${
+                                        item.complianceRate >= 95
+                                          ? 'bg-emerald-500'
+                                          : item.complianceRate >= 80
+                                          ? 'bg-amber-500'
+                                          : 'bg-rose-500'
+                                      }`}
+                                      style={{ width: `${item.complianceRate}%` }}
+                                    />
+                                  </div>
+                                </div>
+                              </td>
+                              <td className="p-3 text-center">
+                                <span
+                                  className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 ${
+                                    item.administrativeStatus === 'compliant'
+                                      ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                      : item.administrativeStatus === 'warning'
+                                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                                      : item.administrativeStatus === 'repeat_violation'
+                                      ? 'bg-purple-100 text-purple-800 dark:bg-purple-950/60 dark:text-purple-300'
+                                      : 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
+                                  }`}
+                                >
+                                  {item.administrativeStatus === 'compliant' && <CheckCircle2 className="w-3 h-3" />}
+                                  {item.administrativeStatus === 'warning' && <AlertCircle className="w-3 h-3" />}
+                                  {item.administrativeStatus === 'repeat_violation' && <AlertTriangle className="w-3 h-3" />}
+                                  {item.administrativeStatus === 'critical' && <ShieldAlert className="w-3 h-3" />}
+                                  <span>{item.statusLabel}</span>
+                                </span>
+                              </td>
+                              <td className="p-3 text-center">
+                                {isViolator ? (
+                                  <div className="flex items-center justify-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      title="نسخ إشعار شهري رسمي للموظف"
+                                      onClick={() => handleCopyMonthlyNotice(item)}
+                                      className="p-1.5 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/50 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 rounded-lg transition-colors border border-purple-200 dark:border-purple-800 cursor-pointer"
+                                    >
+                                      <FileText className="w-3.5 h-3.5" />
+                                    </button>
+                                    {item.employee.phone && (
+                                      <a
+                                        href={`https://wa.me/${item.employee.phone.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
+                                          `السلام عليكم ورحمة الله وبركاته، أخي/أختي ${item.employee.name} المحترم،\nنود إحاطتكم بأنه تم رصد عدم تسجيل الانصراف في نظام البصمة خلال شهر ${selectedMonth} لعدد (${item.missedCheckoutCount}) مرات بالتواريخ: (${item.missedCheckoutDates.join('، ')}).\nنرجو الالتزام بتوثيق الانصراف في نهاية ساعات الدوام الرسمي وفقاً لتعليمات ولوائح وزارة التعليم.\nشاكرين ومقدرين حسن تعاونكم وحرصكم.\nإدارة المدرسة`
+                                        )}`}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        title="إرسال إشعار عبر واتساب"
+                                        className="p-1.5 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/50 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 rounded-lg transition-colors border border-emerald-200 dark:border-emerald-800 cursor-pointer"
+                                      >
+                                        <MessageSquare className="w-3.5 h-3.5" />
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      title="عرض سجل الأيام"
+                                      onClick={() => {
+                                        if (item.missedCheckoutDates.length > 0) {
+                                          setSelectedDailyDate(item.missedCheckoutDates[0]);
+                                        }
+                                        setNoCheckoutViewMode('daily');
+                                      }}
+                                      className="px-2 py-1 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg text-[10px] font-bold transition-colors cursor-pointer"
+                                    >
+                                      عرض الأيام
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-emerald-600 dark:text-emerald-400 font-bold text-[10px]">
+                                    سجل ناصع ✓
+                                  </span>
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={10} className="p-8 text-center text-slate-400">
+                            لا توجد بيانات مطابقة لخيارات التصفية المحددة.
+                          </td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Monthly Repetition and Department Analysis */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Department Compliance Card */}
+                <div className="bg-white dark:bg-slate-900 p-5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+                  <div className="flex items-center gap-2 text-slate-900 dark:text-slate-100 font-bold text-xs">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                    <span>تحليل الالتزام الوظيفي بالانصراف لشهر ({selectedMonth})</span>
+                  </div>
+                  <div className="space-y-2 text-xs">
+                    <div className="flex justify-between items-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                      <span className="text-slate-600 dark:text-slate-300">إجمالي الأيام الموثقة بالشهر:</span>
+                      <span className="font-mono font-bold text-slate-900 dark:text-slate-100">{monthlyActiveSchoolDates.length} أيام</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 rounded-xl bg-slate-50 dark:bg-slate-800/50">
+                      <span className="text-slate-600 dark:text-slate-300">الموظفون الملتزمون بنسبة 100%:</span>
+                      <span className="font-mono font-bold text-emerald-700 dark:text-emerald-400">{monthlyCompliantCount} موظفاً</span>
+                    </div>
+                    <div className="flex justify-between items-center p-2 rounded-xl bg-purple-50 dark:bg-purple-950/30 text-purple-900 dark:text-purple-200">
+                      <span className="font-bold">المخالفات المتكررة (2 فأكثر):</span>
+                      <span className="font-mono font-black">{monthlyRepeatCount} موظفاً</span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Regulatory Guidelines Card */}
+                <div className="bg-purple-50/50 dark:bg-purple-950/20 p-5 rounded-2xl border border-purple-200 dark:border-purple-800/60 shadow-xs space-y-2">
+                  <div className="flex items-center gap-2 text-purple-900 dark:text-purple-200 font-bold text-xs">
+                    <AlertCircle className="w-4 h-4 text-purple-600" />
+                    <span>التوجيهات النظامية للموارد البشرية والدوام الرسمي</span>
+                  </div>
+                  <p className="text-xs text-purple-900/80 dark:text-purple-200/80 leading-relaxed">
+                    يُعد توثيق الانصراف في البصمة أو النظام الإلكتروني المعتمد مسؤولية نظامية تقع على عاتق الموظف. في حال تكرار عدم التسجيل لأكثر من مرة دون عذر نظامي مقبول، يلزم توجيه إشعار تنبيه كتابي، مع حفظ البيان في السجل الشهري المعتمد من قبل مدير المدرسة.
+                  </p>
+                </div>
               </div>
             </div>
           )}
+
+          {/* DAILY VIEW */}
+          {noCheckoutViewMode === 'daily' && (
+            <div className="space-y-6">
+              {/* Smart Attendance Date Helper Banner */}
+              {dailyAttendanceForDate.length === 0 && (
+                <div className="p-4 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/80 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
+                  <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-200">
+                    <AlertCircle className="w-5 h-5 text-amber-600 shrink-0" />
+                    <div>
+                      <p className="font-bold">لا توجد بصمات أو سجلات حضور/انصراف مسجلة لتاريخ اليوم المحدد ({selectedDailyDate}).</p>
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300">يتم عرض كافة منسوبي المدرسة ({employees.length} موظفاً) بحالة غير مرصود لمتابعتهم.</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {datesWithRecords.length > 0 && (
+                      <div className="flex items-center gap-1.5 text-[11px]">
+                        <span className="text-slate-500 dark:text-slate-400">تواريخ مسجلة:</span>
+                        {datesWithRecords.slice(0, 3).map(d => (
+                          <button
+                            key={d}
+                            onClick={() => setSelectedDailyDate(d)}
+                            className="px-2.5 py-1 bg-white dark:bg-slate-800 border border-amber-300 dark:border-amber-700 rounded-lg font-mono font-bold text-amber-900 dark:text-amber-200 hover:bg-amber-100 dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                          >
+                            {d}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {onAddRecord && (
+                      <button
+                        onClick={handleSeedDailySampleRecords}
+                        className="px-3 py-1.5 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+                      >
+                        <Sparkles className="w-3.5 h-3.5" />
+                        <span>تعبئة عينة بيانات تجريبية لليوم</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
 
           {/* KPI Summary Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
@@ -1623,6 +2200,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           </div>
         </div>
       )}
+    </div>
+  )}
 
       {activeTab === 'monthly_report' && (
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden animate-fade-in">
@@ -1754,13 +2333,165 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       <PrintPreviewModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
-        title={printType === 'daily_no_checkout' ? 'تقرير حصر عدم تسجيل الانصراف اليومي' : 'التقرير الإحصائي الشامل للجاهزية والانضباط'}
-        subtitle={printType === 'daily_no_checkout' ? `سجل يوم: ${getDualDateStringWithDay(selectedDailyDate)}` : `سجل شهر: ${selectedMonth}`}
+        title={
+          printType === 'monthly_no_checkout'
+            ? 'تقرير حصر عدم تسجيل الانصراف الشهري'
+            : printType === 'daily_no_checkout'
+            ? 'تقرير حصر عدم تسجيل الانصراف اليومي'
+            : 'التقرير الإحصائي الشامل للجاهزية والانضباط'
+        }
+        subtitle={
+          printType === 'monthly_no_checkout'
+            ? `سجل شهر: ${selectedMonth}`
+            : printType === 'daily_no_checkout'
+            ? `سجل يوم: ${getDualDateStringWithDay(selectedDailyDate)}`
+            : `سجل شهر: ${selectedMonth}`
+        }
         settings={settings}
         orientation="landscape"
+        hideDefaultFooter={printType === 'monthly_no_checkout' || printType === 'daily_no_checkout'}
       >
         <div className="space-y-6 print-content">
-          {printType === 'daily_no_checkout' ? (
+          {printType === 'monthly_no_checkout' ? (
+            <div className="space-y-6">
+              {/* Official Heading */}
+              <div className="border-b-2 border-slate-900 pb-4 text-center">
+                <h2 className="text-xl font-black text-slate-900">تقرير حصر عدم تسجيل الانصراف الشهري</h2>
+                <p className="text-sm font-bold text-slate-700 mt-1">
+                  لشهر: {selectedMonth} ({getDualDateString(selectedMonth + '-01')})
+                </p>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  المملكة العربية السعودية • وزارة التعليم • {settings.schoolName || 'المدرسة'}
+                </p>
+              </div>
+
+              {/* Statistical Summary Box */}
+              <div className="grid grid-cols-5 gap-3">
+                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[11px] font-bold">إجمالي الكادر</div>
+                  <div className="text-lg font-black text-slate-900">{employees.length}</div>
+                </div>
+                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[11px] font-bold">أيام الرصد بالشهر</div>
+                  <div className="text-lg font-black text-slate-900">{monthlyActiveSchoolDates.length} أيام</div>
+                </div>
+                <div className="border border-purple-300 rounded-xl p-3 text-center bg-purple-50">
+                  <div className="text-purple-800 text-[11px] font-bold">إجمالي حالات عدم الانصراف</div>
+                  <div className="text-lg font-black text-purple-900">{monthlyTotalIncidents}</div>
+                </div>
+                <div className="border border-rose-300 rounded-xl p-3 text-center bg-rose-50">
+                  <div className="text-rose-800 text-[11px] font-bold">الموظفون غير الملتزمين</div>
+                  <div className="text-lg font-black text-rose-900">{monthlyViolatorsCount}</div>
+                </div>
+                <div className="border border-emerald-300 rounded-xl p-3 text-center bg-emerald-50">
+                  <div className="text-emerald-800 text-[11px] font-bold">نسبة التوثيق والانضباط</div>
+                  <div className="text-lg font-black text-emerald-900">{monthlyOverallCompliance}%</div>
+                </div>
+              </div>
+
+              {/* Table of Violations / Monitored Staff */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-300 pb-1">
+                  <h3 className="font-bold text-sm text-slate-900">
+                    بيان حصر عدم تسجيل الانصراف الشهري للموظفين ({filteredMonthlyEmployees.length} موظفاً)
+                  </h3>
+                  <span className="text-xs text-slate-600 font-bold">
+                    {monthlyNoCheckoutFilter === 'violators'
+                      ? 'حصر غير الملتزمين بالانصراف فقط'
+                      : monthlyNoCheckoutFilter === 'repeat'
+                      ? 'المخالفات المتكررة (2+)'
+                      : monthlyNoCheckoutFilter === 'compliant'
+                      ? 'المنضبطون بالانصراف تماماً'
+                      : 'عرض كافة الموظفين'}
+                  </span>
+                </div>
+                <div className="rounded-xl border border-slate-300 overflow-hidden">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 font-extrabold text-slate-900 border-b border-slate-300">
+                        <th className="p-2.5 text-center w-10">م</th>
+                        <th className="p-2.5">اسم الموظف</th>
+                        <th className="p-2.5">السجل المدني</th>
+                        <th className="p-2.5">المسمى الوظيفي / التخصص</th>
+                        <th className="p-2.5 text-center">أيام الحضور</th>
+                        <th className="p-2.5 text-center">مرات عدم الانصراف</th>
+                        <th className="p-2.5 text-center">تواريخ الأيام غير الموثقة</th>
+                        <th className="p-2.5 text-center">نسبة الالتزام</th>
+                        <th className="p-2.5 text-center">الحالة والإجراء</th>
+                        <th className="p-2.5 text-center w-28">التوقيع بالعلم</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {filteredMonthlyEmployees.length > 0 ? (
+                        filteredMonthlyEmployees.map((item, idx) => {
+                          const isViolator = item.missedCheckoutCount > 0;
+                          return (
+                            <tr key={item.employee.id} className={isViolator ? 'bg-purple-50/40 text-slate-900' : 'text-slate-900'}>
+                              <td className="p-2 text-center font-mono font-bold">{idx + 1}</td>
+                              <td className="p-2 font-bold">{item.employee.name}</td>
+                              <td className="p-2 font-mono">{item.employee.nationalId || '-'}</td>
+                              <td className="p-2">{ROLE_LABELS[item.employee.role]} • {item.employee.subject || '-'}</td>
+                              <td className="p-2 text-center font-mono font-bold">{item.attendedDays}</td>
+                              <td className="p-2 text-center font-mono font-bold">
+                                {item.missedCheckoutCount > 0 ? (
+                                  <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-900 font-black">
+                                    {item.missedCheckoutCount} {item.missedCheckoutCount === 1 ? 'مرة' : 'مرات'}
+                                  </span>
+                                ) : (
+                                  <span className="text-emerald-700 font-bold">0 (ملتزم)</span>
+                                )}
+                              </td>
+                              <td className="p-2 text-center font-mono text-[10px]">
+                                {item.missedCheckoutDates.length > 0 ? item.missedCheckoutDates.join('، ') : '-'}
+                              </td>
+                              <td className="p-2 text-center font-mono font-bold">
+                                {item.complianceRate}%
+                              </td>
+                              <td className="p-2 text-center">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  item.administrativeStatus === 'compliant'
+                                    ? 'bg-emerald-100 text-emerald-900'
+                                    : item.administrativeStatus === 'warning'
+                                    ? 'bg-amber-100 text-amber-900'
+                                    : item.administrativeStatus === 'repeat_violation'
+                                    ? 'bg-purple-100 text-purple-900'
+                                    : 'bg-rose-100 text-rose-900'
+                                }`}>
+                                  {item.statusLabel}
+                                </span>
+                              </td>
+                              <td className="p-2 border-r border-slate-200"></td>
+                            </tr>
+                          );
+                        })
+                      ) : (
+                        <tr>
+                          <td colSpan={10} className="p-4 text-center text-slate-500">لا توجد سجلات مطابقة للطباعة.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Administrative Regulatory Notice */}
+              <div className="p-3 bg-slate-50 border border-slate-300 rounded-xl text-[11px] text-slate-700 leading-relaxed">
+                <p className="font-bold text-slate-900 mb-0.5">تنويه نظامي وإداري:</p>
+                <p>
+                  بناءً على اللائحة التنفيذية للموارد البشرية والتعاميم المنظمة للدوام الرسمي الصادرة عن وزارة التعليم، يُلزم كافة منسوبي المدرسة بإثبات الحضور والانصراف الرسمي. ويُعد عدم تسجيل الانصراف تقصيراً في إثبات التواجد الفعلي حتى نهاية ساعات العمل الرسمية ويستوجب التوثيق والمساءلة الإدارية.
+                </p>
+              </div>
+
+              {/* Official Signatures - ONLY School Principal as requested */}
+              <div className="flex justify-end pt-8 mt-6 border-t-2 border-slate-300 text-center text-xs">
+                <div className="w-64 text-center">
+                  <p className="font-extrabold text-sm text-slate-900">اعتماد مدير المدرسة</p>
+                  <p className="text-slate-800 font-black text-sm mt-1">{settings.principalName || settings.managerName || 'مدير المدرسة'}</p>
+                  <p className="mt-8 text-slate-400 font-bold">الختم والتوقيع الرسمي: ................................</p>
+                </div>
+              </div>
+            </div>
+          ) : printType === 'daily_no_checkout' ? (
             <div className="space-y-6">
               {/* Official Heading */}
               <div className="border-b-2 border-slate-900 pb-4 text-center">
@@ -1892,20 +2623,12 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 </p>
               </div>
 
-              {/* Official Signatures */}
-              <div className="grid grid-cols-3 gap-6 pt-6 mt-6 border-t border-slate-300 text-center text-xs">
-                <div>
-                  <p className="font-bold text-slate-900">مسؤول الحضور والانصراف</p>
-                  <p className="mt-8 text-slate-400">............................................</p>
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">وكيل الشؤون التعليمية</p>
-                  <p className="mt-8 text-slate-400">............................................</p>
-                </div>
-                <div>
-                  <p className="font-bold text-slate-900">مدير المدرسة / الختم الرسمي</p>
-                  <p className="text-slate-800 font-extrabold mt-1">{settings.managerName || 'مدير المدرسة'}</p>
-                  <p className="mt-6 text-slate-400">التوقيع: ................................</p>
+              {/* Official Signatures - ONLY School Principal as requested */}
+              <div className="flex justify-end pt-8 mt-6 border-t-2 border-slate-300 text-center text-xs">
+                <div className="w-64 text-center">
+                  <p className="font-extrabold text-sm text-slate-900">اعتماد مدير المدرسة</p>
+                  <p className="text-slate-800 font-black text-sm mt-1">{settings.principalName || settings.managerName || 'مدير المدرسة'}</p>
+                  <p className="mt-8 text-slate-400 font-bold">الختم والتوقيع الرسمي: ................................</p>
                 </div>
               </div>
             </div>

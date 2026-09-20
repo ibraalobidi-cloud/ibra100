@@ -10,6 +10,7 @@ interface PrintPreviewModalProps {
   subtitle?: string;
   settings: SchoolSettings;
   orientation?: 'portrait' | 'landscape';
+  hideDefaultFooter?: boolean;
   children: React.ReactNode;
 }
 
@@ -22,6 +23,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   subtitle,
   settings,
   orientation = 'landscape',
+  hideDefaultFooter = false,
   children,
 }) => {
   const [isPrinting, setIsPrinting] = useState(false);
@@ -181,18 +183,20 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             </div>
 
             {/* Official Footer & Signature Block */}
-            <div className="mt-10 pt-6 border-t border-dashed border-slate-300 flex justify-between text-center text-xs font-bold text-slate-700">
-              <div className="space-y-4 px-12 text-center">
-                <p className="text-slate-700 font-bold">مُعد التقرير</p>
-                <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>
-                <p className="text-slate-900 font-extrabold text-sm">{settings.reportPreparerName || 'مُعد التقرير'}</p>
+            {!hideDefaultFooter && (
+              <div className="mt-10 pt-6 border-t border-dashed border-slate-300 flex justify-between text-center text-xs font-bold text-slate-700">
+                <div className="space-y-4 px-12 text-center">
+                  <p className="text-slate-700 font-bold">مُعد التقرير</p>
+                  <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>
+                  <p className="text-slate-900 font-extrabold text-sm">{settings.reportPreparerName || 'مُعد التقرير'}</p>
+                </div>
+                <div className="space-y-4 px-12 text-center">
+                  <p className="text-slate-700 font-bold">اعتماد مدير المدرسة</p>
+                  <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>
+                  <p className="text-slate-900 font-extrabold text-sm">{settings.principalName || 'مدير المدرسة'}</p>
+                </div>
               </div>
-              <div className="space-y-4 px-12 text-center">
-                <p className="text-slate-700 font-bold">اعتماد مدير المدرسة</p>
-                <div className="border-b border-slate-300 border-dashed w-36 mx-auto"></div>
-                <p className="text-slate-900 font-extrabold text-sm">{settings.principalName || 'مدير المدرسة'}</p>
-              </div>
-            </div>
+            )}
           </div>
         </div>
       </div>
