@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
-  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut
+  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
+  Sparkles, Clock, Users, CheckSquare, Square, RotateCcw
 } from 'lucide-react';
-import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
+import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus, SupervisionDuty } from '../types';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -21,18 +22,22 @@ interface MorningDelayTrackerProps {
   attendanceRecords: MorningAttendanceRecord[];
   employees: Employee[];
   settings: SchoolSettings;
+  supervisionDuties?: SupervisionDuty[];
   onAddRecord: (record: Omit<MorningAttendanceRecord, 'id'>) => void;
   onUpdateRecord: (record: MorningAttendanceRecord) => void;
   onDeleteRecord: (recordId: string) => void;
+  onBatchUpdateRecords?: (records: MorningAttendanceRecord[]) => void;
 }
 
 export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   attendanceRecords,
   employees,
   settings,
+  supervisionDuties,
   onAddRecord,
   onUpdateRecord,
   onDeleteRecord,
+  onBatchUpdateRecords,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -69,6 +74,152 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const currentMonth = selectedDate.substring(0, 7); // YYYY-MM
   const monthlyRecords = attendanceRecords.filter(r => r.date.startsWith(currentMonth));
   const monthlyLateMinutes = monthlyRecords.reduce((acc, r) => acc + r.delayMinutes, 0);
+
+  // Auto-Checkout for All State
+  const [isAutoCheckoutModalOpen, setIsAutoCheckoutModalOpen] = useState(false);
+  const [autoCheckoutTime, setAutoCheckoutTime] = useState('13:30');
+  const [unrecordedCheckoutEmpIds, setUnrecordedCheckoutEmpIds] = useState<string[]>([]);
+  const [autoCheckoutSearch, setAutoCheckoutSearch] = useState('');
+  const [autoCheckoutRoleFilter, setAutoCheckoutRoleFilter] = useState<'all' | 'teachers' | 'admins' | 'unrecorded'>('all');
+  const [autoCheckoutNotification, setAutoCheckoutNotification] = useState<string | null>(null);
+
+  const handleOpenAutoCheckoutModal = () => {
+    // Initialise unrecorded with employees who currently have no_checkout on selectedDate
+    const currentUnrecorded = attendanceRecords
+      .filter(r => r.date === selectedDate && (r.status === 'no_checkout' || r.hasNoCheckout))
+      .map(r => r.employeeId);
+    
+    setUnrecordedCheckoutEmpIds(currentUnrecorded);
+    setAutoCheckoutSearch('');
+    setAutoCheckoutRoleFilter('all');
+    setIsAutoCheckoutModalOpen(true);
+  };
+
+  const toggleEmployeeNoCheckout = (empId: string) => {
+    setUnrecordedCheckoutEmpIds(prev => 
+      prev.includes(empId) ? prev.filter(id => id !== empId) : [...prev, empId]
+    );
+  };
+
+  const handleSelectAllAsCheckedOut = () => {
+    setUnrecordedCheckoutEmpIds([]);
+  };
+
+  const handleSelectAllAsUnrecorded = () => {
+    const presentEmpIds = employees
+      .filter(e => {
+        if (e.status === 'inactive') return false;
+        const rec = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === e.id);
+        return rec?.status !== 'absent';
+      })
+      .map(e => e.id);
+    setUnrecordedCheckoutEmpIds(presentEmpIds);
+  };
+
+  const handleInvertUnrecordedSelection = () => {
+    const presentEmpIds = employees
+      .filter(e => {
+        if (e.status === 'inactive') return false;
+        const rec = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === e.id);
+        return rec?.status !== 'absent';
+      })
+      .map(e => e.id);
+    setUnrecordedCheckoutEmpIds(prev => 
+      presentEmpIds.filter(id => !prev.includes(id))
+    );
+  };
+
+  const handleApplyAutoCheckout = () => {
+    const recordsToSave: MorningAttendanceRecord[] = [];
+    const recordsToAdd: Omit<MorningAttendanceRecord, 'id'>[] = [];
+
+    const activeEmps = employees.filter(e => e.status !== 'inactive');
+    let autoCount = 0;
+    let noCount = 0;
+
+    activeEmps.forEach(emp => {
+      const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
+
+      // If employee is marked absent, leave as absent unless explicitly altered
+      if (existing && existing.status === 'absent') {
+        return;
+      }
+
+      const isUnrecorded = unrecordedCheckoutEmpIds.includes(emp.id);
+      const arrivalTime = existing ? existing.arrivalTime : (settings.morningStartTime || '07:15');
+      const delayMins = calculateDelayMinutes(arrivalTime, settings.morningStartTime || '07:15');
+
+      if (isUnrecorded) {
+        noCount++;
+        // Mark as NO CHECKOUT
+        const payload: Omit<MorningAttendanceRecord, 'id'> = {
+          date: selectedDate,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          arrivalTime: arrivalTime,
+          departureTime: '',
+          scheduledTime: settings.morningStartTime || '07:15',
+          status: 'no_checkout',
+          delayMinutes: delayMins > settings.lateGracePeriodMinutes ? delayMins : 0,
+          reasonCategory: 'other',
+          reasonDetails: existing?.reasonDetails || 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
+          isApproved: false,
+          hasNoCheckout: true,
+        };
+
+        if (existing) {
+          recordsToSave.push({ ...existing, ...payload });
+        } else {
+          recordsToAdd.push(payload);
+        }
+      } else {
+        autoCount++;
+        // Mark as AUTOMATIC CHECKOUT
+        const finalStatus: AttendanceStatus = delayMins > settings.lateGracePeriodMinutes ? 'late' : 'on_time';
+        const payload: Omit<MorningAttendanceRecord, 'id'> = {
+          date: selectedDate,
+          employeeId: emp.id,
+          employeeName: emp.name,
+          arrivalTime: arrivalTime,
+          departureTime: autoCheckoutTime,
+          scheduledTime: settings.morningStartTime || '07:15',
+          status: existing?.status === 'excused' ? 'excused' : finalStatus,
+          delayMinutes: delayMins > settings.lateGracePeriodMinutes ? delayMins : 0,
+          reasonCategory: existing?.reasonCategory || 'traffic',
+          reasonDetails: existing?.status === 'no_checkout' ? '' : (existing?.reasonDetails || ''),
+          isApproved: existing?.isApproved ?? true,
+          hasNoCheckout: false,
+        };
+
+        if (existing) {
+          recordsToSave.push({ ...existing, ...payload });
+        } else {
+          recordsToAdd.push(payload);
+        }
+      }
+    });
+
+    if (onBatchUpdateRecords) {
+      const allRecords = [
+        ...recordsToSave,
+        ...recordsToAdd.map(r => ({
+          ...r,
+          id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+        })),
+      ];
+      onBatchUpdateRecords(allRecords);
+    } else {
+      recordsToSave.forEach(r => onUpdateRecord(r));
+      recordsToAdd.forEach(r => onAddRecord(r));
+    }
+
+    setAutoCheckoutNotification(`تم اعتماد تسجيل الانصراف بنجاح: ${autoCount} موظفاً منصرفاً بوقت (${autoCheckoutTime})، و ${noCount} موظفاً تم قيدهم كـ "لم يسجل انصراف".`);
+    setTimeout(() => {
+      setAutoCheckoutNotification(null);
+    }, 5000);
+
+    setIsAutoCheckoutModalOpen(false);
+  };
 
   // Quick Gate Check-in handler
   const handleQuickRegister = (
@@ -218,7 +369,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     return matchesSearch && matchesStatus;
   });
 
-  const { chartData, allStatsData } = React.useMemo(() => {
+  const { 
+    chartData, 
+    allStatsData, 
+    totalDelayDaysMonth, 
+    totalNoCheckoutDaysMonth, 
+    totalDelayMinutesMonth,
+    totalEmployeesWithDelayMonth,
+    totalEmployeesWithNoCheckoutMonth
+  } = React.useMemo(() => {
     const monthRecords = attendanceRecords.filter(r => r.date.startsWith(chartMonth));
     const stats: Record<string, { employeeName: string; totalDelay: number; delayCount: number; noCheckoutCount: number }> = {};
     
@@ -239,9 +398,20 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       .filter(s => s.totalDelay > 0 || s.noCheckoutCount > 0)
       .sort((a, b) => b.totalDelay - a.totalDelay || b.noCheckoutCount - a.noCheckoutCount);
 
+    const totalDelayDaysMonth = Object.values(stats).reduce((acc, s) => acc + s.delayCount, 0);
+    const totalNoCheckoutDaysMonth = Object.values(stats).reduce((acc, s) => acc + s.noCheckoutCount, 0);
+    const totalDelayMinutesMonth = Object.values(stats).reduce((acc, s) => acc + s.totalDelay, 0);
+    const totalEmployeesWithDelayMonth = Object.values(stats).filter(s => s.delayCount > 0).length;
+    const totalEmployeesWithNoCheckoutMonth = Object.values(stats).filter(s => s.noCheckoutCount > 0).length;
+
     return {
       allStatsData: sortedStats,
-      chartData: sortedStats.slice(0, 10)
+      chartData: sortedStats.slice(0, 10),
+      totalDelayDaysMonth,
+      totalNoCheckoutDaysMonth,
+      totalDelayMinutesMonth,
+      totalEmployeesWithDelayMonth,
+      totalEmployeesWithNoCheckoutMonth
     };
   }, [attendanceRecords, chartMonth]);
 
@@ -288,6 +458,16 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </button>
 
             <button
+              id="open-auto-checkout-modal-btn"
+              onClick={handleOpenAutoCheckoutModal}
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-colors shadow-sm"
+              title="تسجيل انصراف تلقائي لجميع الموظفين مع تحديد من لم يسجل انصراف"
+            >
+              <Sparkles className="w-4 h-4 text-emerald-300" />
+              <span>تسجيل انصراف تلقائي للجميع</span>
+            </button>
+
+            <button
               id="add-delay-record-btn"
               onClick={handleOpenAddModal}
               className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
@@ -306,6 +486,23 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </button>
           </div>
         </div>
+
+        {/* Auto-Checkout Success Notification Toast */}
+        {autoCheckoutNotification && (
+          <div className="bg-emerald-50 border border-emerald-300 text-emerald-900 px-4 py-2.5 rounded-xl text-xs font-bold flex items-center justify-between shadow-xs animate-in fade-in duration-200">
+            <div className="flex items-center gap-2">
+              <CheckCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>{autoCheckoutNotification}</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setAutoCheckoutNotification(null)}
+              className="text-emerald-700 hover:text-emerald-900"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
 
         {/* Analytics Mini Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
@@ -413,6 +610,28 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 className="w-full pr-9 pl-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs"
               />
             </div>
+          </div>
+
+          {/* Quick Auto-Checkout Promotion Banner */}
+          <div className="bg-gradient-to-l from-emerald-50 via-teal-50/50 to-slate-50 p-3 px-4 border-b border-emerald-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-xl bg-emerald-700 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+                <Sparkles className="w-4 h-4 text-emerald-200" />
+              </div>
+              <div>
+                <span className="font-bold text-emerald-950">خدمة الانصراف التلقائي الموحد لجميع الكادر:</span>
+                <p className="text-slate-600 text-[11px]">يمكنك اعتماد الانصراف الرسمي تلقائياً ({autoCheckoutTime}) لجميع الحاضرين اليوم بنقرة واحدة، مع تحديد واستثناء من لم يسجل انصراف فقط.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              id="gate-auto-checkout-btn"
+              onClick={handleOpenAutoCheckoutModal}
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl shadow-xs flex items-center justify-center gap-1.5 shrink-0 transition-colors"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-emerald-300" />
+              <span>تسجيل انصراف تلقائي للجميع وتحديد المستثنين</span>
+            </button>
           </div>
 
           <div className="divide-y divide-slate-100">
@@ -540,6 +759,40 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <UserRoundX className="w-3.5 h-3.5" />
                         <span>{record?.status === 'absent' ? 'غائب اليوم' : 'تسجيل غياب'}</span>
                       </button>
+
+                      {/* Quick Single Auto-Checkout Button */}
+                      {record?.status !== 'absent' && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const currentArr = record?.arrivalTime || '07:15';
+                            const mins = calculateDelayMinutes(currentArr, settings.morningStartTime);
+                            const newStatus: AttendanceStatus = mins > settings.lateGracePeriodMinutes ? 'late' : 'on_time';
+                            handleQuickRegister(
+                              emp,
+                              currentArr,
+                              newStatus,
+                              record?.reasonCategory || 'traffic',
+                              record?.reasonDetails || '',
+                              true,
+                              autoCheckoutTime || '13:30'
+                            );
+                          }}
+                          className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
+                            record?.departureTime && record?.status !== 'no_checkout'
+                              ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+                              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200'
+                          }`}
+                          title={`تسجيل انصراف (${autoCheckoutTime || '13:30'})`}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>
+                            {record?.departureTime && record?.status !== 'no_checkout' 
+                              ? `منصرف (${record.departureTime})` 
+                              : `تسجيل انصراف (${autoCheckoutTime || '13:30'})`}
+                          </span>
+                        </button>
+                      )}
 
                       {/* Quick No-Checkout Toggle Button */}
                       <button
@@ -751,6 +1004,53 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           </div>
           
           <div className="p-6">
+            {/* Separated Key Totals for Delay Days vs No-Checkout Days */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
+              {/* Card 1: Delay Days Total */}
+              <div className="bg-amber-50/80 p-4 rounded-xl border-2 border-amber-200/80 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-11 h-11 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+                  <Timer className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs text-amber-800 font-bold">مجموع عدد أيام التأخير ({chartMonth})</p>
+                  <p className="text-xl font-extrabold text-amber-950 mt-0.5">{totalDelayDaysMonth} <span className="text-xs font-normal text-amber-800">يوم / حالة تأخير</span></p>
+                  <p className="text-[11px] text-amber-700 mt-0.5 font-medium">
+                    لدى {totalEmployeesWithDelayMonth} موظفاً • إجمالي {totalDelayMinutesMonth} دقيقة
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 2: No-Checkout Days Total */}
+              <div className="bg-purple-50/80 p-4 rounded-xl border-2 border-purple-200/80 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-11 h-11 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+                  <LogOut className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs text-purple-800 font-bold">مجموع عدد أيام عدم تسجيل انصراف ({chartMonth})</p>
+                  <p className="text-xl font-extrabold text-purple-950 mt-0.5">{totalNoCheckoutDaysMonth} <span className="text-xs font-normal text-purple-800">يوم / حالة عدم انصراف</span></p>
+                  <p className="text-[11px] text-purple-700 mt-0.5 font-medium">
+                    لدى {totalEmployeesWithNoCheckoutMonth} موظفاً تم رصدهم
+                  </p>
+                </div>
+              </div>
+
+              {/* Card 3: Total Delay Hours */}
+              <div className="bg-rose-50/80 p-4 rounded-xl border-2 border-rose-200/80 flex items-center gap-3.5 shadow-2xs">
+                <div className="w-11 h-11 rounded-xl bg-rose-500 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+                  <AlertCircle className="w-6 h-6" />
+                </div>
+                <div>
+                  <p className="text-xs text-rose-800 font-bold">إجمالي ساعات التأخير المهدرة</p>
+                  <p className="text-xl font-extrabold text-rose-950 mt-0.5">
+                    {Math.floor(totalDelayMinutesMonth / 60)} <span className="text-xs font-normal text-rose-800">ساعة و</span> {totalDelayMinutesMonth % 60} <span className="text-xs font-normal text-rose-800">د</span>
+                  </p>
+                  <p className="text-[11px] text-rose-700 mt-0.5 font-medium">
+                    مجموع الساعات الناتجة عن التأخير الصباحي التراكمي
+                  </p>
+                </div>
+              </div>
+            </div>
+
             {chartData.length > 0 ? (
               <div className="space-y-8">
                 <div className="h-80 w-full" dir="ltr">
@@ -784,8 +1084,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
                           <th className="p-3">م</th>
                           <th className="p-3">اسم الموظف</th>
-                          <th className="p-3 text-center">مرات التأخير</th>
-                          <th className="p-3 text-center">عدم تسجيل انصراف</th>
+                          <th className="p-3 text-center bg-amber-50/60 text-amber-900">مجموع أيام التأخير</th>
+                          <th className="p-3 text-center bg-purple-50/60 text-purple-900">مجموع أيام عدم تسجيل انصراف</th>
                           <th className="p-3 text-center">إجمالي الدقائق</th>
                           <th className="p-3 text-center">إجمالي الساعات</th>
                           <th className="p-3 text-center w-1/4">مؤشر التأخير التراكمي</th>
@@ -798,10 +1098,18 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           <tr key={stat.employeeName} className="hover:bg-slate-50 transition-colors">
                             <td className="p-3 text-slate-500 font-medium w-10 text-center">{index + 1}</td>
                             <td className="p-3 font-bold text-slate-800">{stat.employeeName}</td>
-                            <td className="p-3 text-center font-mono bg-slate-50/50">{stat.delayCount}</td>
-                            <td className="p-3 text-center font-mono">
+                            <td className="p-3 text-center font-mono bg-amber-50/40 font-bold text-amber-800">
+                              {stat.delayCount > 0 ? (
+                                <span className="bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full font-bold">
+                                  {stat.delayCount}
+                                </span>
+                              ) : (
+                                <span className="text-slate-400">0</span>
+                              )}
+                            </td>
+                            <td className="p-3 text-center font-mono bg-purple-50/40 font-bold text-purple-800">
                               {stat.noCheckoutCount > 0 ? (
-                                <span className="bg-purple-100 text-purple-800 font-bold px-2 py-0.5 rounded-full">
+                                <span className="bg-purple-100 text-purple-900 font-bold px-2 py-0.5 rounded-full">
                                   {stat.noCheckoutCount}
                                 </span>
                               ) : (
@@ -828,6 +1136,28 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           </tr>
                         )})}
                       </tbody>
+                      <tfoot>
+                        <tr className="bg-slate-100/90 font-bold text-slate-900 border-t-2 border-slate-300">
+                          <td colSpan={2} className="p-3 text-right">
+                            الإجمالي العام للشهر ({chartMonth})
+                          </td>
+                          <td className="p-3 text-center bg-amber-100/80 text-amber-950 font-mono text-sm">
+                            {totalDelayDaysMonth} يوم تأخير
+                          </td>
+                          <td className="p-3 text-center bg-purple-100/80 text-purple-950 font-mono text-sm">
+                            {totalNoCheckoutDaysMonth} يوم عدم انصراف
+                          </td>
+                          <td className="p-3 text-center text-amber-900 font-mono text-sm">
+                            {totalDelayMinutesMonth} دقيقة
+                          </td>
+                          <td className="p-3 text-center text-rose-900 font-mono text-sm">
+                            {Math.floor(totalDelayMinutesMonth / 60)} س و {totalDelayMinutesMonth % 60} د
+                          </td>
+                          <td className="p-3 text-center text-xs text-slate-500">
+                            مفصول ومعتمد رسمياً
+                          </td>
+                        </tr>
+                      </tfoot>
                     </table>
                   </div>
                 </div>
@@ -986,6 +1316,383 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         </div>
       )}
 
+      {/* Auto-Checkout For All Modal */}
+      {isAutoCheckoutModalOpen && (
+        <div id="auto-checkout-modal" className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-3 sm:p-4">
+          <div className="bg-white rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden animate-in fade-in zoom-in-95 duration-150">
+            
+            {/* Modal Header */}
+            <div className="p-4 sm:p-5 bg-gradient-to-r from-emerald-800 to-teal-800 text-white flex justify-between items-center shrink-0">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center font-bold">
+                  <Sparkles className="w-5 h-5 text-emerald-300" />
+                </div>
+                <div>
+                  <h3 className="font-extrabold text-base sm:text-lg flex items-center gap-2">
+                    <span>تسجيل الانصراف التلقائي للجميع واختيار من لم يسجل</span>
+                    <span className="bg-emerald-500/30 text-emerald-200 text-xs px-2.5 py-0.5 rounded-full border border-emerald-400/30 font-mono">
+                      {selectedDate}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-emerald-100/90 mt-0.5">
+                    اعتماد وقت انصراف رسمي لجميع الحاضرين تلقائياً، مع تحديد واستثناء من غادر دون توثيق بنقرة واحدة.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAutoCheckoutModalOpen(false)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors"
+                title="إغلاق"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            {/* Top Setting & Parameters Strip */}
+            <div className="p-4 bg-slate-50 border-b border-slate-200 shrink-0 space-y-3">
+              {/* Row 1: Departure Time Setting with Presets */}
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Clock className="w-4 h-4 text-emerald-700" />
+                  <span className="text-xs sm:text-sm font-bold text-slate-800">وقت الانصراف الرسمي المعتمد:</span>
+                  <input
+                    type="time"
+                    value={autoCheckoutTime}
+                    onChange={e => setAutoCheckoutTime(e.target.value)}
+                    className="px-3 py-1.5 bg-white border-2 border-emerald-600 rounded-xl font-bold font-mono text-emerald-950 text-sm shadow-xs focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+                  />
+                  <div className="hidden sm:flex items-center gap-1 mr-2">
+                    <span className="text-[11px] text-slate-500 ml-1">خيارات سريعة:</span>
+                    {['12:30', '13:00', '13:15', '13:30', '13:45', '14:00'].map(timePreset => (
+                      <button
+                        key={timePreset}
+                        type="button"
+                        onClick={() => setAutoCheckoutTime(timePreset)}
+                        className={`px-2 py-0.5 text-xs rounded-lg font-bold transition-all ${
+                          autoCheckoutTime === timePreset
+                            ? 'bg-emerald-700 text-white shadow-xs'
+                            : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                        }`}
+                      >
+                        {timePreset}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Dual Date Tag */}
+                <div className="text-xs text-slate-600 bg-white px-3 py-1 rounded-xl border border-slate-200 font-medium">
+                  اليوم: <strong className="text-slate-900">{getDualDateString(selectedDate)}</strong>
+                </div>
+              </div>
+
+              {/* Row 2: Live Statistics Badges */}
+              {(() => {
+                const activeEmps = employees.filter(e => e.status !== 'inactive');
+                const absentEmps = activeEmps.filter(e => {
+                  const rec = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === e.id);
+                  return rec?.status === 'absent';
+                });
+                const presentEmps = activeEmps.filter(e => !absentEmps.some(a => a.id === e.id));
+                const unrecordedCount = unrecordedCheckoutEmpIds.filter(id => presentEmps.some(p => p.id === id)).length;
+                const checkedOutCount = presentEmps.length - unrecordedCount;
+
+                return (
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                    <div className="bg-white p-2.5 rounded-xl border border-slate-200 flex items-center gap-2">
+                      <Users className="w-4 h-4 text-slate-600 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-slate-500 font-medium truncate">إجمالي الكادر</p>
+                        <p className="text-sm font-extrabold text-slate-800">{activeEmps.length} موظفاً</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-50/80 p-2.5 rounded-xl border border-emerald-200 flex items-center gap-2">
+                      <CheckCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-emerald-700 font-medium truncate">سيتم تسجيل انصرافهم ({autoCheckoutTime})</p>
+                        <p className="text-sm font-extrabold text-emerald-900">{checkedOutCount} موظفاً</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-purple-50/80 p-2.5 rounded-xl border border-purple-200 flex items-center gap-2">
+                      <LogOut className="w-4 h-4 text-purple-600 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-purple-700 font-medium truncate">محددون كـ "لم يسجل انصراف"</p>
+                        <p className="text-sm font-extrabold text-purple-900">{unrecordedCount} موظفاً</p>
+                      </div>
+                    </div>
+
+                    <div className="bg-rose-50/70 p-2.5 rounded-xl border border-rose-200 flex items-center gap-2">
+                      <UserRoundX className="w-4 h-4 text-rose-500 shrink-0" />
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-rose-700 font-medium truncate">غائبون اليوم (مستثنون)</p>
+                        <p className="text-sm font-extrabold text-rose-900">{absentEmps.length} موظفاً</p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* Row 3: Quick Filter & Mass Selection Buttons */}
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                {/* Search */}
+                <div className="relative w-full sm:w-60">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    placeholder="بحث بالاسم أو التخصص..."
+                    value={autoCheckoutSearch}
+                    onChange={e => setAutoCheckoutSearch(e.target.value)}
+                    className="w-full pr-8 pl-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs focus:ring-1 focus:ring-emerald-500 focus:outline-none"
+                  />
+                </div>
+
+                {/* Quick Filters */}
+                <div className="flex items-center gap-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setAutoCheckoutRoleFilter('all')}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
+                      autoCheckoutRoleFilter === 'all'
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    }`}
+                  >
+                    الكل
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoCheckoutRoleFilter('teachers')}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
+                      autoCheckoutRoleFilter === 'teachers'
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    }`}
+                  >
+                    المعلمون
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoCheckoutRoleFilter('admins')}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors ${
+                      autoCheckoutRoleFilter === 'admins'
+                        ? 'bg-slate-800 text-white'
+                        : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+                    }`}
+                  >
+                    الإداريون
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAutoCheckoutRoleFilter('unrecorded')}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition-colors flex items-center gap-1 ${
+                      autoCheckoutRoleFilter === 'unrecorded'
+                        ? 'bg-purple-700 text-white'
+                        : 'bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200'
+                    }`}
+                  >
+                    <LogOut className="w-3 h-3" />
+                    <span>غير المنصرفين ({unrecordedCheckoutEmpIds.length})</span>
+                  </button>
+                </div>
+
+                {/* Bulk Selection Helpers */}
+                <div className="flex items-center gap-1 text-xs">
+                  <button
+                    type="button"
+                    onClick={handleSelectAllAsCheckedOut}
+                    className="px-2.5 py-1 bg-emerald-100/70 hover:bg-emerald-100 text-emerald-800 font-bold rounded-lg border border-emerald-200 transition-colors flex items-center gap-1"
+                    title="إلغاء أي استثناء واعتماد تسجيل انصراف الجميع"
+                  >
+                    <Check className="w-3 h-3" />
+                    <span>اعتماد انصراف تام للجميع</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleInvertUnrecordedSelection}
+                    className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 font-medium rounded-lg border border-slate-200 transition-colors flex items-center gap-1"
+                    title="عكس التحديد الحالي"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    <span>عكس التحديد</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Guide Note */}
+            <div className="px-4 py-2 bg-emerald-50/50 border-b border-emerald-100 flex items-center gap-2 text-xs text-emerald-900 shrink-0">
+              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                <strong>طريقة العمل:</strong> جميع الموظفين الحاضرين مسجل انصرافهم تلقائياً باللون الأخضر. 
+                انقر مباشرة على بطاقة الموظف أو على مفتاح الاختيار لوضع علامة <strong>"لم يسجل انصراف"</strong> باللون البنفسجي لمن غادر دون توثيق.
+              </span>
+            </div>
+
+            {/* Scrollable Employee Cards List */}
+            <div className="flex-1 overflow-y-auto p-4 max-h-[46vh]">
+              {(() => {
+                const activeEmps = employees.filter(e => e.status !== 'inactive');
+                const filteredEmps = activeEmps.filter(emp => {
+                  // Search
+                  if (autoCheckoutSearch.trim()) {
+                    const q = autoCheckoutSearch.trim().toLowerCase();
+                    const matchName = emp.name.toLowerCase().includes(q);
+                    const matchSub = emp.subject?.toLowerCase().includes(q);
+                    if (!matchName && !matchSub) return false;
+                  }
+                  // Role Filter
+                  const isTeacher = emp.role.includes('teacher');
+                  const isAdmin = emp.role.includes('admin');
+                  const isUnrecorded = unrecordedCheckoutEmpIds.includes(emp.id);
+
+                  if (autoCheckoutRoleFilter === 'teachers' && !isTeacher) return false;
+                  if (autoCheckoutRoleFilter === 'admins' && !isAdmin) return false;
+                  if (autoCheckoutRoleFilter === 'unrecorded' && !isUnrecorded) return false;
+
+                  return true;
+                });
+
+                if (filteredEmps.length === 0) {
+                  return (
+                    <div className="p-8 text-center text-slate-400">
+                      <Users className="w-10 h-10 mx-auto mb-2 opacity-40" />
+                      <p className="font-bold">لا يوجد موظفون مطابقون لشروط التصفية.</p>
+                    </div>
+                  );
+                }
+
+                return (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                    {filteredEmps.map(emp => {
+                      const record = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
+                      const isAbsent = record?.status === 'absent';
+                      const isUnrecorded = unrecordedCheckoutEmpIds.includes(emp.id);
+                      const arrTime = record ? record.arrivalTime : '07:15';
+                      const isLate = record ? (record.status === 'late' || (record.delayMinutes || 0) > 0) : false;
+
+                      if (isAbsent) {
+                        return (
+                          <div
+                            key={emp.id}
+                            className="p-3 rounded-xl border border-slate-200 bg-slate-100/60 opacity-60 flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div className="w-8 h-8 rounded-lg bg-slate-400 text-white flex items-center justify-center font-bold text-xs shrink-0">
+                                {emp.name.charAt(0)}
+                              </div>
+                              <div className="min-w-0">
+                                <p className="font-bold text-slate-700 text-xs truncate">{emp.name}</p>
+                                <p className="text-[11px] text-slate-500 truncate">{emp.subject || emp.role}</p>
+                              </div>
+                            </div>
+                            <span className="px-2.5 py-1 bg-rose-100 text-rose-700 rounded-lg text-[11px] font-bold shrink-0 flex items-center gap-1">
+                              <UserRoundX className="w-3 h-3" />
+                              <span>غائب اليوم (مستثنى)</span>
+                            </span>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={emp.id}
+                          onClick={() => toggleEmployeeNoCheckout(emp.id)}
+                          className={`p-3 rounded-xl border-2 cursor-pointer transition-all flex items-center justify-between gap-3 select-none ${
+                            isUnrecorded
+                              ? 'border-purple-400 bg-purple-50/70 hover:bg-purple-100 shadow-xs ring-1 ring-purple-300'
+                              : 'border-emerald-300 bg-emerald-50/40 hover:bg-emerald-50/80'
+                          }`}
+                        >
+                          {/* Info */}
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className={`w-9 h-9 rounded-xl ${emp.avatarColor || 'bg-slate-700'} text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs`}>
+                              {emp.name.charAt(0)}
+                            </div>
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <p className="font-bold text-slate-900 text-xs truncate">{emp.name}</p>
+                                {isLate ? (
+                                  <span className="bg-amber-100 text-amber-800 text-[10px] px-1.5 py-0.2 rounded font-mono font-bold">
+                                    تأخير ({arrTime})
+                                  </span>
+                                ) : (
+                                  <span className="bg-emerald-100 text-emerald-800 text-[10px] px-1.5 py-0.2 rounded font-mono font-medium">
+                                    حضور {arrTime}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-slate-500 truncate">{emp.subject || emp.role}</p>
+                            </div>
+                          </div>
+
+                          {/* Status Badge & Selector */}
+                          <div className="flex items-center gap-2 shrink-0">
+                            {isUnrecorded ? (
+                              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-purple-600 text-white rounded-xl text-xs font-bold shadow-xs">
+                                <LogOut className="w-3.5 h-3.5 text-purple-200" />
+                                <span>لم يسجل انصراف</span>
+                              </div>
+                            ) : (
+                              <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-700 text-white rounded-xl text-xs font-bold shadow-xs">
+                                <Check className="w-3.5 h-3.5 text-emerald-200" />
+                                <span>انصراف ({autoCheckoutTime})</span>
+                              </div>
+                            )}
+
+                            {/* Visual Checkbox */}
+                            <div 
+                              className={`w-6 h-6 rounded-lg flex items-center justify-center border transition-colors ${
+                                isUnrecorded 
+                                  ? 'bg-purple-700 border-purple-800 text-white' 
+                                  : 'bg-white border-slate-300 text-transparent hover:border-purple-400'
+                              }`}
+                              title={isUnrecorded ? 'محدد كـ لم يسجل انصراف' : 'انقر لتحديده كـ لم يسجل انصراف'}
+                            >
+                              <Check className="w-4 h-4" />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3 shrink-0">
+              <div className="text-xs text-slate-600">
+                سيتم حفظ واعتماد الانصراف في سجلات الحضور بتاريخ <strong>{getDualDateString(selectedDate)}</strong>
+              </div>
+
+              <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                <button
+                  type="button"
+                  onClick={() => setIsAutoCheckoutModalOpen(false)}
+                  className="px-4 py-2 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl font-medium text-xs transition-colors"
+                >
+                  إلغاء
+                </button>
+
+                <button
+                  type="button"
+                  id="confirm-auto-checkout-btn"
+                  onClick={handleApplyAutoCheckout}
+                  className="px-6 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm transition-all"
+                >
+                  <Sparkles className="w-4 h-4 text-emerald-300" />
+                  <span>اعتماد وحفظ الانصراف لجميع الموظفين</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      )}
+
       {/* Stats Print & PDF Preview Modal */}
       <PrintPreviewModal
         isOpen={isStatsPrintModalOpen}
@@ -996,13 +1703,25 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         orientation="portrait"
       >
         <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-4 text-xs font-bold p-3 bg-slate-50 border rounded-lg">
+            <div className="text-amber-900">
+              <span>مجموع أيام التأخير للشهر: </span>
+              <span className="font-mono text-sm">{totalDelayDaysMonth} يوم</span>
+              <span className="text-[10px] text-slate-500 font-normal"> ({totalDelayMinutesMonth} دقيقة)</span>
+            </div>
+            <div className="text-purple-900">
+              <span>مجموع أيام عدم تسجيل الانصراف للشهر: </span>
+              <span className="font-mono text-sm">{totalNoCheckoutDaysMonth} يوم</span>
+            </div>
+          </div>
+
           <table className="w-full text-right border-collapse text-xs">
             <thead>
               <tr className="bg-slate-100 font-bold">
                 <th className="p-2 border text-center">م</th>
                 <th className="p-2 border">اسم الموظف</th>
-                <th className="p-2 border text-center">مرات التأخير</th>
-                <th className="p-2 border text-center">عدم تسجيل انصراف</th>
+                <th className="p-2 border text-center bg-amber-50 text-amber-900">مجموع أيام التأخير</th>
+                <th className="p-2 border text-center bg-purple-50 text-purple-900">مجموع أيام عدم تسجيل انصراف</th>
                 <th className="p-2 border text-center">إجمالي الدقائق</th>
                 <th className="p-2 border text-center">إجمالي الساعات</th>
                 <th className="p-2 border text-center w-32">مؤشر التأخير التراكمي</th>
@@ -1016,7 +1735,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   <tr key={stat.employeeName}>
                     <td className="p-2 border text-center">{index + 1}</td>
                     <td className="p-2 border font-bold">{stat.employeeName}</td>
-                    <td className="p-2 border text-center">{stat.delayCount}</td>
+                    <td className="p-2 border text-center font-bold text-amber-800">{stat.delayCount}</td>
                     <td className="p-2 border text-center font-bold text-purple-800">{stat.noCheckoutCount || 0}</td>
                     <td className="p-2 border text-center font-bold text-amber-700">{stat.totalDelay} د</td>
                     <td className="p-2 border text-center font-bold text-rose-700">
@@ -1043,6 +1762,18 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 </tr>
               )}
             </tbody>
+            {allStatsData.length > 0 && (
+              <tfoot>
+                <tr className="bg-slate-100 font-bold border-t-2">
+                  <td colSpan={2} className="p-2 border text-right">الإجمالي العام</td>
+                  <td className="p-2 border text-center bg-amber-100 text-amber-900">{totalDelayDaysMonth} يوم</td>
+                  <td className="p-2 border text-center bg-purple-100 text-purple-900">{totalNoCheckoutDaysMonth} يوم</td>
+                  <td className="p-2 border text-center">{totalDelayMinutesMonth} د</td>
+                  <td className="p-2 border text-center">{Math.floor(totalDelayMinutesMonth / 60)} س و {totalDelayMinutesMonth % 60} د</td>
+                  <td className="p-2 border text-center text-[10px] text-slate-500">-</td>
+                </tr>
+              </tfoot>
+            )}
           </table>
         </div>
       </PrintPreviewModal>

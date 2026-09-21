@@ -895,44 +895,60 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
     switch (widgetId) {
       case 'stats_overview':
         return (
-          <div key="stats_overview" className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+          <div key="stats_overview" className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-slate-700 dark:text-slate-300 shrink-0">
                 <Users className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">إجمالي الكادر والمنسوبين</p>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">{employees.length} موظف</h3>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">إجمالي الكادر</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">{employees.length} موظف</h3>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
-                <BarChart3 className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">إجمالي الحصص المسندة</p>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">{timetableSlots.length} حصة</h3>
-              </div>
-            </div>
-
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+            <div className="bg-amber-50/70 dark:bg-amber-950/30 p-3.5 rounded-2xl border border-amber-200 dark:border-amber-800/60 shadow-xs flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
                 <Clock className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">تأخيرات هذا الشهر</p>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">{filteredRecords.length} حالة</h3>
+                <p className="text-[11px] font-bold text-amber-800 dark:text-amber-300">مجموع أيام التأخير</p>
+                <h3 className="text-base font-black text-amber-900 dark:text-amber-200 font-mono mt-0.5">
+                  {totalMonthLateDays} <span className="text-xs font-normal">يوم</span>
+                </h3>
+                <p className="text-[10px] text-amber-700 dark:text-amber-400 font-medium">({totalMonthLateMinutes} دقيقة)</p>
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
+            <div className="bg-purple-50/70 dark:bg-purple-950/30 p-3.5 rounded-2xl border border-purple-200 dark:border-purple-800/60 shadow-xs flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-bold text-purple-800 dark:text-purple-300">مجموع أيام عدم الانصراف</p>
+                <h3 className="text-base font-black text-purple-900 dark:text-purple-200 font-mono mt-0.5">
+                  {totalMonthNoCheckoutDays} <span className="text-xs font-normal">يوم</span>
+                </h3>
+                <p className="text-[10px] text-purple-700 dark:text-purple-400 font-medium">حالات رصد الانصراف</p>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 border border-blue-200/60 dark:border-blue-800/60 flex items-center justify-center text-blue-600 dark:text-blue-400 shrink-0">
+                <BarChart3 className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">الحصص المسندة</p>
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100 font-mono mt-0.5">{timetableSlots.length} حصة</h3>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
                 <Award className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">المعلمون المنضبطون تماماً</p>
-                <h3 className="text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">{compliantEmployees.length} معلم</h3>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">المنضبطون تماماً (100%)</p>
+                <h3 className="text-base font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">{compliantEmployees.length} معلم</h3>
               </div>
             </div>
           </div>
