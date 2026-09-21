@@ -601,9 +601,11 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const totalUnexcusedAbsences = monthlyComprehensiveStats.reduce((acc, s) => acc + s.unexcusedAbsentCount, 0);
   const totalMonthLateMinutes = monthlyComprehensiveStats.reduce((acc, s) => acc + s.totalLateMinutes, 0);
   const totalMonthLateDays = monthlyComprehensiveStats.reduce((acc, s) => acc + s.totalLateDays, 0);
+  const totalMonthNoCheckoutDays = monthlyComprehensiveStats.reduce((acc, s) => acc + s.missedCheckoutCount, 0);
   const totalExceededSevenHours = monthlyComprehensiveStats.filter(s => s.isCriticalLate).length;
   const totalFullyCompliant = monthlyComprehensiveStats.filter(s => s.isFullyCompliant).length;
   const totalWithAbsence = monthlyComprehensiveStats.filter(s => s.absentDays > 0).length;
+  const totalWithNoCheckout = monthlyComprehensiveStats.filter(s => s.missedCheckoutCount > 0).length;
 
   // Dedicated Filtered Monthly Morning Delay Employees
   const filteredDelayEmployees = React.useMemo(() => {
@@ -654,10 +656,11 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       'إجازات مرضية': stat.sickLeaveCount,
       'إجازات اضطرارية': stat.emergencyLeaveCount,
       'مهمة رسمية / إذن': stat.officialDutyCount,
-      'أيام التأخير الصباحي': stat.totalLateDays,
-      'مجموع دقائق التأخير': stat.totalLateMinutes,
+      'مجموع عدد أيام التأخير الصباحي': stat.totalLateDays,
+      'مجموع دقائق التأخير الصباحي': stat.totalLateMinutes,
+      'ساعات ودقائق التأخير': formatMinutes(stat.totalLateMinutes),
       'تجاوز 7 ساعات': stat.isCriticalLate ? 'نعم (متجاوز)' : 'لا',
-      'مرات عدم تسجيل الانصراف': stat.missedCheckoutCount,
+      'مجموع عدد أيام عدم تسجيل الانصراف': stat.missedCheckoutCount,
       'الحالة الإدارية': stat.isFullyCompliant 
         ? 'منضبط 100%' 
         : stat.unexcusedAbsentCount > 0 
@@ -1642,14 +1645,14 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
 
             <div className="bg-amber-50 dark:bg-amber-950/40 p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-800 shadow-xs">
               <div className="flex items-center justify-between text-amber-700 dark:text-amber-300 mb-1">
-                <span className="text-[11px] font-bold">إجمالي دقائق التأخير الصباحي</span>
+                <span className="text-[11px] font-bold">مجموع عدد أيام التأخير</span>
                 <Clock className="w-4 h-4 text-amber-600" />
               </div>
               <h3 className="text-2xl font-black text-amber-700 dark:text-amber-300 font-mono">
-                {formatMinutes(totalDelayMinutesSum)}
+                {totalMonthLateDays} <span className="text-xs font-bold">يوم تأخير</span>
               </h3>
               <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5 font-bold">
-                {totalDelayMinutesSum} دقيقة موثقة
+                إجمالي: {formatMinutes(totalDelayMinutesSum)} ({totalDelayMinutesSum} دقيقة)
               </p>
             </div>
 
@@ -1820,7 +1823,7 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                     <th className="p-3">السجل المدني</th>
                     <th className="p-3">المسمى / القسم</th>
                     <th className="p-3 text-center">أيام الحضور</th>
-                    <th className="p-3 text-center">أيام التأخير</th>
+                    <th className="p-3 text-center">مجموع أيام التأخير الصباحي</th>
                     <th className="p-3 text-center">مجموع الدقائق</th>
                     <th className="p-3 text-center">الساعات والدقائق</th>
                     <th className="p-3 text-center">تجاوز 7 ساعات (420 د)</th>
@@ -1847,7 +1850,9 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                           )}
                         </td>
                         <td className="p-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200">{stat.attendedDays}</td>
-                        <td className="p-3 text-center font-mono font-bold text-amber-700 dark:text-amber-400">{stat.totalLateDays}</td>
+                        <td className="p-3 text-center font-mono font-bold text-amber-700 dark:text-amber-400">
+                          {stat.totalLateDays} يوم
+                        </td>
                         <td className="p-3 text-center font-mono font-black text-slate-900 dark:text-slate-100">{stat.totalLateMinutes} د</td>
                         <td className="p-3 text-center font-mono font-bold text-amber-800 dark:text-amber-300">{formatMinutes(stat.totalLateMinutes)}</td>
                         <td className="p-3 text-center">
@@ -2277,7 +2282,7 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                         <th className="p-3">السجل المدني</th>
                         <th className="p-3">المسمى الوظيفي / التخصص</th>
                         <th className="p-3 text-center">أيام الحضور</th>
-                        <th className="p-3 text-center">مرات عدم الانصراف</th>
+                        <th className="p-3 text-center">مجموع أيام عدم تسجيل الانصراف</th>
                         <th className="p-3 text-center min-w-[180px]">تواريخ الأيام غير الموثقة</th>
                         <th className="p-3 text-center min-w-[120px]">نسبة الالتزام</th>
                         <th className="p-3 text-center">الحالة النظامية</th>
@@ -3000,7 +3005,7 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
           </div>
 
           {/* Statistical Overview KPI Cards */}
-          <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800">
+          <div className="p-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 bg-slate-50/70 dark:bg-slate-950/40 border-b border-slate-200 dark:border-slate-800">
             {/* Card 1: Total Staff */}
             <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
@@ -3045,22 +3050,41 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
               </div>
             </div>
 
-            {/* Card 4: Tardiness & 7h Alert */}
-            <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
-              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
-                <span className="text-[11px] font-bold">دقائق التأخير الصباحي</span>
+            {/* Card 4: Morning Delay Days & Minutes */}
+            <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-amber-200 dark:border-amber-800/60 shadow-xs">
+              <div className="flex items-center justify-between text-amber-700 dark:text-amber-400 mb-1">
+                <span className="text-[11px] font-bold">مجموع أيام التأخير الصباحي</span>
                 <Clock className="w-4 h-4 text-amber-500" />
               </div>
               <div className="text-xl font-black text-amber-600 dark:text-amber-400">
-                {formatMinutes(totalMonthLateMinutes)}
+                {totalMonthLateDays} <span className="text-xs font-normal">يوم تأخير</span>
               </div>
-              <div className="text-[10px] text-rose-600 dark:text-rose-400 font-bold mt-0.5">
-                {totalExceededSevenHours > 0 ? `${totalExceededSevenHours} موظف تجاوز 7 ساعات` : 'لا يوجد تجاوز 7 ساعات'}
+              <div className="text-[10px] text-slate-600 dark:text-slate-300 font-bold mt-0.5">
+                {formatMinutes(totalMonthLateMinutes)} ({totalMonthLateMinutes} د)
+              </div>
+              {totalExceededSevenHours > 0 && (
+                <div className="text-[9px] text-rose-600 dark:text-rose-400 font-black mt-0.5">
+                  {totalExceededSevenHours} موظف تجاوز 7 ساعات
+                </div>
+              )}
+            </div>
+
+            {/* Card 5: Missed Checkout Days */}
+            <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-purple-200 dark:border-purple-800/60 shadow-xs">
+              <div className="flex items-center justify-between text-purple-700 dark:text-purple-400 mb-1">
+                <span className="text-[11px] font-bold">مجموع أيام عدم الانصراف</span>
+                <LogOut className="w-4 h-4 text-purple-500" />
+              </div>
+              <div className="text-xl font-black text-purple-700 dark:text-purple-300">
+                {totalMonthNoCheckoutDays} <span className="text-xs font-normal">يوم</span>
+              </div>
+              <div className="text-[10px] text-purple-600 dark:text-purple-400 font-bold mt-0.5">
+                {totalWithNoCheckout > 0 ? `${totalWithNoCheckout} موظف لم يوثقوا الانصراف` : 'انضباط تام بالانصراف'}
               </div>
             </div>
 
-            {/* Card 5: 100% Compliant */}
-            <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700 col-span-2 sm:col-span-1">
+            {/* Card 6: 100% Compliant */}
+            <div className="bg-white dark:bg-slate-800/80 p-3 rounded-xl border border-slate-200 dark:border-slate-700">
               <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
                 <span className="text-[11px] font-bold">منضبطون تماماً (100%)</span>
                 <Award className="w-4 h-4 text-emerald-500" />
@@ -3291,8 +3315,8 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                   <th className="p-3.5 border-b border-slate-200 dark:border-slate-700">القسم / المسمى الوظيفي</th>
                   <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">أيام الحضور</th>
                   <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">أيام وتفاصيل الغياب</th>
-                  <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">التأخير الصباحي</th>
-                  <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">عدم الانصراف</th>
+                  <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">مجموع أيام التأخير الصباحي</th>
+                  <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">مجموع أيام عدم تسجيل الانصراف</th>
                   <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center">الحالة الإدارية</th>
                   <th className="p-3.5 border-b border-slate-200 dark:border-slate-700 text-center w-28">إجراءات</th>
                 </tr>
@@ -3389,18 +3413,21 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
 
                         {/* Delays */}
                         <td className="p-3.5 text-center font-mono">
-                          {stat.totalLateMinutes === 0 ? (
-                            <span className="text-slate-400 text-[11px]">0 دقيقة</span>
+                          {stat.totalLateDays === 0 ? (
+                            <span className="text-slate-400 text-[11px] font-bold">0 يوم (صفر تأخير)</span>
                           ) : (
-                            <div>
-                              <div className={`font-bold ${isCriticalDelay ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                            <div className="space-y-0.5">
+                              <div className={`font-black text-xs ${isCriticalDelay ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                                {stat.totalLateDays} {stat.totalLateDays === 1 ? 'يوم تأخير' : 'أيام تأخير'}
+                              </div>
+                              <div className="text-[11px] font-bold text-slate-700 dark:text-slate-300">
                                 {formatMinutes(stat.totalLateMinutes)}
                               </div>
-                              <div className="text-[10px] text-slate-400">
-                                ({stat.totalLateDays} {stat.totalLateDays === 1 ? 'يوم' : 'أيام'})
+                              <div className="text-[10px] text-slate-400 font-normal">
+                                ({stat.totalLateMinutes} دقيقة)
                               </div>
                               {isCriticalDelay && (
-                                <span className="inline-block mt-0.5 px-1.5 py-0.2 rounded bg-rose-200 dark:bg-rose-900/80 text-rose-900 dark:text-rose-200 text-[9px] font-black">
+                                <span className="inline-block mt-0.5 px-1.5 py-0.5 rounded bg-rose-200 dark:bg-rose-900/80 text-rose-900 dark:text-rose-200 text-[9px] font-black">
                                   تجاوز 7 ساعات
                                 </span>
                               )}
@@ -3411,11 +3438,13 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                         {/* Missed Checkout */}
                         <td className="p-3.5 text-center font-mono">
                           {stat.missedCheckoutCount === 0 ? (
-                            <span className="text-slate-400 text-[11px]">0</span>
+                            <span className="text-slate-400 text-[11px] font-bold">0 يوم (انصراف موثق)</span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-purple-100 dark:bg-purple-900/60 text-purple-900 dark:text-purple-200 font-bold text-xs">
-                              {stat.missedCheckoutCount} {stat.missedCheckoutCount === 1 ? 'مرة' : 'مرات'}
-                            </span>
+                            <div>
+                              <span className="inline-block px-2.5 py-1 rounded-lg bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 font-black text-xs border border-purple-200 dark:border-purple-800">
+                                {stat.missedCheckoutCount} {stat.missedCheckoutCount === 1 ? 'يوم عدم انصراف' : 'أيام عدم انصراف'}
+                              </span>
+                            </div>
                           )}
                         </td>
 
@@ -3951,32 +3980,44 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
           ) : (
             <div className="space-y-6">
               {/* Statistical Summary Box */}
-              <div className="grid grid-cols-5 gap-3">
-                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
-                  <div className="text-slate-600 text-[11px] font-bold">إجمالي الكادر المستهدف</div>
-                  <div className="text-lg font-black text-slate-900">{filteredMonthlyReportEmployees.length} موظفاً</div>
+              <div className="grid grid-cols-6 gap-2.5">
+                <div className="border border-slate-300 rounded-xl p-2.5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[10px] font-bold">إجمالي الكادر المستهدف</div>
+                  <div className="text-base font-black text-slate-900">{filteredMonthlyReportEmployees.length} موظفاً</div>
                 </div>
-                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
-                  <div className="text-slate-600 text-[11px] font-bold">أيام الحضور الموثقة</div>
-                  <div className="text-lg font-black text-emerald-700">
+                <div className="border border-slate-300 rounded-xl p-2.5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[10px] font-bold">أيام الحضور الموثقة</div>
+                  <div className="text-base font-black text-emerald-700">
                     {filteredMonthlyReportEmployees.reduce((acc, s) => acc + s.attendedDays, 0)} يوم
                   </div>
                 </div>
-                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
-                  <div className="text-slate-600 text-[11px] font-bold">إجمالي أيام الغياب</div>
-                  <div className="text-lg font-black text-rose-700">
+                <div className="border border-slate-300 rounded-xl p-2.5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[10px] font-bold">إجمالي أيام الغياب</div>
+                  <div className="text-base font-black text-rose-700">
                     {filteredMonthlyReportEmployees.reduce((acc, s) => acc + s.absentDays, 0)} يوم
                   </div>
                 </div>
-                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
-                  <div className="text-slate-600 text-[11px] font-bold">إجمالي دقائق التأخير</div>
-                  <div className="text-lg font-black text-amber-700">
+                <div className="border border-amber-300 rounded-xl p-2.5 text-center bg-amber-50">
+                  <div className="text-amber-800 text-[10px] font-bold">مجموع أيام التأخير الصباحي</div>
+                  <div className="text-base font-black text-amber-900">
+                    {filteredMonthlyReportEmployees.reduce((acc, s) => acc + s.totalLateDays, 0)} يوم
+                  </div>
+                  <div className="text-[9px] text-amber-700 font-bold">
                     {formatMinutes(filteredMonthlyReportEmployees.reduce((acc, s) => acc + s.totalLateMinutes, 0))}
                   </div>
                 </div>
-                <div className="border border-emerald-300 rounded-xl p-3 text-center bg-emerald-50">
-                  <div className="text-emerald-800 text-[11px] font-bold">المنضبطون تماماً (100%)</div>
-                  <div className="text-lg font-black text-emerald-900">
+                <div className="border border-purple-300 rounded-xl p-2.5 text-center bg-purple-50">
+                  <div className="text-purple-800 text-[10px] font-bold">مجموع أيام عدم الانصراف</div>
+                  <div className="text-base font-black text-purple-900">
+                    {filteredMonthlyReportEmployees.reduce((acc, s) => acc + s.missedCheckoutCount, 0)} يوم
+                  </div>
+                  <div className="text-[9px] text-purple-700 font-bold">
+                    حالات تفويت التوثيق
+                  </div>
+                </div>
+                <div className="border border-emerald-300 rounded-xl p-2.5 text-center bg-emerald-50">
+                  <div className="text-emerald-800 text-[10px] font-bold">المنضبطون تماماً (100%)</div>
+                  <div className="text-base font-black text-emerald-900">
                     {filteredMonthlyReportEmployees.filter(s => s.isFullyCompliant).length} موظفاً
                   </div>
                 </div>
@@ -4005,8 +4046,8 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                         <th className="p-2.5">القسم / المسمى الوظيفي</th>
                         <th className="p-2.5 text-center">أيام الحضور</th>
                         <th className="p-2.5 text-center">أيام الغياب</th>
-                        <th className="p-2.5 text-center">التأخير الصباحي</th>
-                        <th className="p-2.5 text-center">عدم الانصراف</th>
+                        <th className="p-2.5 text-center">مجموع أيام التأخير الصباحي</th>
+                        <th className="p-2.5 text-center">مجموع أيام عدم تسجيل الانصراف</th>
                         <th className="p-2.5 text-center">الحالة الإدارية</th>
                         <th className="p-2.5 text-center w-28">التوقيع بالعلم</th>
                       </tr>
@@ -4034,19 +4075,24 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                                 )}
                               </td>
                               <td className="p-2 text-center font-mono">
-                                {stat.totalLateMinutes > 0 ? (
-                                  <span className={isCritical ? 'font-black text-rose-800' : 'text-slate-800'}>
-                                    {formatMinutes(stat.totalLateMinutes)}
-                                  </span>
+                                {stat.totalLateDays > 0 ? (
+                                  <div>
+                                    <div className={isCritical ? 'font-black text-rose-800' : 'font-bold text-amber-900'}>
+                                      {stat.totalLateDays} يوم
+                                    </div>
+                                    <div className="text-[10px] text-slate-500">
+                                      {formatMinutes(stat.totalLateMinutes)}
+                                    </div>
+                                  </div>
                                 ) : (
-                                  <span className="text-slate-400">0</span>
+                                  <span className="text-slate-400">0 يوم</span>
                                 )}
                               </td>
                               <td className="p-2 text-center font-mono font-bold">
                                 {stat.missedCheckoutCount > 0 ? (
-                                  <span className="text-purple-800">{stat.missedCheckoutCount} مرات</span>
+                                  <span className="text-purple-800">{stat.missedCheckoutCount} يوم</span>
                                 ) : (
-                                  <span className="text-slate-400">0</span>
+                                  <span className="text-slate-400">0 يوم</span>
                                 )}
                               </td>
                               <td className="p-2 text-center">
