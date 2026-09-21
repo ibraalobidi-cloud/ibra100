@@ -107,7 +107,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [copiedNoticeEmployeeId, setCopiedNoticeEmployeeId] = useState<string | null>(null);
   const [quickCheckoutModalEmployee, setQuickCheckoutModalEmployee] = useState<Employee | null>(null);
-  const [quickCheckoutTime, setQuickCheckoutTime] = useState<string>('13:30');
+  const [quickCheckoutTime, setQuickCheckoutTime] = useState<string>(settings.officialCheckoutTime || settings.departureTime || '13:30');
 
   // Advanced Monthly Report Filter States:
   const [monthlyReportDeptFilter, setMonthlyReportDeptFilter] = useState<string>('all');
@@ -2845,7 +2845,7 @@ ${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع الت�
                                   title="تسجيل وتوثيق وقت الانصراف الآن"
                                   onClick={() => {
                                     setQuickCheckoutModalEmployee(item.employee);
-                                    setQuickCheckoutTime('13:30');
+                                    setQuickCheckoutTime(settings.officialCheckoutTime || settings.departureTime || '13:30');
                                   }}
                                   className="px-2 py-1 bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900 text-purple-700 dark:text-purple-300 rounded-lg text-[10px] font-bold flex items-center gap-1 transition-colors cursor-pointer"
                                 >

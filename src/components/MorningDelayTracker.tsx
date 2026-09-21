@@ -77,11 +77,19 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
   // Auto-Checkout for All State
   const [isAutoCheckoutModalOpen, setIsAutoCheckoutModalOpen] = useState(false);
-  const [autoCheckoutTime, setAutoCheckoutTime] = useState('13:30');
+  const [autoCheckoutTime, setAutoCheckoutTime] = useState(settings.officialCheckoutTime || settings.departureTime || '13:30');
   const [unrecordedCheckoutEmpIds, setUnrecordedCheckoutEmpIds] = useState<string[]>([]);
   const [autoCheckoutSearch, setAutoCheckoutSearch] = useState('');
   const [autoCheckoutRoleFilter, setAutoCheckoutRoleFilter] = useState<'all' | 'teachers' | 'admins' | 'unrecorded'>('all');
   const [autoCheckoutNotification, setAutoCheckoutNotification] = useState<string | null>(null);
+
+  // Sync autoCheckoutTime when settings are updated
+  React.useEffect(() => {
+    const configuredCheckout = settings.officialCheckoutTime || settings.departureTime;
+    if (configuredCheckout) {
+      setAutoCheckoutTime(configuredCheckout);
+    }
+  }, [settings.officialCheckoutTime, settings.departureTime]);
 
   const handleOpenAutoCheckoutModal = () => {
     // Initialise unrecorded with employees who currently have no_checkout on selectedDate
@@ -92,6 +100,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setUnrecordedCheckoutEmpIds(currentUnrecorded);
     setAutoCheckoutSearch('');
     setAutoCheckoutRoleFilter('all');
+    setAutoCheckoutTime(settings.officialCheckoutTime || settings.departureTime || '13:30');
     setIsAutoCheckoutModalOpen(true);
   };
 
@@ -596,7 +605,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 قائمة الحضور والتأخير اليومي - {getDualDateString(selectedDate)}
               </h3>
               <p className="text-xs text-slate-500">
-                الوقت الرسمي المحدد لبداية الطابور: <strong className="text-emerald-700">{settings.morningStartTime} صباحاً</strong> (مهلة {settings.lateGracePeriodMinutes} دقائق)
+                الوقت الرسمي المحدد لبداية الطابور: <strong className="text-emerald-700">{settings.morningStartTime} صباحاً</strong> (مهلة {settings.lateGracePeriodMinutes} د) • وقت الانصراف المعتمد: <strong className="text-purple-700">{settings.officialCheckoutTime || settings.departureTime || '13:30'}</strong>
               </p>
             </div>
 

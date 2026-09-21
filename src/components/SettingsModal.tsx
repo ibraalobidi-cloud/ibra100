@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone } from 'lucide-react';
+import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone, LogOut } from 'lucide-react';
 import { SchoolSettings, Employee } from '../types';
 import { UserManagementAdmin } from './UserManagementAdmin';
 import { playAlertChime } from '../utils/notificationService';
@@ -162,26 +162,96 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-medium text-slate-700 mb-1">وقت بداية الطابور *</label>
+              <label className="block font-medium text-slate-700 mb-1 flex items-center gap-1.5">
+                <Clock className="w-4 h-4 text-emerald-600" />
+                وقت بداية الطابور *
+              </label>
               <input
                 type="time"
                 required
                 value={formData.morningStartTime}
                 onChange={e => setFormData({ ...formData, morningStartTime: e.target.value })}
-                className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
+                className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
             <div>
-              <label className="block font-medium text-slate-700 mb-1">فترة السماح (دقائق) *</label>
+              <label className="block font-medium text-slate-700 mb-1">فترة سماح التأخير (دقائق) *</label>
               <input
                 type="number"
                 min="0"
                 required
                 value={formData.lateGracePeriodMinutes}
                 onChange={e => setFormData({ ...formData, lateGracePeriodMinutes: Number(e.target.value) })}
-                className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500"
+                className="w-full p-2 border border-slate-200 rounded-lg focus:outline-none focus:border-emerald-500 font-mono"
               />
             </div>
+          </div>
+
+          {/* وقت الانصراف الرسمي */}
+          <div className="p-3.5 bg-purple-50/60 rounded-xl border border-purple-200/80 space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block font-bold text-purple-950 mb-1 text-xs flex items-center gap-1.5">
+                  <LogOut className="w-4 h-4 text-purple-600" />
+                  وقت الانصراف الرسمي المعتمد *
+                </label>
+                <input
+                  type="time"
+                  required
+                  value={formData.officialCheckoutTime || formData.departureTime || '13:30'}
+                  onChange={e => setFormData({ 
+                    ...formData, 
+                    officialCheckoutTime: e.target.value, 
+                    departureTime: e.target.value 
+                  })}
+                  className="w-full p-2 bg-white border border-purple-200 rounded-lg focus:outline-none focus:border-purple-500 font-mono font-bold text-purple-900"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-purple-950 mb-1 text-xs">
+                  فترة سماح الانصراف المبكر (دقائق)
+                </label>
+                <input
+                  type="number"
+                  min="0"
+                  max="60"
+                  value={formData.earlyCheckoutGracePeriodMinutes ?? 0}
+                  onChange={e => setFormData({ ...formData, earlyCheckoutGracePeriodMinutes: Number(e.target.value) })}
+                  className="w-full p-2 bg-white border border-purple-200 rounded-lg focus:outline-none focus:border-purple-500 font-mono"
+                  placeholder="0"
+                />
+              </div>
+            </div>
+
+            {/* أوقات انصراف شائعة للاختيار السريع */}
+            <div className="flex items-center gap-1.5 flex-wrap pt-1 border-t border-purple-200/60">
+              <span className="text-[11px] text-purple-800 font-medium ml-1">تحديد سريع:</span>
+              {['12:30', '13:00', '13:15', '13:30', '13:45', '14:00'].map(timePreset => {
+                const isSelected = (formData.officialCheckoutTime || formData.departureTime || '13:30') === timePreset;
+                return (
+                  <button
+                    key={timePreset}
+                    type="button"
+                    onClick={() => setFormData({ 
+                      ...formData, 
+                      officialCheckoutTime: timePreset, 
+                      departureTime: timePreset 
+                    })}
+                    className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-colors cursor-pointer ${
+                      isSelected 
+                        ? 'bg-purple-700 text-white shadow-2xs' 
+                        : 'bg-white text-purple-800 border border-purple-200 hover:bg-purple-100/70'
+                    }`}
+                  >
+                    {timePreset}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-[11px] text-purple-700">
+              يُستخدم هذا الوقت كقيمة افتراضية ورسمية لتوثيق انصراف الموظفين والحصص، ورصد حالات عدم توثيق الانصراف.
+            </p>
           </div>
           
           <div className="grid grid-cols-2 gap-3">
