@@ -87,8 +87,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const todayStr = new Date().toISOString().substring(0, 10);
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
   const [selectedDailyDate, setSelectedDailyDate] = useState<string>(todayStr);
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'daily_no_checkout' | 'monthly_report'>('daily_no_checkout');
-  const [noCheckoutViewMode, setNoCheckoutViewMode] = useState<'monthly' | 'daily'>('monthly');
+  const [activeTab, setActiveTab] = useState<'monthly_delays' | 'daily_no_checkout' | 'monthly_no_checkout' | 'monthly_report' | 'dashboard'>('monthly_delays');
+  const [noCheckoutViewMode, setNoCheckoutViewMode] = useState<'monthly' | 'daily'>('daily');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'within_limit'>('all');
   const [noCheckoutFilter, setNoCheckoutFilter] = useState<'all' | 'no_checkout' | 'attended_no_checkout' | 'not_registered' | 'checked_out' | 'absent'>('all');
   const [monthlyNoCheckoutFilter, setMonthlyNoCheckoutFilter] = useState<'all' | 'violators' | 'repeat' | 'compliant'>('all');
@@ -96,7 +96,13 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const [monthlyRoleFilter, setMonthlyRoleFilter] = useState<string>('all');
   const [dailySearchQuery, setDailySearchQuery] = useState<string>('');
   const [dailyRoleFilter, setDailyRoleFilter] = useState<'all' | 'teachers' | 'admins'>('all');
-  const [printType, setPrintType] = useState<'monthly_delays' | 'monthly_no_checkout' | 'daily_no_checkout'>('monthly_no_checkout');
+  
+  // Dedicated Monthly Morning Delay Filters:
+  const [delayDeptFilter, setDelayDeptFilter] = useState<string>('all');
+  const [delaySeverityFilter, setDelaySeverityFilter] = useState<'all' | 'critical' | 'has_delay' | 'compliant'>('all');
+  const [delaySearchQuery, setDelaySearchQuery] = useState<string>('');
+  
+  const [printType, setPrintType] = useState<'monthly_delays' | 'monthly_no_checkout' | 'daily_no_checkout' | 'monthly_comprehensive'>('monthly_delays');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isCustomizing, setIsCustomizing] = useState(false);
   const [copiedNoticeEmployeeId, setCopiedNoticeEmployeeId] = useState<string | null>(null);
@@ -599,6 +605,41 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const totalFullyCompliant = monthlyComprehensiveStats.filter(s => s.isFullyCompliant).length;
   const totalWithAbsence = monthlyComprehensiveStats.filter(s => s.absentDays > 0).length;
 
+  // Dedicated Filtered Monthly Morning Delay Employees
+  const filteredDelayEmployees = React.useMemo(() => {
+    return monthlyComprehensiveStats.filter(stat => {
+      // 1. Dept filter
+      if (delayDeptFilter === 'teachers' && !stat.isTeacher) return false;
+      if (delayDeptFilter === 'admins' && !stat.isAdmin) return false;
+      if (delayDeptFilter === 'management' && !stat.isManagement) return false;
+      if (delayDeptFilter.startsWith('subject:')) {
+        const targetSub = delayDeptFilter.replace('subject:', '');
+        if (stat.employee.subject !== targetSub) return false;
+      }
+
+      // 2. Severity filter
+      if (delaySeverityFilter === 'critical' && !stat.isCriticalLate) return false;
+      if (delaySeverityFilter === 'has_delay' && stat.totalLateMinutes === 0) return false;
+      if (delaySeverityFilter === 'compliant' && stat.totalLateMinutes > 0) return false;
+
+      // 3. Search query
+      if (delaySearchQuery.trim()) {
+        const q = delaySearchQuery.trim().toLowerCase();
+        const matchName = stat.employee.name.toLowerCase().includes(q);
+        const matchId = stat.employee.nationalId?.toLowerCase().includes(q);
+        const matchSubject = stat.employee.subject?.toLowerCase().includes(q);
+        if (!matchName && !matchId && !matchSubject) return false;
+      }
+
+      return true;
+    }).sort((a, b) => b.totalLateMinutes - a.totalLateMinutes);
+  }, [monthlyComprehensiveStats, delayDeptFilter, delaySeverityFilter, delaySearchQuery]);
+
+  const totalDelayEmployeesWithDelay = monthlyComprehensiveStats.filter(s => s.totalLateMinutes > 0).length;
+  const totalDelayMinutesSum = monthlyComprehensiveStats.reduce((acc, s) => acc + s.totalLateMinutes, 0);
+  const totalCriticalDelayCount = monthlyComprehensiveStats.filter(s => s.isCriticalLate).length;
+  const totalZeroDelayCount = monthlyComprehensiveStats.filter(s => s.totalLateMinutes === 0).length;
+
   const handleExportComprehensiveMonthlyReport = () => {
     const rows = filteredMonthlyReportEmployees.map((stat, idx) => ({
       'م': idx + 1,
@@ -632,15 +673,33 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   };
 
   const handleExportDelayReport = () => {
-    const rows = employeeDelayStats.map(stat => ({
+    const rows = filteredDelayEmployees.map((stat, idx) => ({
+      'م': idx + 1,
       'اسم الموظف': stat.employee.name,
-      'الرقم الوظيفي': stat.employee.nationalId,
-      'التخصص': stat.employee.subject,
-      'إجمالي الحصص الإسبوعية': stat.assignedSlots,
-      'عدد أيام التأخير': stat.totalLateDays,
+      'السجل المدني': stat.employee.nationalId || '-',
+      'المسمى الوظيفي': ROLE_LABELS[stat.employee.role] || stat.employee.role,
+      'القسم / التخصص': stat.employee.subject || '-',
+      'أيام الحضور بالشهر': stat.attendedDays,
+      'أيام التأخير الصباحي': stat.totalLateDays,
       'مجموع دقائق التأخير': stat.totalLateMinutes,
+      'ساعات ودقائق التأخير': formatMinutes(stat.totalLateMinutes),
+      'تجاوز 7 ساعات (420 دقيقة)': stat.isCriticalLate ? 'نعم (متجاوز - إنذار رسمي)' : 'لا',
+      'الحالة النظامية': stat.isCriticalLate ? 'تجاوز 7 ساعات (مساءلة)' : stat.totalLateMinutes > 0 ? 'تأخير اعتيادي' : 'منضبط تماماً',
+      'شهر التقرير': selectedMonth,
     }));
-    exportToCSV(`تقرير_التأخير_الشهري_${selectedMonth}.csv`, rows);
+    exportToCSV(`تقرير_التأخير_الصباحي_الشهري_${selectedMonth}.csv`, rows);
+  };
+
+  const handleCopyDelayNotice = (stat: typeof monthlyComprehensiveStats[0]) => {
+    const text = `المكرم/ة: ${stat.employee.name} المحترم/ة
+إدارة مدرسة: ${settings.schoolName || 'المدرسة'}
+السلام عليكم ورحمة الله وبركاته،
+نفيدكم بأنه تم رصد تأخركم الصباحي لشهر (${selectedMonth}) بمجموع (${stat.totalLateMinutes}) دقيقة (${formatMinutes(stat.totalLateMinutes)}) موزعة على (${stat.totalLateDays}) أيام.
+${stat.isCriticalLate ? 'تنبيه إداري: لقد بلغ مجموع التأخر الصباحي 7 ساعات فأكثر (420 دقيقة) مما يترتب عليه تطبيق الإجراءات والمساءلة النظامية وفق لائحة تقويم الأداء وقواعد الدوام الرسمي.' : 'نأمل الحرص على الالتزام بمواعيد الحضور الصباحي المبكر دعماً لانضباط اليوم الدراسي.'}
+شاكرين ومقدرين حسن تعاونكم.`;
+    navigator.clipboard.writeText(text);
+    setCopiedNoticeEmployeeId(stat.employee.id);
+    setTimeout(() => setCopiedNoticeEmployeeId(null), 3000);
   };
 
   const handleExportNoCheckoutReport = () => {
@@ -703,6 +762,11 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     setTimeout(() => setCopiedNoticeEmployeeId(null), 3000);
   };
 
+  const handlePrintMonthlyDelays = () => {
+    setPrintType('monthly_delays');
+    setIsPrintModalOpen(true);
+  };
+
   const handlePrint = () => {
     setPrintType('monthly_delays');
     setIsPrintModalOpen(true);
@@ -715,6 +779,11 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
   const handlePrintMonthlyNoCheckout = () => {
     setPrintType('monthly_no_checkout');
+    setIsPrintModalOpen(true);
+  };
+
+  const handlePrintMonthlyComprehensive = () => {
+    setPrintType('monthly_comprehensive');
     setIsPrintModalOpen(true);
   };
 
@@ -1174,28 +1243,58 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2 overflow-x-auto whitespace-nowrap print:hidden">
         <button
-          id="tab-dashboard"
-          onClick={() => setActiveTab('dashboard')}
-          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all cursor-pointer ${
-            activeTab === 'dashboard'
-              ? 'bg-slate-900 text-white shadow-xs'
+          id="tab-monthly-delays"
+          onClick={() => setActiveTab('monthly_delays')}
+          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'monthly_delays'
+              ? 'bg-amber-600 text-white shadow-xs'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
-          لوحة الإحصائيات الشاملة
+          <Clock className="w-4 h-4" />
+          <span>التقرير الشهري للتأخير الصباحي</span>
+          {totalCriticalDelayCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs" title="تجاوز 7 ساعات">
+              {totalCriticalDelayCount}
+            </span>
+          )}
         </button>
 
         <button
-          id="tab-monthly-no-checkout"
-          onClick={() => setActiveTab('daily_no_checkout')}
+          id="tab-daily-no-checkout"
+          onClick={() => {
+            setActiveTab('daily_no_checkout');
+            setNoCheckoutViewMode('daily');
+          }}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'daily_no_checkout'
               ? 'bg-purple-700 text-white shadow-xs'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
-          <LogOut className="w-4 h-4 text-purple-300" />
-          <span>تقرير عدم تسجيل الانصراف الشهري</span>
+          <LogOut className="w-4 h-4" />
+          <span>عدم تسجيل الانصراف (يومي)</span>
+          {totalWithoutCheckoutCount > 0 && (
+            <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white shadow-xs">
+              {totalWithoutCheckoutCount}
+            </span>
+          )}
+        </button>
+
+        <button
+          id="tab-monthly-no-checkout"
+          onClick={() => {
+            setActiveTab('monthly_no_checkout');
+            setNoCheckoutViewMode('monthly');
+          }}
+          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'monthly_no_checkout'
+              ? 'bg-indigo-700 text-white shadow-xs'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <CalendarRange className="w-4 h-4" />
+          <span>عدم تسجيل الانصراف (شهري)</span>
           {monthlyViolatorsCount > 0 && (
             <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white shadow-xs">
               {monthlyViolatorsCount}
@@ -1208,12 +1307,25 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           onClick={() => setActiveTab('monthly_report')}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
             activeTab === 'monthly_report'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'bg-emerald-700 text-white shadow-xs'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
-          <FileText className="w-4 h-4" />
-          <span>إصدار تقرير التأخير الشهري (PDF)</span>
+          <FileSpreadsheet className="w-4 h-4" />
+          <span>التقرير الشهري الشامل (دوام وغياب)</span>
+        </button>
+
+        <button
+          id="tab-dashboard"
+          onClick={() => setActiveTab('dashboard')}
+          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 cursor-pointer ${
+            activeTab === 'dashboard'
+              ? 'bg-slate-900 text-white shadow-xs'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <BarChart3 className="w-4 h-4" />
+          <span>لوحة الإحصائيات الشاملة</span>
         </button>
       </div>
 
@@ -1431,7 +1543,397 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         </div>
       )}
 
-      {activeTab === 'daily_no_checkout' && (
+      {/* 1. Dedicated Monthly Morning Delay Report Tab */}
+      {activeTab === 'monthly_delays' && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Header & Month Controller */}
+          <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="w-8 h-8 rounded-xl bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 flex items-center justify-center">
+                  <Clock className="w-4 h-4" />
+                </span>
+                <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                  التقرير الشهري لحصر التأخير الصباحي والانضباط
+                </h2>
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
+                <span>فترة التقرير:</span>
+                <span className="font-bold text-slate-800 dark:text-slate-200">
+                  شهر: {selectedMonth} ({getDualDateString(selectedMonth + '-01')})
+                </span>
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full lg:w-auto">
+              {/* Month Navigation */}
+              <div className="flex items-center bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl p-1 gap-1">
+                <button
+                  type="button"
+                  title="الشهر السابق"
+                  onClick={() => handleMonthShift(-1)}
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+                <input
+                  id="input-delay-report-month"
+                  type="month"
+                  value={selectedMonth}
+                  onChange={e => setSelectedMonth(e.target.value)}
+                  className="px-2 py-1 bg-transparent text-xs font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  title="الشهر التالي"
+                  onClick={() => handleMonthShift(1)}
+                  className="p-1.5 rounded-lg text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedMonth(new Date().toISOString().substring(0, 7))}
+                  className="px-2 py-1 rounded-lg text-[11px] font-bold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-700 transition-colors cursor-pointer"
+                >
+                  الشهر الحالي
+                </button>
+              </div>
+
+              {/* Action Buttons */}
+              <button
+                id="btn-export-delays-csv"
+                onClick={handleExportDelayReport}
+                className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                <span>تصدير Excel (CSV)</span>
+              </button>
+
+              <button
+                id="btn-print-delays"
+                onClick={handlePrintMonthlyDelays}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>طباعة كشف التأخير الشهري (PDF)</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Copy feedback toast */}
+          {copiedNoticeEmployeeId && (
+            <div className="p-3 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800 rounded-xl text-xs font-bold text-amber-900 dark:text-amber-200 flex items-center gap-2">
+              <CheckCheck className="w-4 h-4 text-amber-600" />
+              <span>تم نسخ نص إشعار التأخير الصباحي إلى الحافظة بنجاح، يمكنك الآن لصقه وإرساله للموظف.</span>
+            </div>
+          )}
+
+          {/* Morning Delay KPI Summary Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
+                <span className="text-[11px] font-semibold">إجمالي الكادر المستهدف</span>
+                <Users className="w-4 h-4 text-slate-400" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 font-mono">{employees.length}</h3>
+              <p className="text-[10px] text-slate-400 mt-0.5">موظفاً مدرجاً بالنظام</p>
+            </div>
+
+            <div className="bg-amber-50 dark:bg-amber-950/40 p-4 rounded-2xl border-2 border-amber-300 dark:border-amber-800 shadow-xs">
+              <div className="flex items-center justify-between text-amber-700 dark:text-amber-300 mb-1">
+                <span className="text-[11px] font-bold">إجمالي دقائق التأخير الصباحي</span>
+                <Clock className="w-4 h-4 text-amber-600" />
+              </div>
+              <h3 className="text-2xl font-black text-amber-700 dark:text-amber-300 font-mono">
+                {formatMinutes(totalDelayMinutesSum)}
+              </h3>
+              <p className="text-[10px] text-amber-600 dark:text-amber-400 mt-0.5 font-bold">
+                {totalDelayMinutesSum} دقيقة موثقة
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1">
+                <span className="text-[11px] font-semibold">المتأخرون صباحاً</span>
+                <AlertTriangle className="w-4 h-4 text-amber-500" />
+              </div>
+              <h3 className="text-xl font-bold text-amber-600 dark:text-amber-400 font-mono">
+                {totalDelayEmployeesWithDelay}
+              </h3>
+              <p className="text-[10px] text-slate-400 mt-0.5">موظفاً لديهم تأخير ≥ 1 دقيقة</p>
+            </div>
+
+            <div className={`p-4 rounded-2xl border shadow-xs ${
+              totalCriticalDelayCount > 0 
+                ? 'bg-rose-50 dark:bg-rose-950/40 border-2 border-rose-300 dark:border-rose-800' 
+                : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800'
+            }`}>
+              <div className="flex items-center justify-between text-rose-600 dark:text-rose-400 mb-1">
+                <span className="text-[11px] font-bold">تجاوز 7 ساعات تأخير</span>
+                <ShieldAlert className="w-4 h-4 text-rose-500" />
+              </div>
+              <h3 className="text-2xl font-black text-rose-600 dark:text-rose-400 font-mono">
+                {totalCriticalDelayCount}
+              </h3>
+              <p className="text-[10px] text-rose-600/90 dark:text-rose-400/90 mt-0.5 font-bold">
+                {totalCriticalDelayCount > 0 ? 'يستوجب المساءلة والحسم' : 'لا يوجد متجاوزون'}
+              </p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1">
+                <span className="text-[11px] font-semibold">المنضبطون تماماً</span>
+                <ShieldCheck className="w-4 h-4 text-emerald-500" />
+              </div>
+              <h3 className="text-xl font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                {totalZeroDelayCount}
+              </h3>
+              <p className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5">
+                صفر دقائق تأخير (100% انضباط)
+              </p>
+            </div>
+          </div>
+
+          {/* Filtering and Search Toolbar */}
+          <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-bold text-slate-500 dark:text-slate-400 flex items-center gap-1">
+                <Filter className="w-3.5 h-3.5" />
+                تصفية الحالات:
+              </span>
+
+              <div className="flex flex-wrap bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold gap-1">
+                <button
+                  onClick={() => setDelaySeverityFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                    delaySeverityFilter === 'all'
+                      ? 'bg-slate-900 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  الكل ({employees.length})
+                </button>
+
+                <button
+                  onClick={() => setDelaySeverityFilter('critical')}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    delaySeverityFilter === 'critical'
+                      ? 'bg-rose-700 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>تجاوز 7 ساعات</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                    {totalCriticalDelayCount}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setDelaySeverityFilter('has_delay')}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    delaySeverityFilter === 'has_delay'
+                      ? 'bg-amber-600 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>المتأخرون صباحاً</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                    {totalDelayEmployeesWithDelay}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => setDelaySeverityFilter('compliant')}
+                  className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                    delaySeverityFilter === 'compliant'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700'
+                  }`}
+                >
+                  <span>منضبطون 100%</span>
+                  <span className="px-1.5 py-0.2 rounded-full text-[10px] bg-white/20">
+                    {totalZeroDelayCount}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
+              {/* Dept filter */}
+              <select
+                value={delayDeptFilter}
+                onChange={e => setDelayDeptFilter(e.target.value)}
+                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+              >
+                <option value="all">كافة الأقسام والفئات</option>
+                <optgroup label="الفئات العامة">
+                  <option value="teachers">الكادر التعليمي (المعلمون)</option>
+                  <option value="admins">الكادر الإداري</option>
+                  <option value="management">الإدارة المدرسية</option>
+                </optgroup>
+                {availableDepartments.length > 0 && (
+                  <optgroup label="الأقسام والتخصصات">
+                    {availableDepartments.map(dept => (
+                      <option key={`del-dept-${dept}`} value={`subject:${dept}`}>
+                        قسم {dept}
+                      </option>
+                    ))}
+                  </optgroup>
+                )}
+              </select>
+
+              {/* Search */}
+              <div className="relative flex-1 md:w-60">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  placeholder="بحث بالاسم، السجل، أو المادة..."
+                  value={delaySearchQuery}
+                  onChange={e => setDelaySearchQuery(e.target.value)}
+                  className="w-full pl-3 pr-9 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Table */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/30">
+              <h3 className="font-bold text-xs text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                <span>سجل حصر التأخير الصباحي لشهر ({selectedMonth})</span>
+                <span className="px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-800 dark:text-amber-300 text-[10px] font-bold">
+                  {filteredDelayEmployees.length} موظفاً
+                </span>
+              </h3>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                يتم احتساب التأخير التراكمي للصباح فقط
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-right border-collapse text-xs">
+                <thead>
+                  <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
+                    <th className="p-3 text-center w-12">م</th>
+                    <th className="p-3">اسم الموظف</th>
+                    <th className="p-3">السجل المدني</th>
+                    <th className="p-3">المسمى / القسم</th>
+                    <th className="p-3 text-center">أيام الحضور</th>
+                    <th className="p-3 text-center">أيام التأخير</th>
+                    <th className="p-3 text-center">مجموع الدقائق</th>
+                    <th className="p-3 text-center">الساعات والدقائق</th>
+                    <th className="p-3 text-center">تجاوز 7 ساعات (420 د)</th>
+                    <th className="p-3 text-center">الحالة النظامية</th>
+                    <th className="p-3 text-center w-28">إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
+                  {filteredDelayEmployees.length > 0 ? (
+                    filteredDelayEmployees.map((stat, idx) => (
+                      <tr
+                        key={stat.employee.id}
+                        className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${
+                          stat.isCriticalLate ? 'bg-rose-50/40 dark:bg-rose-950/20' : ''
+                        }`}
+                      >
+                        <td className="p-3 text-center font-mono font-bold text-slate-400">{idx + 1}</td>
+                        <td className="p-3 font-bold text-slate-900 dark:text-slate-100">{stat.employee.name}</td>
+                        <td className="p-3 font-mono text-slate-600 dark:text-slate-300">{stat.employee.nationalId || '-'}</td>
+                        <td className="p-3">
+                          <span className="text-slate-700 dark:text-slate-300">{ROLE_LABELS[stat.employee.role]}</span>
+                          {stat.employee.subject && (
+                            <span className="text-slate-400 mr-1.5">• {stat.employee.subject}</span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center font-mono font-bold text-slate-800 dark:text-slate-200">{stat.attendedDays}</td>
+                        <td className="p-3 text-center font-mono font-bold text-amber-700 dark:text-amber-400">{stat.totalLateDays}</td>
+                        <td className="p-3 text-center font-mono font-black text-slate-900 dark:text-slate-100">{stat.totalLateMinutes} د</td>
+                        <td className="p-3 text-center font-mono font-bold text-amber-800 dark:text-amber-300">{formatMinutes(stat.totalLateMinutes)}</td>
+                        <td className="p-3 text-center">
+                          {stat.isCriticalLate ? (
+                            <span className="px-2 py-0.5 rounded-lg bg-rose-100 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 font-bold text-[11px] border border-rose-200 dark:border-rose-800">
+                              نعم (متجاوز 7 س)
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-medium text-[11px]">
+                              ضمن الحد
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center">
+                          {stat.isCriticalLate ? (
+                            <span className="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200 font-bold text-[10px] flex items-center gap-1 justify-center">
+                              <ShieldAlert className="w-3 h-3" />
+                              مساءلة وحسم
+                            </span>
+                          ) : stat.totalLateMinutes > 0 ? (
+                            <span className="px-2.5 py-1 rounded-lg bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-200 font-bold text-[10px] flex items-center gap-1 justify-center">
+                              <AlertTriangle className="w-3 h-3" />
+                              تأخير اعتيادي
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-200 font-bold text-[10px] flex items-center gap-1 justify-center">
+                              <ShieldCheck className="w-3 h-3" />
+                              منضبط 100%
+                            </span>
+                          )}
+                        </td>
+                        <td className="p-3 text-center">
+                          {stat.totalLateMinutes > 0 ? (
+                            <button
+                              onClick={() => handleCopyDelayNotice(stat)}
+                              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 mx-auto transition-all cursor-pointer ${
+                                copiedNoticeEmployeeId === stat.employee.id
+                                  ? 'bg-amber-600 text-white'
+                                  : 'bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300'
+                              }`}
+                              title="نسخ إشعار التأخير الصباحي للموظف"
+                            >
+                              {copiedNoticeEmployeeId === stat.employee.id ? (
+                                <>
+                                  <Check className="w-3 h-3" />
+                                  <span>تم النسخ</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Share2 className="w-3 h-3" />
+                                  <span>نسخ إشعار</span>
+                                </>
+                              )}
+                            </button>
+                          ) : (
+                            <span className="text-slate-400 text-[11px]">-</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  ) : (
+                    <tr>
+                      <td colSpan={11} className="p-8 text-center text-slate-500">
+                        لا توجد سجلات مطابقة لخيارات التصفية المحددة.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          {/* Regulatory Guidelines Card */}
+          <div className="bg-amber-50/60 dark:bg-amber-950/20 p-5 rounded-2xl border border-amber-200 dark:border-amber-800/60 shadow-xs space-y-2">
+            <div className="flex items-center gap-2 text-amber-900 dark:text-amber-200 font-bold text-xs">
+              <AlertCircle className="w-4 h-4 text-amber-600" />
+              <span>الضوابط النظامية لاحتساب التأخير الصباحي والانضباط الوظيفي</span>
+            </div>
+            <p className="text-xs text-amber-900/80 dark:text-amber-200/80 leading-relaxed">
+              وفقاً لقواعد الدوام الرسمي ولائحة تقويم الأداء الصادرة عن وزارة التعليم والموارد البشرية، تُحسب دقائق التأخير الصباحي بعد بداية الاصطفاف الصباحي والحصة الأولى. وتُجمع دقائق التأخير الصباحي تراكمياً للموظف خلال العام الدراسي، وعند بلوغ مجموعها سبع ساعات (420 دقيقة) يتم اتخاذ الإجراءات النظامية وتطبيق الحسم الإداري المناسب مع توثيق ذلك في ملف الموظف.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {(activeTab === 'daily_no_checkout' || activeTab === 'monthly_no_checkout') && (
         <div className="space-y-6 animate-fade-in">
           {/* Header & Mode Switcher & Date/Month Controller */}
           <div className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
@@ -1441,13 +1943,13 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   <LogOut className="w-4 h-4" />
                 </span>
                 <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
-                  {noCheckoutViewMode === 'monthly' ? 'تقرير حصر عدم تسجيل الانصراف الشهري' : 'تقرير حصر عدم تسجيل الانصراف اليومي'}
+                  {((activeTab === 'monthly_no_checkout') || (activeTab === 'daily_no_checkout' && noCheckoutViewMode === 'monthly')) ? 'تقرير حصر عدم تسجيل الانصراف الشهري التراكمي' : 'تقرير حصر عدم تسجيل الانصراف اليومي'}
                 </h2>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 flex items-center gap-2">
                 <span>فترة التقرير:</span>
                 <span className="font-bold text-slate-800 dark:text-slate-200">
-                  {noCheckoutViewMode === 'monthly'
+                  {((activeTab === 'monthly_no_checkout') || (activeTab === 'daily_no_checkout' && noCheckoutViewMode === 'monthly'))
                     ? `شهر: ${selectedMonth} (${getDualDateString(selectedMonth + '-01')})`
                     : getDualDateStringWithDay(selectedDailyDate)}
                 </span>
@@ -1460,9 +1962,12 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <button
                   type="button"
                   id="btn-mode-monthly"
-                  onClick={() => setNoCheckoutViewMode('monthly')}
+                  onClick={() => {
+                    setNoCheckoutViewMode('monthly');
+                    setActiveTab('monthly_no_checkout');
+                  }}
                   className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    noCheckoutViewMode === 'monthly'
+                    ((activeTab === 'monthly_no_checkout') || (activeTab === 'daily_no_checkout' && noCheckoutViewMode === 'monthly'))
                       ? 'bg-purple-700 text-white shadow-xs'
                       : 'text-purple-800 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40'
                   }`}
@@ -1473,9 +1978,12 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <button
                   type="button"
                   id="btn-mode-daily"
-                  onClick={() => setNoCheckoutViewMode('daily')}
+                  onClick={() => {
+                    setNoCheckoutViewMode('daily');
+                    setActiveTab('daily_no_checkout');
+                  }}
                   className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer flex items-center gap-1.5 ${
-                    noCheckoutViewMode === 'daily'
+                    ((activeTab === 'daily_no_checkout' && noCheckoutViewMode === 'daily') || (activeTab === 'daily_no_checkout' && noCheckoutViewMode !== 'monthly'))
                       ? 'bg-purple-700 text-white shadow-xs'
                       : 'text-purple-800 dark:text-purple-300 hover:bg-purple-100 dark:hover:bg-purple-900/40'
                   }`}
@@ -2480,7 +2988,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               <button
                 id="btn-print-monthly-report"
                 onClick={() => {
-                  setPrintType('monthly_delays');
+                  setPrintType('monthly_comprehensive');
                   setIsPrintModalOpen(true);
                 }}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-colors shadow-sm cursor-pointer"
@@ -3021,25 +3529,168 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         title={
-          printType === 'monthly_no_checkout'
-            ? 'تقرير حصر عدم تسجيل الانصراف الشهري'
+          printType === 'monthly_delays'
+            ? 'كشف حصر التأخير الصباحي الشهري للموظفين'
+            : printType === 'monthly_no_checkout'
+            ? 'تقرير حصر عدم تسجيل الانصراف الشهري التراكمي'
             : printType === 'daily_no_checkout'
             ? 'تقرير حصر عدم تسجيل الانصراف اليومي'
-            : 'التقرير الإحصائي الشامل للجاهزية والانضباط'
+            : 'التقرير الشهري الشامل لدوام وانضباط الموظفين'
         }
         subtitle={
-          printType === 'monthly_no_checkout'
-            ? `سجل شهر: ${selectedMonth}`
+          printType === 'monthly_delays'
+            ? `سجل شهر: ${selectedMonth} (${getDualDateString(selectedMonth + '-01')})`
+            : printType === 'monthly_no_checkout'
+            ? `سجل شهر: ${selectedMonth} (${getDualDateString(selectedMonth + '-01')})`
             : printType === 'daily_no_checkout'
             ? `سجل يوم: ${getDualDateStringWithDay(selectedDailyDate)}`
-            : `سجل شهر: ${selectedMonth}`
+            : `سجل شهر: ${selectedMonth} (${getDualDateString(selectedMonth + '-01')})`
         }
         settings={settings}
         orientation="landscape"
-        hideDefaultFooter={printType === 'monthly_no_checkout' || printType === 'daily_no_checkout'}
+        hideDefaultFooter={true}
       >
         <div className="space-y-6 print-content">
-          {printType === 'monthly_no_checkout' ? (
+          {printType === 'monthly_delays' ? (
+            <div className="space-y-6">
+              {/* Statistical Summary Box */}
+              <div className="grid grid-cols-5 gap-3">
+                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[11px] font-bold">إجمالي الكادر المستهدف</div>
+                  <div className="text-lg font-black text-slate-900">{filteredDelayEmployees.length} موظفاً</div>
+                </div>
+                <div className="border border-amber-300 rounded-xl p-3 text-center bg-amber-50">
+                  <div className="text-amber-800 text-[11px] font-bold">المتأخرون صباحاً</div>
+                  <div className="text-lg font-black text-amber-900">
+                    {filteredDelayEmployees.filter(s => s.totalLateMinutes > 0).length} موظفاً
+                  </div>
+                </div>
+                <div className="border border-slate-300 rounded-xl p-3 text-center bg-slate-50">
+                  <div className="text-slate-600 text-[11px] font-bold">مجموع دقائق التأخير</div>
+                  <div className="text-lg font-black text-amber-700">
+                    {formatMinutes(filteredDelayEmployees.reduce((acc, s) => acc + s.totalLateMinutes, 0))}
+                  </div>
+                </div>
+                <div className="border border-rose-300 rounded-xl p-3 text-center bg-rose-50">
+                  <div className="text-rose-800 text-[11px] font-bold">متجاوزون 7 ساعات (نظاماً)</div>
+                  <div className="text-lg font-black text-rose-900">
+                    {filteredDelayEmployees.filter(s => s.isCriticalLate).length} موظفاً
+                  </div>
+                </div>
+                <div className="border border-emerald-300 rounded-xl p-3 text-center bg-emerald-50">
+                  <div className="text-emerald-800 text-[11px] font-bold">المنضبطون 100% (صفر تأخير)</div>
+                  <div className="text-lg font-black text-emerald-900">
+                    {filteredDelayEmployees.filter(s => s.totalLateMinutes === 0).length} موظفاً
+                  </div>
+                </div>
+              </div>
+
+              {/* Table of Staff Delay Records */}
+              <div className="space-y-3">
+                <div className="flex justify-between items-center border-b border-slate-300 pb-1">
+                  <h3 className="font-bold text-sm text-slate-900">
+                    كشف حصر التأخير الصباحي لشهر ({selectedMonth})
+                  </h3>
+                  <span className="text-xs text-slate-600 font-bold">
+                    {delaySeverityFilter === 'critical'
+                      ? 'تجاوز 7 ساعات فقط'
+                      : delaySeverityFilter === 'has_delay'
+                      ? 'المتأخرون صباحاً فقط'
+                      : delaySeverityFilter === 'compliant'
+                      ? 'المنضبطون تماماً'
+                      : 'عرض كافة الموظفين'}
+                    {' • '}
+                    {delayDeptFilter === 'all'
+                      ? 'كافة الأقسام'
+                      : delayDeptFilter === 'teachers'
+                      ? 'الكادر التعليمي'
+                      : delayDeptFilter === 'admins'
+                      ? 'الكادر الإداري'
+                      : delayDeptFilter === 'management'
+                      ? 'الإدارة المدرسية'
+                      : `قسم ${delayDeptFilter.replace('subject:', '')}`}
+                  </span>
+                </div>
+
+                <div className="rounded-xl border border-slate-300 overflow-hidden">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100 font-extrabold text-slate-900 border-b border-slate-300">
+                        <th className="p-2.5 text-center w-10">م</th>
+                        <th className="p-2.5">اسم الموظف</th>
+                        <th className="p-2.5">السجل المدني</th>
+                        <th className="p-2.5">المسمى الوظيفي / التخصص</th>
+                        <th className="p-2.5 text-center">أيام الحضور</th>
+                        <th className="p-2.5 text-center">أيام التأخير</th>
+                        <th className="p-2.5 text-center">مجموع الدقائق</th>
+                        <th className="p-2.5 text-center">الساعات والدقائق</th>
+                        <th className="p-2.5 text-center">تجاوز 7 ساعات</th>
+                        <th className="p-2.5 text-center">الحالة النظامية</th>
+                        <th className="p-2.5 text-center w-28">التوقيع بالعلم</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {filteredDelayEmployees.length > 0 ? (
+                        filteredDelayEmployees.map((stat, idx) => (
+                          <tr key={stat.employee.id} className="text-slate-900">
+                            <td className="p-2 text-center font-mono font-bold">{idx + 1}</td>
+                            <td className="p-2 font-bold">{stat.employee.name}</td>
+                            <td className="p-2 font-mono">{stat.employee.nationalId || '-'}</td>
+                            <td className="p-2">
+                              {ROLE_LABELS[stat.employee.role]}
+                              {stat.employee.subject && ` • ${stat.employee.subject}`}
+                            </td>
+                            <td className="p-2 text-center font-mono font-bold">{stat.attendedDays}</td>
+                            <td className="p-2 text-center font-mono font-bold text-amber-800">{stat.totalLateDays}</td>
+                            <td className="p-2 text-center font-mono font-black">{stat.totalLateMinutes} د</td>
+                            <td className="p-2 text-center font-mono font-bold">{formatMinutes(stat.totalLateMinutes)}</td>
+                            <td className="p-2 text-center">
+                              {stat.isCriticalLate ? (
+                                <span className="font-bold text-rose-800">نعم (تجاوز 7 س)</span>
+                              ) : (
+                                <span className="text-slate-600">لا</span>
+                              )}
+                            </td>
+                            <td className="p-2 text-center">
+                              {stat.isCriticalLate ? (
+                                <span className="px-2 py-0.5 rounded bg-rose-100 text-rose-900 font-bold text-[10px]">مساءلة وحسم</span>
+                              ) : stat.totalLateMinutes > 0 ? (
+                                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 font-bold text-[10px]">تأخير اعتيادي</span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded bg-emerald-100 text-emerald-900 font-bold text-[10px]">منضبط 100%</span>
+                              )}
+                            </td>
+                            <td className="p-2 border-r border-slate-200"></td>
+                          </tr>
+                        ))
+                      ) : (
+                        <tr>
+                          <td colSpan={11} className="p-4 text-center text-slate-500">لا توجد سجلات مطابقة للطباعة.</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              {/* Administrative Regulatory Notice */}
+              <div className="p-3 bg-slate-50 border border-slate-300 rounded-xl text-[11px] text-slate-700 leading-relaxed">
+                <p className="font-bold text-slate-900 mb-0.5">تنويه نظامي وإداري:</p>
+                <p>
+                  بناءً على اللوائح والتعاميم المنظمة للدوام الرسمي والانضباط الوظيفي لوزارة التعليم، يُعد هذا الكشف حصراً معتمداً لدقائق التأخير الصباحي. وتُجمع دقائق التأخير الصباحي تراكمياً للموظف حتى بلوغ سبع ساعات (420 دقيقة) لاتخاذ الإجراءات النظامية وتطبيق الحسم الإداري المناسب.
+                </p>
+              </div>
+
+              {/* Official Signatures - ONLY School Principal as requested */}
+              <div className="flex justify-end pt-8 mt-6 border-t-2 border-slate-300 text-center text-xs">
+                <div className="w-64 text-center">
+                  <p className="font-extrabold text-sm text-slate-900">اعتماد مدير المدرسة</p>
+                  <p className="text-slate-800 font-black text-sm mt-1">{settings.principalName || settings.managerName || 'مدير المدرسة'}</p>
+                  <p className="mt-8 text-slate-400 font-bold">الختم والتوقيع الرسمي: ................................</p>
+                </div>
+              </div>
+            </div>
+          ) : printType === 'monthly_no_checkout' ? (
             <div className="space-y-6">
               {/* Statistical Summary Box */}
               <div className="grid grid-cols-5 gap-3">
