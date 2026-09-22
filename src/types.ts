@@ -149,9 +149,6 @@ export interface SchoolSettings {
   reportPreparerName?: string; // اسم معد التقرير
   logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة
   morningStartTime: string; // e.g. "07:15"
-  officialCheckoutTime?: string; // وقت الانصراف الرسمي المعتمد e.g. "13:30"
-  departureTime?: string; // وقت الانصراف (alias)
-  earlyCheckoutGracePeriodMinutes?: number; // مهلة الانصراف المبكر بالدقائق
   lateGracePeriodMinutes: number; // e.g. 5 mins
   periodsCount: number; // e.g. 7
   periodDurationMinutes: number; // e.g. 45

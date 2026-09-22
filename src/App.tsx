@@ -483,32 +483,6 @@ export default function App() {
     autoGeneratePendingSubstitutes(updatedRecord);
   };
 
-  const handleBatchUpdateAttendanceRecords = (recordsToSave: MorningAttendanceRecord[]) => {
-    setAttendanceRecords(prev => {
-      const existingMap = new Map(prev.map(r => [r.id, r]));
-      const dateEmpMap = new Map(prev.map(r => [`${r.date}_${r.employeeId}`, r.id]));
-      
-      const updated = [...prev];
-      recordsToSave.forEach(rec => {
-        const key = `${rec.date}_${rec.employeeId}`;
-        const existingId = rec.id && existingMap.has(rec.id) ? rec.id : dateEmpMap.get(key);
-        if (existingId) {
-          const idx = updated.findIndex(r => r.id === existingId);
-          if (idx >= 0) {
-            updated[idx] = { ...updated[idx], ...rec, id: existingId };
-          }
-        } else {
-          const freshRecord: MorningAttendanceRecord = {
-            ...rec,
-            id: rec.id || `att-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-          };
-          updated.unshift(freshRecord);
-        }
-      });
-      return updated;
-    });
-  };
-
   const handleDeleteAttendanceRecord = (recordId: string) => {
     setAttendanceRecords(prev => prev.filter(r => r.id !== recordId));
   };
@@ -1282,7 +1256,6 @@ export default function App() {
                 onAddRecord={handleAddAttendanceRecord}
                 onUpdateRecord={handleUpdateAttendanceRecord}
                 onDeleteRecord={handleDeleteAttendanceRecord}
-                onBatchUpdateRecords={handleBatchUpdateAttendanceRecords}
               />
             </motion.div>
           )}
@@ -1371,8 +1344,6 @@ export default function App() {
                 attendanceRecords={attendanceRecords}
                 settings={settings}
                 supervisionDuties={supervisionDuties}
-                onAddRecord={handleAddAttendanceRecord}
-                onUpdateRecord={handleUpdateAttendanceRecord}
               />
             </motion.div>
           )}
