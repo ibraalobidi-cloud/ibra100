@@ -1353,7 +1353,7 @@ export default function App() {
       {/* Footer */}
       <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400 print:hidden mt-auto">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-center items-center gap-2">
-          <p>© {new Date().getFullYear()} {settings.schoolName} - جميع الحقوق محفوظة.</p>
+          <p className="font-semibold tracking-wide">جميع الحقوق محفوظة. ابراهيم الحربي 2026</p>
         </div>
       </footer>
 
