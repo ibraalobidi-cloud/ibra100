@@ -152,30 +152,72 @@ export function exportToCSV(filename: string, rows: object[]) {
   }
 }
 
+export const parseLocalDate = (dateInput: Date | string | number): Date => {
+  if (!dateInput) return new Date();
+  if (dateInput instanceof Date) return isNaN(dateInput.getTime()) ? new Date() : dateInput;
+  if (typeof dateInput === 'string') {
+    const clean = dateInput.trim();
+    if (clean.includes('-') && clean.length <= 10) {
+      const [y, m, d] = clean.split('-').map(Number);
+      return new Date(y, m - 1, d, 12, 0, 0);
+    }
+  }
+  const d = new Date(dateInput);
+  return isNaN(d.getTime()) ? new Date() : d;
+};
+
+export const getHijriDateNumeric = (date: Date | string | number): string => {
+  const d = parseLocalDate(date);
+  if (isNaN(d.getTime())) return '';
+  try {
+    const parts = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(d);
+    const y = parts.find(p => p.type === 'year')?.value;
+    const m = parts.find(p => p.type === 'month')?.value;
+    const day = parts.find(p => p.type === 'day')?.value;
+    if (y && m && day) {
+      return `${y}/${m}/${day}`;
+    }
+  } catch {
+    // Fallback if Intl calendar not supported
+  }
+  return '';
+};
+
+export const getGregorianDateNumeric = (date: Date | string | number): string => {
+  const d = parseLocalDate(date);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}/${m}/${day}`;
+};
+
 export const getHijriDate = (date: Date | string | number): string => {
-  const d = new Date(date);
+  const numeric = getHijriDateNumeric(date);
+  if (numeric) return numeric;
+  const d = parseLocalDate(date);
   if (isNaN(d.getTime())) return '';
   return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', {
     day: 'numeric',
-    month: 'long',
+    month: 'numeric',
     year: 'numeric'
   }).format(d);
 };
 
 export const getDualDateString = (date: Date | string | number): string => {
-  const d = new Date(date);
-  if (isNaN(d.getTime())) return '';
-  const gregorian = new Intl.DateTimeFormat('ar-SA', {
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric'
-  }).format(d);
-  const hijri = getHijriDate(d);
-  return `${hijri} هـ  ( ${gregorian} م )`;
+  const hijri = getHijriDateNumeric(date);
+  const gregorian = getGregorianDateNumeric(date);
+  if (!hijri && !gregorian) return '';
+  if (!hijri) return `${gregorian} م`;
+  return `${hijri} هـ - ${gregorian} م`;
 };
 
 export const getDualDateStringWithDay = (date: Date | string | number): string => {
-  const d = new Date(date);
+  const d = parseLocalDate(date);
   if (isNaN(d.getTime())) return '';
   const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(d);
   return `${dayName}، ${getDualDateString(d)}`;

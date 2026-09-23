@@ -4,7 +4,7 @@ import {
   X, FileText, Calendar, Clock, ShieldCheck, Share2, Edit3, Send
 } from 'lucide-react';
 import { Employee, SchoolSettings, MorningAttendanceRecord } from '../types';
-import { formatMinutes, getDualDateString, ROLE_LABELS } from '../utils/helpers';
+import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS } from '../utils/helpers';
 
 interface FormalNoticeModalProps {
   isOpen: boolean;
@@ -191,7 +191,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
 ---------------------------------------
 *${noticeTitle}*
 *رقم القيد:* ${referenceNumber}
-*التاريخ:* ${issueDate}
+*التاريخ:* ${getHijriDateNumeric(issueDate)} هـ (الموافق: ${getGregorianDateNumeric(issueDate)} م)
 
 المكرم الأستاذ / *${selectedEmployee?.name || ''}* المحترم
 الوظيفة: ${selectedEmployee ? ROLE_LABELS[selectedEmployee.role] : ''} (${selectedEmployee?.subject || ''})
@@ -480,18 +480,18 @@ ${finalDirective}
 
               <div className="text-center">
                 {settings.logoUrl ? (
-                  <img src={settings.logoUrl} alt="شعار المدرسة" className="h-16 mx-auto object-contain mb-1" />
+                  <img src={settings.logoUrl} alt="شعار المدرسة" className="h-16 mx-auto object-contain" />
                 ) : (
-                  <div className="w-16 h-16 border-2 border-dashed border-slate-300 rounded-full flex items-center justify-center mx-auto mb-1 text-[10px] text-slate-400 font-bold">
+                  <div className="w-16 h-16 border-2 border-dashed border-slate-300 rounded-full flex items-center justify-center mx-auto text-[10px] text-slate-400 font-bold">
                     شعار الوزارة
                   </div>
                 )}
-                <span className="text-[11px] font-black text-slate-700 tracking-wider">الإدارة المدرسية</span>
               </div>
 
               <div className="space-y-1 font-bold text-slate-800 text-xs sm:text-sm text-left">
                 <p>الرقم: <span className="font-mono font-black">{referenceNumber}</span></p>
-                <p>التاريخ: <span className="font-mono">{getDualDateString(issueDate)}</span></p>
+                <p>التاريخ: <span className="font-mono font-bold">{getHijriDateNumeric(issueDate)} هـ</span></p>
+                <p>الموافق: <span className="font-mono font-bold">{getGregorianDateNumeric(issueDate)} م</span></p>
                 <p>المرفقات: <span className="font-semibold">
                   {showTableDetails 
                     ? (isNoCheckout 
