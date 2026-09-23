@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   BarChart3, FileSpreadsheet, Printer, Users, Clock, AlertCircle, Award, CheckCircle, PieChart,
-  SlidersHorizontal, ArrowUp, ArrowDown, Eye, EyeOff, RotateCcw, X, GripVertical, Check, Sparkles, ShieldCheck, FileText
+  SlidersHorizontal, ArrowUp, ArrowDown, Eye, EyeOff, RotateCcw, X, GripVertical, Check, Sparkles, ShieldCheck, FileText,
+  LogOut, UserX, Calendar, Search, Filter, AlertTriangle, ChevronDown
 } from 'lucide-react';
-import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
-import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV } from '../utils/helpers';
+import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings, SupervisionDuty } from '../types';
+import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV, isTeacherRole, DAY_LABELS } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { motion, AnimatePresence } from 'motion/react';
@@ -40,6 +41,13 @@ const DEFAULT_WIDGETS: WidgetItem[] = [
     category: 'الحضور والتأخير',
   },
   {
+    id: 'no_checkout_summary',
+    title: 'تقرير عدم تسجيل انصراف',
+    description: 'رصد الموظفين الذين لم يوثقوا انصرافهم بنهاية الدوام وإحصائيات الحالات.',
+    visible: true,
+    category: 'الحضور والانصراف',
+  },
+  {
     id: 'reason_distribution',
     title: 'توزيع أسباب التأخير الصباحي',
     description: 'رسم بياني تحليلي لأسباب عدم الانضباط الصباحي والنسب المئوية.',
@@ -62,6 +70,7 @@ interface ReportsAndStatsProps {
   timetableSlots: TimetableSlot[];
   attendanceRecords: MorningAttendanceRecord[];
   settings: SchoolSettings;
+  supervisionDuties?: SupervisionDuty[];
 }
 
 export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
@@ -71,10 +80,17 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   settings,
 }) => {
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'monthly_report'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'monthly_report' | 'no_checkout_report'>('dashboard');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'within_limit'>('all');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
+  const [printType, setPrintType] = useState<'delays' | 'no_checkout'>('delays');
   const [isCustomizing, setIsCustomizing] = useState(false);
+
+  // Unrecorded checkout report state
+  const [noCheckoutSearch, setNoCheckoutSearch] = useState('');
+  const [noCheckoutRoleFilter, setNoCheckoutRoleFilter] = useState<'all' | 'teachers' | 'admins'>('all');
+  const [noCheckoutViewMode, setNoCheckoutViewMode] = useState<'records' | 'summary'>('records');
+  const [noCheckoutScope, setNoCheckoutScope] = useState<'all_unrecorded' | 'explicit_only'>('all_unrecorded');
 
   // Load saved widget state from localStorage or use defaults
   const [widgets, setWidgets] = useState<WidgetItem[]>(() => {
@@ -173,8 +189,120 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     exportToCSV(`تقرير_التأخير_الشهري_${selectedMonth}.csv`, rows);
   };
 
-  const handlePrint = () => {
+  const handlePrint = (type: 'delays' | 'no_checkout' = 'delays') => {
+    setPrintType(type);
     setIsPrintModalOpen(true);
+  };
+
+  const getArabicDayName = (dateStr: string) => {
+    try {
+      const date = new Date(dateStr + 'T00:00:00');
+      const dayEn = date.toLocaleDateString('en-US', { weekday: 'long' });
+      return DAY_LABELS[dayEn] || date.toLocaleDateString('ar-SA', { weekday: 'long' });
+    } catch {
+      return '';
+    }
+  };
+
+  const isRecordNoCheckout = (r: MorningAttendanceRecord) => {
+    if (r.status === 'no_checkout' || r.hasNoCheckout) return true;
+    if (noCheckoutScope === 'all_unrecorded') {
+      if (r.status !== 'absent' && (!r.departureTime || r.departureTime.trim() === '')) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  const allNoCheckoutRecords = useMemo(() => {
+    return filteredRecords.filter(isRecordNoCheckout);
+  }, [filteredRecords, noCheckoutScope]);
+
+  const filteredNoCheckoutRecords = useMemo(() => {
+    return allNoCheckoutRecords.filter(r => {
+      const emp = employees.find(e => e.id === r.employeeId);
+      const name = emp ? emp.name : r.employeeName;
+      const nationalId = emp ? emp.nationalId : '';
+      const subject = emp ? emp.subject : '';
+      const q = noCheckoutSearch.trim().toLowerCase();
+      const matchesSearch = !q || name.toLowerCase().includes(q) ||
+                            nationalId.includes(q) ||
+                            subject.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+
+      if (noCheckoutRoleFilter === 'teachers') {
+        return emp ? isTeacherRole(emp.role) : true;
+      }
+      if (noCheckoutRoleFilter === 'admins') {
+        return emp ? !isTeacherRole(emp.role) : false;
+      }
+      return true;
+    });
+  }, [allNoCheckoutRecords, employees, noCheckoutSearch, noCheckoutRoleFilter]);
+
+  const noCheckoutSummaryByEmployee = useMemo(() => {
+    const map = new Map<string, {
+      employee: Employee;
+      count: number;
+      dates: string[];
+      records: MorningAttendanceRecord[];
+    }>();
+
+    filteredNoCheckoutRecords.forEach(r => {
+      const emp = employees.find(e => e.id === r.employeeId) || {
+        id: r.employeeId,
+        nationalId: '-',
+        name: r.employeeName,
+        role: 'teacher' as const,
+        subject: '-',
+        phone: '-',
+        email: '-',
+        maxPeriodsPerWeek: 0,
+        status: 'active' as const,
+        joinedDate: '',
+      };
+
+      if (!map.has(emp.id)) {
+        map.set(emp.id, {
+          employee: emp,
+          count: 0,
+          dates: [],
+          records: [],
+        });
+      }
+      const entry = map.get(emp.id)!;
+      entry.count += 1;
+      if (!entry.dates.includes(r.date)) {
+        entry.dates.push(r.date);
+      }
+      entry.records.push(r);
+    });
+
+    return Array.from(map.values()).sort((a, b) => b.count - a.count);
+  }, [filteredNoCheckoutRecords, employees]);
+
+  const totalAttendances = filteredRecords.filter(r => r.status !== 'absent').length;
+  const noCheckoutComplianceRate = totalAttendances > 0 
+    ? Math.max(0, Math.round(((totalAttendances - allNoCheckoutRecords.length) / totalAttendances) * 100))
+    : 100;
+
+  const handleExportNoCheckoutReport = () => {
+    const rows = filteredNoCheckoutRecords.map((r, index) => {
+      const emp = employees.find(e => e.id === r.employeeId);
+      return {
+        'م': index + 1,
+        'اسم الموظف': emp ? emp.name : r.employeeName,
+        'السجل المدني / الرقم الوظيفي': emp ? emp.nationalId : '-',
+        'المسمى الوظيفي': emp ? ROLE_LABELS[emp.role] : '-',
+        'التخصص / المادة': emp ? emp.subject : '-',
+        'تاريخ اليوم': r.date,
+        'اليوم': getArabicDayName(r.date),
+        'وقت الحضور الفعلي': r.arrivalTime,
+        'حالة الانصراف': 'لم يسجل انصراف',
+        'ملاحظات وتفاصيل': r.reasonDetails || 'عدم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
+      };
+    });
+    exportToCSV(`تقرير_عدم_تسجيل_الانصراف_${selectedMonth}.csv`, rows);
   };
 
   // Render individual widget component based on ID
@@ -343,6 +471,122 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           </div>
         );
 
+      case 'no_checkout_summary':
+        return (
+          <div key="no_checkout_summary" className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+            <div className="p-4 sm:p-5 bg-purple-50/50 dark:bg-purple-950/20 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300 flex items-center justify-center font-bold">
+                  <LogOut className="w-5 h-5" />
+                </div>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                      تقرير عدم تسجيل انصراف لشهر ({selectedMonth})
+                    </h3>
+                    {allNoCheckoutRecords.length > 0 && (
+                      <span className="bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
+                        {allNoCheckoutRecords.length} حالة
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    رصد الحالات والموظفين الذين لم يوثقوا وقت الانصراف بنهاية الدوام
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setActiveTab('no_checkout_report')}
+                  className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold transition-colors shadow-2xs flex items-center gap-1.5"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>فتح التقرير الكامل</span>
+                </button>
+                {allNoCheckoutRecords.length > 0 && (
+                  <button
+                    onClick={handleExportNoCheckoutReport}
+                    className="px-3 py-1.5 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5"
+                  >
+                    <FileSpreadsheet className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                    <span>تصدير</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Quick Metrics in Widget */}
+            <div className="p-4 grid grid-cols-3 gap-3 border-b border-slate-100 dark:border-slate-800/80 bg-white dark:bg-slate-900">
+              <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200/60 dark:border-slate-800 text-center">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">إجمالي الحالات</span>
+                <span className="text-base font-black font-mono text-purple-700 dark:text-purple-300">{allNoCheckoutRecords.length} حالة</span>
+              </div>
+              <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200/60 dark:border-slate-800 text-center">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">الموظفون المتأثرون</span>
+                <span className="text-base font-black font-mono text-slate-800 dark:text-slate-200">{noCheckoutSummaryByEmployee.length} موظف</span>
+              </div>
+              <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200/60 dark:border-slate-800 text-center">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 block font-medium">نسبة التزام الانصراف</span>
+                <span className="text-base font-black font-mono text-emerald-600 dark:text-emerald-400">{noCheckoutComplianceRate}%</span>
+              </div>
+            </div>
+
+            {allNoCheckoutRecords.length > 0 ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/50 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
+                      <th className="p-3">الموظف</th>
+                      <th className="p-3">المسمى والتخصص</th>
+                      <th className="p-3">تاريخ الحالة</th>
+                      <th className="p-3">وقت الحضور</th>
+                      <th className="p-3">حالة الانصراف</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {allNoCheckoutRecords.slice(0, 5).map(r => {
+                      const emp = employees.find(e => e.id === r.employeeId);
+                      return (
+                        <tr key={r.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
+                          <td className="p-3 font-bold text-slate-900 dark:text-slate-100">{emp ? emp.name : r.employeeName}</td>
+                          <td className="p-3 text-slate-600 dark:text-slate-400">
+                            {emp ? ROLE_LABELS[emp.role] : '-'} {emp?.subject ? `• ${emp.subject}` : ''}
+                          </td>
+                          <td className="p-3 font-mono text-slate-700 dark:text-slate-300">
+                            {r.date} ({getArabicDayName(r.date)})
+                          </td>
+                          <td className="p-3 font-mono font-bold text-slate-800 dark:text-slate-200">{r.arrivalTime || '-'}</td>
+                          <td className="p-3">
+                            <span className="bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-300 px-2.5 py-1 rounded-full text-[10px] font-bold inline-flex items-center gap-1">
+                              <LogOut className="w-3 h-3" />
+                              لم يسجل انصراف
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+                {allNoCheckoutRecords.length > 5 && (
+                  <div className="p-2.5 text-center bg-slate-50/50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800">
+                    <button
+                      onClick={() => setActiveTab('no_checkout_report')}
+                      className="text-xs font-bold text-purple-700 dark:text-purple-400 hover:underline"
+                    >
+                      عرض بقية الحالات ({allNoCheckoutRecords.length - 5} حالات إضافية) ←
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-6 text-center text-slate-400 dark:text-slate-500 text-xs">
+                🎉 لا توجد أي حالات عدم تسجيل انصراف مسجلة لهذا الشهر. جميع الموظفين ملتزمون بتسجيل الانصراف.
+              </div>
+            )}
+          </div>
+        );
+
       case 'reason_distribution':
         return (
           <div key="reason_distribution" className="bg-white dark:bg-slate-900 p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">
@@ -444,6 +688,27 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         >
           <FileText className="w-4 h-4" />
           <span>إصدار تقرير التأخير الشهري (PDF)</span>
+        </button>
+        <button
+          id="tab-no-checkout-report"
+          onClick={() => setActiveTab('no_checkout_report')}
+          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 ${
+            activeTab === 'no_checkout_report'
+              ? 'bg-purple-600 text-white shadow-xs'
+              : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
+          }`}
+        >
+          <LogOut className="w-4 h-4" />
+          <span>تقرير عدم تسجيل انصراف</span>
+          {allNoCheckoutRecords.length > 0 && (
+            <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+              activeTab === 'no_checkout_report'
+                ? 'bg-purple-800 text-white'
+                : 'bg-purple-100 dark:bg-purple-950/80 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+            }`}>
+              {allNoCheckoutRecords.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -787,79 +1052,526 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         </div>
       )}
 
+      {activeTab === 'no_checkout_report' && (
+        <div className="space-y-6 animate-fade-in">
+          {/* Main Card Header */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm p-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+            <div className="flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-purple-100 dark:bg-purple-950/60 border border-purple-200 dark:border-purple-800 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                <LogOut className="w-6 h-6" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <h2 className="text-base font-extrabold text-slate-900 dark:text-slate-100">
+                    تقرير عدم تسجيل انصراف الكادر التعليمي والإداري
+                  </h2>
+                  {filteredNoCheckoutRecords.length > 0 && (
+                    <span className="bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-300 text-xs font-bold px-2.5 py-0.5 rounded-full border border-purple-200 dark:border-purple-800">
+                      {filteredNoCheckoutRecords.length} حالة
+                    </span>
+                  )}
+                </div>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+                  رصد وتوثيق حالات عدم إثبات الانصراف بنهاية الدوام ومتابعة التكرار وإصدار التقارير الرسمية المعتمدة.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2.5 self-stretch sm:self-auto justify-end">
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+                <span className="font-bold text-slate-600 dark:text-slate-400">الشهر:</span>
+                <input
+                  type="month"
+                  value={selectedMonth}
+                  onChange={e => setSelectedMonth(e.target.value)}
+                  className="bg-transparent font-mono font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
+                />
+              </div>
+
+              <button
+                onClick={handleExportNoCheckoutReport}
+                disabled={filteredNoCheckoutRecords.length === 0}
+                className="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 shadow-2xs cursor-pointer"
+              >
+                <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                <span>تصدير Excel / CSV</span>
+              </button>
+
+              <button
+                onClick={() => handlePrint('no_checkout')}
+                className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>طباعة أو حفظ كـ PDF</span>
+              </button>
+            </div>
+          </div>
+
+          {/* 4 Stat Metric Cards */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200/60 dark:border-purple-800/60 flex items-center justify-center text-purple-600 dark:text-purple-400 shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">إجمالي حالات عدم الانصراف</p>
+                <h3 className="text-xl font-black text-purple-700 dark:text-purple-300 font-mono mt-0.5">
+                  {allNoCheckoutRecords.length} <span className="text-xs font-bold text-slate-500">حالة</span>
+                </h3>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center text-indigo-600 dark:text-indigo-400 shrink-0">
+                <Users className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">الموظفون المتأثرون</p>
+                <h3 className="text-xl font-black text-slate-900 dark:text-slate-100 font-mono mt-0.5">
+                  {noCheckoutSummaryByEmployee.length} <span className="text-xs font-bold text-slate-500">من {employees.length}</span>
+                </h3>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200/60 dark:border-emerald-800/60 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0">
+                <CheckCircle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">نسبة الالتزام بالانصراف</p>
+                <h3 className="text-xl font-black text-emerald-600 dark:text-emerald-400 font-mono mt-0.5">
+                  {noCheckoutComplianceRate}%
+                </h3>
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200/60 dark:border-amber-800/60 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+                <AlertTriangle className="w-5 h-5" />
+              </div>
+              <div>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">أعلى تكرار للحالات</p>
+                <h3 className="text-xs font-extrabold text-slate-900 dark:text-slate-100 truncate max-w-[130px] mt-0.5">
+                  {noCheckoutSummaryByEmployee.length > 0
+                    ? `${noCheckoutSummaryByEmployee[0].employee.name} (${noCheckoutSummaryByEmployee[0].count} مرات)`
+                    : 'لا يوجد تكرار'}
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          {/* Filters and View Controls Toolbar */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+            <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+              {/* Search */}
+              <div className="relative flex-1 md:w-64">
+                <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <input
+                  type="text"
+                  placeholder="بحث بالاسم أو السجل أو التخصص..."
+                  value={noCheckoutSearch}
+                  onChange={e => setNoCheckoutSearch(e.target.value)}
+                  className="w-full pr-9 pl-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+                />
+                {noCheckoutSearch && (
+                  <button
+                    onClick={() => setNoCheckoutSearch('')}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+
+              {/* Role filter */}
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold">
+                <button
+                  onClick={() => setNoCheckoutRoleFilter('all')}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    noCheckoutRoleFilter === 'all'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  الكل
+                </button>
+                <button
+                  onClick={() => setNoCheckoutRoleFilter('teachers')}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    noCheckoutRoleFilter === 'teachers'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  المعلمين
+                </button>
+                <button
+                  onClick={() => setNoCheckoutRoleFilter('admins')}
+                  className={`px-3 py-1.5 rounded-lg transition-all ${
+                    noCheckoutRoleFilter === 'admins'
+                      ? 'bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 shadow-2xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900'
+                  }`}
+                >
+                  الإداريين
+                </button>
+              </div>
+
+              {/* Scope filter */}
+              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 px-3 py-1.5 rounded-xl text-xs font-bold">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <span className="text-slate-500">النطاق:</span>
+                <select
+                  value={noCheckoutScope}
+                  onChange={e => setNoCheckoutScope(e.target.value as any)}
+                  className="bg-transparent text-slate-800 dark:text-slate-200 focus:outline-none cursor-pointer"
+                >
+                  <option value="all_unrecorded">كافة السجلات دون وقت انصراف</option>
+                  <option value="explicit_only">المحددة صراحة كـ (عدم تسجيل انصراف)</option>
+                </select>
+              </div>
+            </div>
+
+            {/* View Mode Switcher */}
+            <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800 p-1 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-bold self-end md:self-auto">
+              <button
+                onClick={() => setNoCheckoutViewMode('records')}
+                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  noCheckoutViewMode === 'records'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <span>سجل الحالات بالتفصيل</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-black/20 rounded-full font-mono">
+                  {filteredNoCheckoutRecords.length}
+                </span>
+              </button>
+              <button
+                onClick={() => setNoCheckoutViewMode('summary')}
+                className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
+                  noCheckoutViewMode === 'summary'
+                    ? 'bg-purple-600 text-white shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                }`}
+              >
+                <span>ملخص تكرار الحالات بالموظف</span>
+                <span className="text-[10px] px-1.5 py-0.2 bg-black/20 rounded-full font-mono">
+                  {noCheckoutSummaryByEmployee.length}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* Table Display */}
+          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
+            {noCheckoutViewMode === 'records' ? (
+              <div className="overflow-x-auto">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-extrabold border-b border-slate-200 dark:border-slate-800">
+                      <th className="p-4 text-center w-12">م</th>
+                      <th className="p-4">اسم الموظف</th>
+                      <th className="p-4">السجل المدني</th>
+                      <th className="p-4">المسمى والتخصص</th>
+                      <th className="p-4">تاريخ الحالة واليوم</th>
+                      <th className="p-4 text-center">وقت الحضور الفعلي</th>
+                      <th className="p-4 text-center">حالة الانصراف</th>
+                      <th className="p-4">البيان والملاحظات</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {filteredNoCheckoutRecords.map((record, index) => {
+                      const emp = employees.find(e => e.id === record.employeeId);
+                      return (
+                        <tr key={record.id || index} className="hover:bg-purple-50/30 dark:hover:bg-purple-950/20 transition-colors">
+                          <td className="p-4 text-slate-400 dark:text-slate-500 font-mono font-bold text-center">{index + 1}</td>
+                          <td className="p-4">
+                            <div className="font-bold text-slate-900 dark:text-slate-100">{emp ? emp.name : record.employeeName}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">{emp ? emp.phone : ''}</div>
+                          </td>
+                          <td className="p-4 font-mono font-semibold text-slate-600 dark:text-slate-400">
+                            {emp ? emp.nationalId : '-'}
+                          </td>
+                          <td className="p-4 text-slate-700 dark:text-slate-300">
+                            <span className="font-semibold">{emp ? ROLE_LABELS[emp.role] : '-'}</span>
+                            {emp?.subject && <span className="text-slate-400 text-[11px] block">{emp.subject}</span>}
+                          </td>
+                          <td className="p-4 font-mono">
+                            <div className="font-bold text-slate-800 dark:text-slate-200">{record.date}</div>
+                            <div className="text-[11px] text-purple-700 dark:text-purple-300 font-sans font-semibold">
+                              {getArabicDayName(record.date)}
+                            </div>
+                          </td>
+                          <td className="p-4 text-center font-mono font-bold text-slate-800 dark:text-slate-200">
+                            {record.arrivalTime || '-'}
+                          </td>
+                          <td className="p-4 text-center">
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-extrabold bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800">
+                              <LogOut className="w-3.5 h-3.5" />
+                              لم يسجل انصراف
+                            </span>
+                          </td>
+                          <td className="p-4 text-slate-600 dark:text-slate-400 text-xs">
+                            {record.reasonDetails || (
+                              <span className="text-slate-400 italic">
+                                لم يُسجل وقت الانصراف بنهاية الدوام الرسمي للمدرسة
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            ) : (
+              /* Summary by Employee Mode */
+              <div className="overflow-x-auto">
+                <table className="w-full text-right border-collapse text-xs">
+                  <thead>
+                    <tr className="bg-slate-50 dark:bg-slate-800/60 text-slate-700 dark:text-slate-300 font-extrabold border-b border-slate-200 dark:border-slate-800">
+                      <th className="p-4 text-center w-12">م</th>
+                      <th className="p-4">اسم الموظف</th>
+                      <th className="p-4">السجل المدني</th>
+                      <th className="p-4">المسمى والتخصص</th>
+                      <th className="p-4 text-center">عدد مرات عدم تسجيل الانصراف</th>
+                      <th className="p-4">تواريخ الحالات خلال الشهر</th>
+                      <th className="p-4 text-center">الإجراء الإداري المقترح</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
+                    {noCheckoutSummaryByEmployee.map((item, index) => {
+                      const isHighRepeat = item.count >= 3;
+                      const isMediumRepeat = item.count === 2;
+                      return (
+                        <tr key={item.employee.id} className={`transition-colors ${isHighRepeat ? 'bg-rose-50/40 dark:bg-rose-950/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`}>
+                          <td className="p-4 text-slate-400 dark:text-slate-500 font-mono font-bold text-center">{index + 1}</td>
+                          <td className="p-4">
+                            <div className="font-bold text-slate-900 dark:text-slate-100">{item.employee.name}</div>
+                            <div className="text-[10px] text-slate-400 font-mono">{item.employee.phone}</div>
+                          </td>
+                          <td className="p-4 font-mono font-semibold text-slate-600 dark:text-slate-400">
+                            {item.employee.nationalId}
+                          </td>
+                          <td className="p-4 text-slate-700 dark:text-slate-300">
+                            <span className="font-semibold">{ROLE_LABELS[item.employee.role]}</span>
+                            {item.employee.subject && <span className="text-slate-400 text-[11px] block">{item.employee.subject}</span>}
+                          </td>
+                          <td className="p-4 text-center font-mono">
+                            <span className={`inline-block px-3 py-1.5 rounded-xl font-black text-sm ${
+                              isHighRepeat
+                                ? 'bg-rose-100 dark:bg-rose-900/60 text-rose-800 dark:text-rose-200 border border-rose-200 dark:border-rose-800'
+                                : isMediumRepeat
+                                ? 'bg-amber-100 dark:bg-amber-900/60 text-amber-800 dark:text-amber-200 border border-amber-200 dark:border-amber-800'
+                                : 'bg-purple-100 dark:bg-purple-900/60 text-purple-800 dark:text-purple-200'
+                            }`}>
+                              {item.count} {item.count === 1 ? 'مرة' : item.count === 2 ? 'مرتان' : 'مرات'}
+                            </span>
+                          </td>
+                          <td className="p-4">
+                            <div className="flex flex-wrap gap-1 max-w-md">
+                              {item.dates.map(d => (
+                                <span
+                                  key={d}
+                                  className="px-2 py-0.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-md font-mono text-[11px] border border-slate-200/80 dark:border-slate-700"
+                                >
+                                  {d}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="p-4 text-center">
+                            {isHighRepeat ? (
+                              <span className="px-3 py-1.5 bg-rose-200 dark:bg-rose-900/80 text-rose-900 dark:text-rose-100 font-extrabold rounded-lg text-[10px] inline-flex items-center gap-1">
+                                <AlertTriangle className="w-3.5 h-3.5" />
+                                مساءلة نظامية وتنبيه كتابي
+                              </span>
+                            ) : isMediumRepeat ? (
+                              <span className="px-3 py-1.5 bg-amber-200 dark:bg-amber-900/80 text-amber-900 dark:text-amber-100 font-extrabold rounded-lg text-[10px] inline-flex items-center gap-1">
+                                <AlertCircle className="w-3.5 h-3.5" />
+                                إشعار بالانضباط وتأكيد البصمة
+                              </span>
+                            ) : (
+                              <span className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold rounded-lg text-[10px] inline-flex items-center gap-1">
+                                <CheckCircle className="w-3.5 h-3.5 text-slate-400" />
+                                تنبيه شفهي / متابعة اعتيادية
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+
+            {filteredNoCheckoutRecords.length === 0 && (
+              <div className="p-12 text-center">
+                <div className="w-16 h-16 rounded-full bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 mx-auto flex items-center justify-center mb-3">
+                  <CheckCircle className="w-8 h-8" />
+                </div>
+                <h3 className="font-extrabold text-sm text-slate-800 dark:text-slate-200">
+                  لا توجد حالات عدم تسجيل انصراف مسجلة
+                </h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
+                  جميع الموظفين وثقوا أوقات انصرافهم لشهر ({selectedMonth}) وفق معايير التصفية المحددة.
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Print & PDF Preview Modal */}
       <PrintPreviewModal
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
-        title="التقرير الإحصائي الشامل للجاهزية والانضباط"
+        title={printType === 'no_checkout' ? "تقرير عدم تسجيل انصراف الكادر التعليمي والإداري" : "التقرير الإحصائي الشامل للجاهزية والانضباط"}
         subtitle={`سجل شهر: ${selectedMonth}`}
         settings={settings}
         orientation="landscape"
       >
         <div className="space-y-8 print-content">
-          
-          {/* Summary Overview */}
-          <div className="grid grid-cols-3 gap-6 mb-8">
-            <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
-               <div className="text-slate-600 text-xs font-bold mb-2">إجمالي الكادر المدرسي</div>
-               <div className="text-2xl font-black text-slate-900">{employees.length} موظفاً</div>
-            </div>
-            <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
-               <div className="text-slate-600 text-xs font-bold mb-2">إجمالي حالات التأخير الشهرية</div>
-               <div className="text-2xl font-black text-rose-700">{totalDelaysCount} حالة</div>
-            </div>
-            <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
-               <div className="text-slate-600 text-xs font-bold mb-2">الموظفون المنضبطون تماماً</div>
-               <div className="text-2xl font-black text-emerald-700">{compliantEmployees.length} موظفاً</div>
-            </div>
-          </div>
+          {printType === 'no_checkout' ? (
+            <>
+              {/* Summary Overview */}
+              <div className="grid grid-cols-3 gap-6 mb-8">
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-xs font-bold mb-2">إجمالي الكادر المدرسي</div>
+                  <div className="text-2xl font-black text-slate-900">{employees.length} موظفاً</div>
+                </div>
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-xs font-bold mb-2">حالات عدم تسجيل الانصراف</div>
+                  <div className="text-2xl font-black text-purple-800">{filteredNoCheckoutRecords.length} حالة</div>
+                </div>
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                  <div className="text-slate-600 text-xs font-bold mb-2">نسبة الالتزام بالانصراف</div>
+                  <div className="text-2xl font-black text-emerald-700">{noCheckoutComplianceRate}%</div>
+                </div>
+              </div>
 
+              <div className="space-y-4 pt-4">
+                <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-3 border-b-2 border-purple-800 pb-2">
+                  <span className="w-7 h-7 rounded-lg bg-purple-900 text-white flex items-center justify-center text-sm shadow-sm">1</span>
+                  <span>كشف تفصيلي بحالات عدم إثبات الانصراف لشهر ({selectedMonth})</span>
+                </h3>
+                <div className="rounded-xl border border-slate-300 overflow-hidden">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/80 font-extrabold text-slate-800">
+                        <th className="p-3 border-b border-slate-300 text-center w-10">م</th>
+                        <th className="p-3 border-b border-slate-300">اسم الموظف</th>
+                        <th className="p-3 border-b border-slate-300">السجل المدني</th>
+                        <th className="p-3 border-b border-slate-300">المسمى والتخصص</th>
+                        <th className="p-3 border-b border-slate-300">تاريخ الحالة واليوم</th>
+                        <th className="p-3 border-b border-slate-300 text-center">وقت الحضور</th>
+                        <th className="p-3 border-b border-slate-300 text-center">حالة الانصراف</th>
+                        <th className="p-3 border-b border-slate-300">الملاحظات والإجراء</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {filteredNoCheckoutRecords.map((r, index) => {
+                        const emp = employees.find(e => e.id === r.employeeId);
+                        return (
+                          <tr key={r.id || index} className="hover:bg-slate-50/50">
+                            <td className="p-3 text-center font-mono font-bold text-slate-600">{index + 1}</td>
+                            <td className="p-3 font-bold text-slate-900">{emp ? emp.name : r.employeeName}</td>
+                            <td className="p-3 font-mono font-semibold text-slate-700">{emp ? emp.nationalId : '-'}</td>
+                            <td className="p-3 text-slate-700">{emp ? ROLE_LABELS[emp.role] : '-'} {emp?.subject ? `• ${emp.subject}` : ''}</td>
+                            <td className="p-3 font-mono text-slate-800">{r.date} ({getArabicDayName(r.date)})</td>
+                            <td className="p-3 text-center font-mono font-bold text-slate-800">{r.arrivalTime || '-'}</td>
+                            <td className="p-3 text-center font-bold text-purple-900">لم يسجل انصراف</td>
+                            <td className="p-3 text-slate-600">{r.reasonDetails || 'لم يوثق انصرافه بنهاية اليوم الدراسي'}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
 
-          <div className="space-y-4 pt-4">
-            <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-3 border-b-2 border-slate-800 pb-2">
-              <span className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm shadow-sm">1</span>
-              <span>سجل التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
-            </h3>
-            <div className="rounded-xl border border-slate-300 overflow-hidden">
-              <table className="w-full text-right border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-100/80 font-extrabold text-slate-800">
-                    <th className="p-3 border-b border-slate-300">اسم الموظف</th>
-                    <th className="p-3 border-b border-slate-300">عدد أيام التأخير</th>
-                    <th className="p-3 border-b border-slate-300">مجموع الدقائق</th>
-                    <th className="p-3 border-b border-slate-300 text-center">الحالة التكليفية والحد المسموح (120 د)</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-200">
-                  {employeeDelayStats
-                  .filter(stat => {
-                    if (delayFilter === 'critical') return stat.totalLateMinutes >= 420;
-                    if (delayFilter === 'within_limit') return stat.totalLateMinutes < 420;
-                    return true;
-                  })
-                  .map(stat => {
-                    const isCritical = stat.totalLateMinutes >= 420;
-                    return (
-                    <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50' : 'hover:bg-slate-50/50'}`}>
-                      <td className={`p-3 font-bold ${isCritical ? 'text-rose-900' : 'text-slate-900'}`}>{stat.employee.name}</td>
-                      <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{stat.totalLateDays} يوم</td>
-                      <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{formatMinutes(stat.totalLateMinutes)}</td>
-                      <td className="p-3 text-center">
-                        {isCritical ? (
-                          <span className="px-2.5 py-1 bg-rose-200 text-rose-900 font-extrabold rounded-lg text-[10px]">تجاوز 7 ساعات (إنذار)</span>
-                        ) : stat.totalLateMinutes === 0 ? (
-                          <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold rounded-lg text-[10px]">منضبط تماماً</span>
-                        ) : (
-                          <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">لديه تأخيرات</span>
-                        )}
-                      </td>
-                    </tr>
-                  )})}
-                </tbody>
-              </table>
-            </div>
-          </div>
-          
+              {/* Administrative Signatures */}
+              <div className="grid grid-cols-3 gap-8 pt-10 text-center text-xs font-bold text-slate-800">
+                <div className="space-y-6">
+                  <div>مسؤول مراقبة وتوثيق الدوام</div>
+                  <div className="text-slate-400">....................................</div>
+                </div>
+                <div className="space-y-6">
+                  <div>وكيل الشؤون المدرسية</div>
+                  <div className="text-slate-400">....................................</div>
+                </div>
+                <div className="space-y-6">
+                  <div>مدير المدرسة: {settings.principalName || '....................................'}</div>
+                  <div className="text-slate-400">الختم الرسمي: ....................................</div>
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              {/* Summary Overview */}
+              <div className="grid grid-cols-3 gap-6 mb-8">
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                   <div className="text-slate-600 text-xs font-bold mb-2">إجمالي الكادر المدرسي</div>
+                   <div className="text-2xl font-black text-slate-900">{employees.length} موظفاً</div>
+                </div>
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                   <div className="text-slate-600 text-xs font-bold mb-2">إجمالي حالات التأخير الشهرية</div>
+                   <div className="text-2xl font-black text-rose-700">{totalDelaysCount} حالة</div>
+                </div>
+                <div className="border border-slate-300 rounded-2xl p-5 text-center bg-slate-50">
+                   <div className="text-slate-600 text-xs font-bold mb-2">الموظفون المنضبطون تماماً</div>
+                   <div className="text-2xl font-black text-emerald-700">{compliantEmployees.length} موظفاً</div>
+                </div>
+              </div>
+
+              <div className="space-y-4 pt-4">
+                <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-3 border-b-2 border-slate-800 pb-2">
+                  <span className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm shadow-sm">1</span>
+                  <span>سجل التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
+                </h3>
+                <div className="rounded-xl border border-slate-300 overflow-hidden">
+                  <table className="w-full text-right border-collapse text-xs">
+                    <thead>
+                      <tr className="bg-slate-100/80 font-extrabold text-slate-800">
+                        <th className="p-3 border-b border-slate-300">اسم الموظف</th>
+                        <th className="p-3 border-b border-slate-300">عدد أيام التأخير</th>
+                        <th className="p-3 border-b border-slate-300">مجموع الدقائق</th>
+                        <th className="p-3 border-b border-slate-300 text-center">الحالة التكليفية والحد المسموح (120 د)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {employeeDelayStats
+                      .filter(stat => {
+                        if (delayFilter === 'critical') return stat.totalLateMinutes >= 420;
+                        if (delayFilter === 'within_limit') return stat.totalLateMinutes < 420;
+                        return true;
+                      })
+                      .map(stat => {
+                        const isCritical = stat.totalLateMinutes >= 420;
+                        return (
+                        <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50' : 'hover:bg-slate-50/50'}`}>
+                          <td className={`p-3 font-bold ${isCritical ? 'text-rose-900' : 'text-slate-900'}`}>{stat.employee.name}</td>
+                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{stat.totalLateDays} يوم</td>
+                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{formatMinutes(stat.totalLateMinutes)}</td>
+                          <td className="p-3 text-center">
+                            {isCritical ? (
+                              <span className="px-2.5 py-1 bg-rose-200 text-rose-900 font-extrabold rounded-lg text-[10px]">تجاوز 7 ساعات (إنذار)</span>
+                            ) : stat.totalLateMinutes === 0 ? (
+                              <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold rounded-lg text-[10px]">منضبط تماماً</span>
+                            ) : (
+                              <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">لديه تأخيرات</span>
+                            )}
+                          </td>
+                        </tr>
+                      )})}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </PrintPreviewModal>
     </div>

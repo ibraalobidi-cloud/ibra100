@@ -2,7 +2,7 @@ import React, { useState, useMemo } from 'react';
 import { 
   UserRoundPlus, Search, Filter, Edit3, Trash2, PhoneCall, MailCheck, FileSpreadsheet, 
   CalendarRange, Award, Timer, ChevronLeft, CheckCheck, AlertCircle, X, Check,
-  Upload, Wand2, FileText, Download, ShieldAlert, Printer
+  Upload, Wand2, FileText, Download, ShieldAlert, Printer, Sparkles, ShieldCheck
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
 import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
