@@ -8,6 +8,7 @@ import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings, Super
 import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV, isTeacherRole, DAY_LABELS } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
+import { FormalNoticeModal } from './FormalNoticeModal';
 import { motion, AnimatePresence } from 'motion/react';
 
 export interface WidgetItem {
@@ -85,6 +86,17 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState<'delays' | 'no_checkout'>('delays');
   const [isCustomizing, setIsCustomizing] = useState(false);
+
+  // Ready-made formal notice modal state
+  const [isFormalNoticeOpen, setIsFormalNoticeOpen] = useState(false);
+  const [noticeTargetEmployeeId, setNoticeTargetEmployeeId] = useState<string | undefined>(undefined);
+  const [noticeTargetType, setNoticeTargetType] = useState<'warning' | 'deduction' | 'general' | undefined>(undefined);
+
+  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general') => {
+    setNoticeTargetEmployeeId(empId);
+    setNoticeTargetType(type);
+    setIsFormalNoticeOpen(true);
+  };
 
   // Unrecorded checkout report state
   const [noCheckoutSearch, setNoCheckoutSearch] = useState('');
@@ -423,6 +435,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                     <th className="p-3">عدد مرات التأخير</th>
                     <th className="p-3">إجمالي الدقائق</th>
                     <th className="p-3">حالة الانضباط</th>
+                    <th className="p-3 text-center">إصدار إشعار</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
@@ -468,6 +481,30 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full text-[10px] font-bold w-fit block">
                             دون 3 ساعات (ضمن المسموح)
                           </span>
+                        )}
+                      </td>
+                      <td className="p-3 text-center">
+                        {stat.totalLateMinutes >= 180 ? (
+                          <button
+                            onClick={() => openFormalNotice(stat.employee.id, isCritical ? 'deduction' : 'warning')}
+                            className={`px-2.5 py-1 rounded-lg text-[10px] font-bold inline-flex items-center gap-1 transition-colors ${
+                              isCritical 
+                                ? 'bg-rose-100 hover:bg-rose-200 text-rose-800 dark:bg-rose-900/50 dark:hover:bg-rose-900/80 dark:text-rose-200' 
+                                : 'bg-amber-100 hover:bg-amber-200 text-amber-800 dark:bg-amber-900/50 dark:hover:bg-amber-900/80 dark:text-amber-200'
+                            }`}
+                            title={isCritical ? "إصدار إشعار حسم رسمي جاهز" : "إصدار لفت نظر رسمي جاهز"}
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>{isCritical ? 'إشعار حسم' : 'لفت نظر'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => openFormalNotice(stat.employee.id, 'warning')}
+                            className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                            title="إصدار خطاب إشعار لفت نظر"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                          </button>
                         )}
                       </td>
                     </tr>
@@ -744,6 +781,15 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           </div>
 
           <button
+            onClick={() => openFormalNotice()}
+            className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+            title="إصدار خطاب لفت نظر رسمي أو إشعار حسم جاهز للطباعة"
+          >
+            <AlertTriangle className="w-4 h-4 text-white" />
+            <span>إصدار لفت نظر جاهز</span>
+          </button>
+
+          <button
             id="customize-dashboard-btn"
             onClick={() => setIsCustomizing(true)}
             className="px-3.5 py-2 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/80 text-emerald-800 dark:text-emerald-300 rounded-xl font-bold text-xs flex items-center gap-1.5 border border-emerald-200 dark:border-emerald-800/80 transition-colors shadow-2xs"
@@ -948,6 +994,14 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
               />
               <button
+                onClick={() => openFormalNotice()}
+                className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-colors shadow-sm"
+                title="إصدار خطاب لفت نظر رسمي أو إشعار حسم جاهز للطباعة"
+              >
+                <AlertTriangle className="w-4 h-4" />
+                <span>إصدار خطاب لفت نظر جاهز</span>
+              </button>
+              <button
                 onClick={handlePrint}
                 className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-colors shadow-sm"
               >
@@ -1012,6 +1066,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   <th className="p-4 border-b border-slate-200 dark:border-slate-700 text-center">أيام التأخير</th>
                   <th className="p-4 border-b border-slate-200 dark:border-slate-700 text-center">مجموع الدقائق</th>
                   <th className="p-4 border-b border-slate-200 dark:border-slate-700 text-center">حالة الانضباط</th>
+                  <th className="p-4 border-b border-slate-200 dark:border-slate-700 text-center">إصدار إشعار</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -1064,6 +1119,31 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                             </span>
                           )}
                         </div>
+                      </td>
+                      <td className="p-4 text-center">
+                        {stat.totalLateMinutes >= 180 ? (
+                          <button
+                            onClick={() => openFormalNotice(stat.employee.id, isCritical ? 'deduction' : 'warning')}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-xs ${
+                              isCritical 
+                                ? 'bg-rose-600 hover:bg-rose-700 text-white shadow-rose-900/20' 
+                                : 'bg-amber-600 hover:bg-amber-700 text-white shadow-amber-900/20'
+                            }`}
+                            title={isCritical ? "إصدار إشعار حسم رسمي جاهز" : "إصدار خطاب لفت نظر جاهز"}
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>{isCritical ? 'إشعار حسم' : 'لفت نظر'}</span>
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => openFormalNotice(stat.employee.id, 'warning')}
+                            className="p-2 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors inline-flex items-center gap-1"
+                            title="إصدار خطاب إشعار لفت نظر"
+                          >
+                            <FileText className="w-4 h-4" />
+                            <span className="text-[11px] font-bold">إصدار</span>
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -1584,6 +1664,18 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           )}
         </div>
       </PrintPreviewModal>
+
+      {/* Ready-Made Formal Notice Modal */}
+      <FormalNoticeModal
+        isOpen={isFormalNoticeOpen}
+        onClose={() => setIsFormalNoticeOpen(false)}
+        employees={employees}
+        attendanceRecords={attendanceRecords}
+        settings={settings}
+        defaultEmployeeId={noticeTargetEmployeeId}
+        defaultNoticeType={noticeTargetType}
+        selectedMonth={selectedMonth}
+      />
     </div>
   );
 };

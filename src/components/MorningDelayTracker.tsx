@@ -7,6 +7,7 @@ import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory,
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
+import { FormalNoticeModal } from './FormalNoticeModal';
 import {
   BarChart,
   Bar,
@@ -43,6 +44,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [isStatsPrintModalOpen, setIsStatsPrintModalOpen] = useState(false);
   const [noticeRecord, setNoticeRecord] = useState<MorningAttendanceRecord | null>(null);
+  const [isFormalNoticeOpen, setIsFormalNoticeOpen] = useState(false);
+  const [formalNoticeEmployeeId, setFormalNoticeEmployeeId] = useState<string | undefined>(undefined);
+  const [formalNoticeType, setFormalNoticeType] = useState<'warning' | 'deduction' | 'general' | undefined>(undefined);
+
+  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general') => {
+    setFormalNoticeEmployeeId(empId);
+    setFormalNoticeType(type);
+    setIsFormalNoticeOpen(true);
+  };
 
   // Single Entry Form Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -388,6 +398,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         >
           إحصائيات التأخير
         </button>
+
+        <button
+          onClick={() => openFormalNotice()}
+          className="mr-auto px-4 py-2 font-bold text-xs rounded-xl bg-amber-500 hover:bg-amber-600 text-white flex items-center gap-1.5 transition-colors shadow-xs"
+          title="إصدار خطاب لفت نظر رسمي أو إشعار حسم معتمد وجاهز للطباعة"
+        >
+          <AlertTriangle className="w-4 h-4 text-white" />
+          <span>إصدار لفت نظر جاهز</span>
+        </button>
       </div>
 
       {/* Mode 1: Gate Entry Quick Monitoring */}
@@ -650,7 +669,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <span className="font-bold text-slate-900">{record.employeeName}</span>
                         {isDeduction && (
                           <button
-                            onClick={() => setNoticeRecord(record)}
+                            onClick={() => openFormalNotice(record.employeeId, 'deduction')}
                             className="flex items-center gap-1 px-2 py-1 bg-rose-100 text-rose-700 hover:bg-rose-200 rounded-lg text-xs font-bold transition-colors"
                             title={`تجاوز التأخير 7 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار إشعار حسم`}
                           >
@@ -660,7 +679,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         )}
                         {isNotice && (
                           <button
-                            onClick={() => setNoticeRecord(record)}
+                            onClick={() => openFormalNotice(record.employeeId, 'warning')}
                             className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-bold transition-colors"
                             title={`تجاوز التأخير 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار لفت نظر`}
                           >
@@ -700,7 +719,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
-                          onClick={() => canTakeAction && setNoticeRecord(record)}
+                          onClick={() => canTakeAction && openFormalNotice(record.employeeId, totalDelay >= 420 ? 'deduction' : 'warning')}
                           className={`p-1 rounded ${totalDelay >= 420 ? 'hover:bg-rose-100 text-rose-600' : totalDelay >= 180 ? 'hover:bg-amber-100 text-amber-600' : 'text-slate-300 cursor-not-allowed'}`}
                           title={totalDelay >= 420 ? "إصدار إشعار حسم (تجاوز 7 ساعات)" : totalDelay >= 180 ? "إصدار إشعار لفت نظر (تجاوز 3 ساعات)" : `إجمالي التأخير لم يبلغ 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} ساعة و ${totalDelay % 60} دقيقة)`}
                           disabled={!canTakeAction}
@@ -1271,6 +1290,18 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         );
         })()
       )}
+
+      {/* Ready-Made Formal Notice Modal */}
+      <FormalNoticeModal
+        isOpen={isFormalNoticeOpen}
+        onClose={() => setIsFormalNoticeOpen(false)}
+        employees={employees}
+        attendanceRecords={attendanceRecords}
+        settings={settings}
+        defaultEmployeeId={formalNoticeEmployeeId}
+        defaultNoticeType={formalNoticeType}
+        selectedMonth={selectedDate.substring(0, 7)}
+      />
     </div>
   );
 };
