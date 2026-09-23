@@ -638,7 +638,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   const totalDelay = attendanceRecords
                     .filter(r => r.employeeId === record.employeeId)
                     .reduce((sum, r) => sum + r.delayMinutes, 0);
-                  const canIssueWarning = totalDelay >= 420;
+                  const isDeduction = totalDelay >= 420; // 7 hours: حسم
+                  const isNotice = totalDelay >= 180 && totalDelay < 420; // 3 hours: لفت نظر
+                  const canTakeAction = totalDelay >= 180;
 
                   return (
                   <tr key={record.id} className="hover:bg-slate-50 transition-colors">
@@ -646,14 +648,24 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-3">
                       <div className="flex items-center gap-2">
                         <span className="font-bold text-slate-900">{record.employeeName}</span>
-                        {canIssueWarning && (
+                        {isDeduction && (
                           <button
                             onClick={() => setNoticeRecord(record)}
                             className="flex items-center gap-1 px-2 py-1 bg-rose-100 text-rose-700 hover:bg-rose-200 rounded-lg text-xs font-bold transition-colors"
-                            title={`تجاوز التأخير 7 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} ساعة و ${totalDelay % 60} دقيقة) - انقر لإصدار لفت نظر`}
+                            title={`تجاوز التأخير 7 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار إشعار حسم`}
+                          >
+                            <AlertCircle className="w-3.5 h-3.5" />
+                            <span>حسم (7 س)</span>
+                          </button>
+                        )}
+                        {isNotice && (
+                          <button
+                            onClick={() => setNoticeRecord(record)}
+                            className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-bold transition-colors"
+                            title={`تجاوز التأخير 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار لفت نظر`}
                           >
                             <AlertTriangle className="w-3.5 h-3.5" />
-                            <span>لفت نظر</span>
+                            <span>لفت نظر (3 س)</span>
                           </button>
                         )}
                       </div>
@@ -688,10 +700,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
-                          onClick={() => canIssueWarning && setNoticeRecord(record)}
-                          className={`p-1 rounded ${canIssueWarning ? 'hover:bg-amber-100 text-amber-600' : 'text-slate-300 cursor-not-allowed'}`}
-                          title={canIssueWarning ? "إصدار لفت نظر" : `إجمالي التأخير لم يتجاوز 7 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} ساعة و ${totalDelay % 60} دقيقة)`}
-                          disabled={!canIssueWarning}
+                          onClick={() => canTakeAction && setNoticeRecord(record)}
+                          className={`p-1 rounded ${totalDelay >= 420 ? 'hover:bg-rose-100 text-rose-600' : totalDelay >= 180 ? 'hover:bg-amber-100 text-amber-600' : 'text-slate-300 cursor-not-allowed'}`}
+                          title={totalDelay >= 420 ? "إصدار إشعار حسم (تجاوز 7 ساعات)" : totalDelay >= 180 ? "إصدار إشعار لفت نظر (تجاوز 3 ساعات)" : `إجمالي التأخير لم يبلغ 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} ساعة و ${totalDelay % 60} دقيقة)`}
+                          disabled={!canTakeAction}
                         >
                           <AlertTriangle className="w-4 h-4" />
                         </button>
@@ -816,13 +828,13 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                               <div className="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden flex">
                                 <div 
                                   className={`h-2.5 rounded-full transition-all ${
-                                    stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                                    stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 180 ? 'bg-amber-500' : 'bg-emerald-500'
                                   }`} 
                                   style={{ width: `${percentage}%` }}
                                 ></div>
                               </div>
                               <div className="text-[10px] text-center mt-1 text-slate-500">
-                                {stat.totalDelay >= 420 ? 'تم تجاوز 7 ساعات' : stat.totalDelay >= 300 ? 'اقترب من لفت النظر' : 'ضمن الحد المقبول'}
+                                {stat.totalDelay >= 420 ? 'بلغ 7 ساعات (حسم)' : stat.totalDelay >= 180 ? 'بلغ 3 ساعات (لفت نظر)' : 'ضمن الحد المقبول'}
                               </div>
                             </td>
                           </tr>
@@ -1026,13 +1038,13 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden flex">
                         <div 
                           className={`h-1.5 rounded-full ${
-                            stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                            stat.totalDelay >= 420 ? 'bg-rose-600' : stat.totalDelay >= 180 ? 'bg-amber-500' : 'bg-emerald-500'
                           }`} 
                           style={{ width: `${percentage}%` }}
                         ></div>
                       </div>
                       <div className="text-[8px] text-center mt-0.5 text-slate-500">
-                        {stat.totalDelay >= 420 ? 'تم تجاوز 7 ساعات' : stat.totalDelay >= 300 ? 'اقترب من لفت النظر' : 'ضمن الحد المقبول'}
+                        {stat.totalDelay >= 420 ? 'بلغ 7 ساعات (حسم)' : stat.totalDelay >= 180 ? 'بلغ 3 ساعات (لفت نظر)' : 'ضمن الحد المقبول'}
                       </div>
                     </td>
                   </tr>
@@ -1102,13 +1114,16 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           const noticeTotalDelay = attendanceRecords
             .filter(r => r.employeeId === noticeRecord.employeeId)
             .reduce((sum, r) => sum + r.delayMinutes, 0);
+          const isDeduction = noticeTotalDelay >= 420;
             
           return (
         <div id="warning-notice-modal" className="fixed inset-0 z-[999] flex items-center justify-center bg-slate-900/80 p-4">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-2xl">
             {/* Header / Action Bar (Hidden on Print) */}
             <div className="p-4 bg-slate-50 border-b border-slate-200 flex justify-between items-center sticky top-0 z-10 print-hidden-bar">
-              <h3 className="font-bold text-slate-800">إشعار لفت نظر</h3>
+              <h3 className="font-bold text-slate-800">
+                {isDeduction ? 'إشعار حسم لتجاوز 7 ساعات تأخير' : 'إشعار لفت نظر لتجاوز 3 ساعات تأخير'}
+              </h3>
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -1123,7 +1138,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                       printWindow.document.write(`
                         <html dir="rtl" lang="ar">
                           <head>
-                            <title>إشعار لفت نظر</title>
+                            <title>${isDeduction ? 'إشعار حسم لتجاوز ساعات التأخير' : 'إشعار لفت نظر لتجاوز ساعات التأخير'}</title>
                             <meta charset="utf-8">
                             <script src="https://cdn.tailwindcss.com"></script>
                             <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -1194,13 +1209,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 </div>
                 <div className="space-y-1 font-bold text-slate-800 text-sm text-left">
                   <p>التاريخ: {getDualDateString(noticeRecord.date)}</p>
-                  <p>الموضوع: لفت نظر</p>
+                  <p>الموضوع: {isDeduction ? 'إشعار حسم لتجاوز 7 ساعات تأخير' : 'لفت نظر لتجاوز 3 ساعات تأخير'}</p>
                 </div>
               </div>
 
               {/* Title */}
               <div className="text-center space-y-2 pb-4">
-                <h2 className="text-2xl font-bold text-slate-900 border-b-2 border-slate-900 inline-block pb-2">إشعار لفت نظر</h2>
+                <h2 className="text-2xl font-bold text-slate-900 border-b-2 border-slate-900 inline-block pb-2">
+                  {isDeduction ? 'إشعار حسم لتجاوز ساعات التأخير (7 ساعات)' : 'إشعار لفت نظر لتجاوز ساعات التأخير (3 ساعات)'}
+                </h2>
               </div>
               
               <div className="space-y-6 text-slate-900 text-lg leading-relaxed">
@@ -1209,12 +1226,29 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 <p>السلام عليكم ورحمة الله وبركاته،</p>
                 
                 <p className="text-justify leading-loose">
-                  نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وتراكم التأخيرات لتصل إلى <span className="font-bold px-1">{Math.floor(noticeTotalDelay / 60)} ساعة و {noticeTotalDelay % 60} دقيقة</span> خلال الفترة الماضية (7 ساعات فأكثر)، 
-                  حيث كان آخر تأخير مسجل في يوم <span className="font-bold px-1">{getDualDateString(noticeRecord.date)}</span>.
+                  {isDeduction ? (
+                    <>
+                      نظراً لتجاوزكم الحد النظامي المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي <span className="font-bold px-1">{Math.floor(noticeTotalDelay / 60)} ساعة و {noticeTotalDelay % 60} دقيقة</span> خلال الفترة الماضية (بلوغ 7 ساعات فأكثر والموجبة للحسم النظامي)، 
+                      حيث كان آخر تأخير مسجل في يوم <span className="font-bold px-1">{getDualDateString(noticeRecord.date)}</span>.
+                    </>
+                  ) : (
+                    <>
+                      نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي <span className="font-bold px-1">{Math.floor(noticeTotalDelay / 60)} ساعة و {noticeTotalDelay % 60} دقيقة</span> خلال الفترة الماضية (بلوغ 3 ساعات والموجبة للفت النظر)، 
+                      حيث كان آخر تأخير مسجل في يوم <span className="font-bold px-1">{getDualDateString(noticeRecord.date)}</span>.
+                    </>
+                  )}
                 </p>
 
                 <p className="text-justify leading-loose">
-                  عليه، نأمل منكم الحرص والالتزام بمواعيد الدوام الرسمي وفقاً للأنظمة والتعليمات المنظمة لذلك، وتفادي تكرار ذلك مستقبلاً لضمان سير العملية التعليمية والإدارية بالشكل المطلوب.
+                  {isDeduction ? (
+                    <>
+                      عليه، نود إحاطتكم بأنه سيتم استكمال الإجراءات النظامية المعتمدة بالحسم وفقاً للأنظمة واللوائح الوزارية المنظمة للانضباط الوظيفي، ونأمل منكم التقيد التام بمواعيد الدوام الرسمي.
+                    </>
+                  ) : (
+                    <>
+                      عليه، نأمل منكم الحرص والالتزام بمواعيد الدوام الرسمي وفقاً للأنظمة والتعليمات المنظمة لذلك، وتفادي تكرار ذلك مستقبلاً لضمان سير العملية التعليمية والإدارية وتجنب الإجراءات النظامية المترتبة عند بلوغ 7 ساعات (الحسم).
+                    </>
+                  )}
                 </p>
 
                 <p>وتقبلوا تحياتنا،،،</p>

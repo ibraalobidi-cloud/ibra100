@@ -590,18 +590,18 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                       <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
                         <div
                           className={`h-full transition-all ${
-                            totalLateMins >= 420 ? 'bg-rose-500' : totalLateMins >= 300 ? 'bg-amber-500' : 'bg-emerald-500'
+                            totalLateMins >= 420 ? 'bg-rose-500' : totalLateMins >= 180 ? 'bg-amber-500' : 'bg-emerald-500'
                           }`}
                           style={{ width: `${Math.min((totalLateMins / 420) * 100, 100)}%` }}
                         />
                       </div>
                       {totalLateMins >= 420 ? (
                         <p className="text-[10px] text-rose-600 mt-1.5 font-bold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" /> تم تجاوز الحد المسموح (7 ساعات)
+                          <AlertCircle className="w-3 h-3" /> تجاوز 7 ساعات (حسم)
                         </p>
-                      ) : totalLateMins >= 300 ? (
+                      ) : totalLateMins >= 180 ? (
                         <p className="text-[10px] text-amber-600 mt-1.5 font-bold flex items-center gap-1">
-                          <AlertCircle className="w-3 h-3" /> اقترب من حد لفت النظر (7 ساعات)
+                          <AlertCircle className="w-3 h-3" /> تجاوز 3 ساعات (لفت نظر)
                         </p>
                       ) : null}
                     </div>

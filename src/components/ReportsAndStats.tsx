@@ -81,7 +81,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 }) => {
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
   const [activeTab, setActiveTab] = useState<'dashboard' | 'monthly_report' | 'no_checkout_report'>('dashboard');
-  const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'within_limit'>('all');
+  const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'warning' | 'within_limit'>('all');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState<'delays' | 'no_checkout'>('delays');
   const [isCustomizing, setIsCustomizing] = useState(false);
@@ -429,28 +429,35 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   {employeeDelayStats
                   .filter(stat => {
                     if (delayFilter === 'critical') return stat.totalLateMinutes >= 420;
-                    if (delayFilter === 'within_limit') return stat.totalLateMinutes < 420;
+                    if (delayFilter === 'warning') return stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420;
+                    if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                     return true;
                   })
                   .map(stat => {
-                    const isCritical = stat.totalLateMinutes >= 420;
+                    const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
+                    const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
                     return (
-                    <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50 dark:bg-rose-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`}>
-                      <td className={`p-3 font-bold ${isCritical ? 'text-rose-900 dark:text-rose-300' : 'text-slate-900 dark:text-slate-100'}`}>{stat.employee.name}</td>
-                      <td className={`p-3 ${isCritical ? 'text-rose-700 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                    <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50 dark:bg-rose-900/20' : isWarning ? 'bg-amber-50/60 dark:bg-amber-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`}>
+                      <td className={`p-3 font-bold ${isCritical ? 'text-rose-900 dark:text-rose-300' : isWarning ? 'text-amber-900 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'}`}>{stat.employee.name}</td>
+                      <td className={`p-3 ${isCritical ? 'text-rose-700 dark:text-rose-400' : isWarning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}`}>
                         {ROLE_LABELS[stat.employee.role]} • {stat.employee.subject}
                       </td>
-                      <td className={`p-3 font-bold font-mono ${isCritical ? 'text-rose-800 dark:text-rose-300' : 'text-slate-800 dark:text-slate-200'}`}>
+                      <td className={`p-3 font-bold font-mono ${isCritical ? 'text-rose-800 dark:text-rose-300' : isWarning ? 'text-amber-800 dark:text-amber-300' : 'text-slate-800 dark:text-slate-200'}`}>
                         {stat.totalLateDays} يوم
                       </td>
-                      <td className={`p-3 font-bold font-mono ${isCritical ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                      <td className={`p-3 font-bold font-mono ${isCritical ? 'text-rose-700 dark:text-rose-400' : isWarning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
                         {formatMinutes(stat.totalLateMinutes)}
                       </td>
                       <td className="p-3">
                         {isCritical ? (
                           <span className="bg-rose-200 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit">
                             <AlertCircle className="w-3 h-3" />
-                            تجاوز 7 ساعات (إنذار)
+                            تجاوز 7 ساعات (حسم)
+                          </span>
+                        ) : isWarning ? (
+                          <span className="bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit">
+                            <AlertTriangle className="w-3 h-3" />
+                            تجاوز 3 ساعات (لفت نظر)
                           </span>
                         ) : stat.totalLateMinutes === 0 ? (
                           <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-2.5 py-1 rounded-full text-[10px] font-bold flex items-center gap-1 w-fit">
@@ -459,7 +466,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           </span>
                         ) : (
                           <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full text-[10px] font-bold w-fit block">
-                            لديه تأخيرات
+                            دون 3 ساعات (ضمن المسموح)
                           </span>
                         )}
                       </td>
@@ -967,21 +974,29 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   onClick={() => setDelayFilter('critical')}
                   className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${delayFilter === 'critical' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
-                  متجاوزين 7 ساعات
+                  تجاوز 7 ساعات (حسم)
+                </button>
+                <button
+                  onClick={() => setDelayFilter('warning')}
+                  className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${delayFilter === 'warning' ? 'bg-amber-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                >
+                  تجاوز 3 ساعات (لفت نظر)
                 </button>
                 <button
                   onClick={() => setDelayFilter('within_limit')}
                   className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${delayFilter === 'within_limit' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
-                  ضمن الحد
+                  ضمن الحد (دون 3 س)
                 </button>
               </div>
             </div>
             {delayFilter !== 'all' && (
               <span className="text-[11px] font-bold text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700">
                 {delayFilter === 'critical' 
-                  ? `عدد المتجاوزين: ${employeeDelayStats.filter(s => s.totalLateMinutes >= 420).length} موظف`
-                  : `عدد المتأخرين (ضمن الحد): ${employeeDelayStats.filter(s => s.totalLateMinutes < 420).length} موظف`}
+                  ? `عدد المستحقين للحسم (7 ساعات فأكثر): ${employeeDelayStats.filter(s => s.totalLateMinutes >= 420).length} موظف`
+                  : delayFilter === 'warning'
+                  ? `عدد المستحقين للفت النظر (3 إلى 7 ساعات): ${employeeDelayStats.filter(s => s.totalLateMinutes >= 180 && s.totalLateMinutes < 420).length} موظف`
+                  : `عدد الملتزمين ضمن الحد (دون 3 ساعات): ${employeeDelayStats.filter(s => s.totalLateMinutes < 180).length} موظف`}
               </span>
             )}
           </div>
@@ -1003,24 +1018,26 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 {employeeDelayStats
                   .filter(stat => {
                     if (delayFilter === 'critical') return stat.totalLateMinutes >= 420;
-                    if (delayFilter === 'within_limit') return stat.totalLateMinutes < 420;
+                    if (delayFilter === 'warning') return stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420;
+                    if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                     return true;
                   })
                   .map((stat, index) => {
-                  const isCritical = stat.totalLateMinutes >= 420; // 7 hours
+                  const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
+                  const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
                   return (
-                    <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50 dark:bg-rose-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`}>
+                    <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50 dark:bg-rose-900/20' : isWarning ? 'bg-amber-50/60 dark:bg-amber-900/20' : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'}`}>
                       <td className="p-4 text-slate-500 dark:text-slate-400 font-mono font-bold text-center w-12">{index + 1}</td>
-                      <td className={`p-4 font-bold ${isCritical ? 'text-rose-900 dark:text-rose-300' : 'text-slate-900 dark:text-slate-100'}`}>
+                      <td className={`p-4 font-bold ${isCritical ? 'text-rose-900 dark:text-rose-300' : isWarning ? 'text-amber-900 dark:text-amber-300' : 'text-slate-900 dark:text-slate-100'}`}>
                         {stat.employee.name}
                       </td>
-                      <td className={`p-4 ${isCritical ? 'text-rose-700 dark:text-rose-400' : 'text-slate-600 dark:text-slate-400'}`}>
+                      <td className={`p-4 ${isCritical ? 'text-rose-700 dark:text-rose-400' : isWarning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-600 dark:text-slate-400'}`}>
                         {ROLE_LABELS[stat.employee.role]} • {stat.employee.subject}
                       </td>
-                      <td className={`p-4 text-center font-bold font-mono ${isCritical ? 'text-rose-800 dark:text-rose-300' : 'text-slate-800 dark:text-slate-200'}`}>
+                      <td className={`p-4 text-center font-bold font-mono ${isCritical ? 'text-rose-800 dark:text-rose-300' : isWarning ? 'text-amber-800 dark:text-amber-300' : 'text-slate-800 dark:text-slate-200'}`}>
                         {stat.totalLateDays} يوم
                       </td>
-                      <td className={`p-4 text-center font-bold font-mono ${isCritical ? 'text-rose-700 dark:text-rose-400' : 'text-amber-700 dark:text-amber-400'}`}>
+                      <td className={`p-4 text-center font-bold font-mono ${isCritical ? 'text-rose-700 dark:text-rose-400' : isWarning ? 'text-amber-700 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
                         {formatMinutes(stat.totalLateMinutes)}
                       </td>
                       <td className="p-4 text-center">
@@ -1028,7 +1045,12 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                           {isCritical ? (
                             <span className="bg-rose-200 dark:bg-rose-900/60 text-rose-900 dark:text-rose-200 px-3 py-1.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1.5 w-fit">
                               <AlertCircle className="w-3.5 h-3.5" />
-                              تجاوز 7 ساعات (إنذار)
+                              تجاوز 7 ساعات (حسم)
+                            </span>
+                          ) : isWarning ? (
+                            <span className="bg-amber-200 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-3 py-1.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1.5 w-fit">
+                              <AlertTriangle className="w-3.5 h-3.5" />
+                              تجاوز 3 ساعات (لفت نظر)
                             </span>
                           ) : stat.totalLateMinutes === 0 ? (
                             <span className="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 px-3 py-1.5 rounded-lg text-[10px] font-extrabold flex items-center gap-1.5 w-fit">
@@ -1037,8 +1059,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                             </span>
                           ) : (
                             <span className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-3 py-1.5 rounded-lg text-[10px] font-bold flex items-center gap-1.5 w-fit">
-                              <CheckCircle className="w-3.5 h-3.5" />
-                              لديه تأخيرات
+                              <CheckCircle className="w-3.5 h-3.5 text-slate-400" />
+                              دون 3 ساعات (ضمن المسموح)
                             </span>
                           )}
                         </div>
@@ -1522,30 +1544,34 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                         <th className="p-3 border-b border-slate-300">اسم الموظف</th>
                         <th className="p-3 border-b border-slate-300">عدد أيام التأخير</th>
                         <th className="p-3 border-b border-slate-300">مجموع الدقائق</th>
-                        <th className="p-3 border-b border-slate-300 text-center">الحالة التكليفية والحد المسموح (120 د)</th>
+                        <th className="p-3 border-b border-slate-300 text-center">حالة الانضباط (3 س لفت نظر / 7 س حسم)</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
                       {employeeDelayStats
                       .filter(stat => {
                         if (delayFilter === 'critical') return stat.totalLateMinutes >= 420;
-                        if (delayFilter === 'within_limit') return stat.totalLateMinutes < 420;
+                        if (delayFilter === 'warning') return stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420;
+                        if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                         return true;
                       })
                       .map(stat => {
-                        const isCritical = stat.totalLateMinutes >= 420;
+                        const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
+                        const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
                         return (
-                        <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50' : 'hover:bg-slate-50/50'}`}>
-                          <td className={`p-3 font-bold ${isCritical ? 'text-rose-900' : 'text-slate-900'}`}>{stat.employee.name}</td>
-                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{stat.totalLateDays} يوم</td>
-                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : 'text-slate-700'}`}>{formatMinutes(stat.totalLateMinutes)}</td>
+                        <tr key={stat.employee.id} className={`transition-colors ${isCritical ? 'bg-rose-50' : isWarning ? 'bg-amber-50/60' : 'hover:bg-slate-50/50'}`}>
+                          <td className={`p-3 font-bold ${isCritical ? 'text-rose-900' : isWarning ? 'text-amber-900' : 'text-slate-900'}`}>{stat.employee.name}</td>
+                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : isWarning ? 'text-amber-800' : 'text-slate-700'}`}>{stat.totalLateDays} يوم</td>
+                          <td className={`p-3 font-mono font-semibold ${isCritical ? 'text-rose-800' : isWarning ? 'text-amber-800' : 'text-slate-700'}`}>{formatMinutes(stat.totalLateMinutes)}</td>
                           <td className="p-3 text-center">
                             {isCritical ? (
-                              <span className="px-2.5 py-1 bg-rose-200 text-rose-900 font-extrabold rounded-lg text-[10px]">تجاوز 7 ساعات (إنذار)</span>
+                              <span className="px-2.5 py-1 bg-rose-200 text-rose-900 font-extrabold rounded-lg text-[10px]">تجاوز 7 ساعات (حسم)</span>
+                            ) : isWarning ? (
+                              <span className="px-2.5 py-1 bg-amber-200 text-amber-900 font-extrabold rounded-lg text-[10px]">تجاوز 3 ساعات (لفت نظر)</span>
                             ) : stat.totalLateMinutes === 0 ? (
                               <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 font-extrabold rounded-lg text-[10px]">منضبط تماماً</span>
                             ) : (
-                              <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">لديه تأخيرات</span>
+                              <span className="px-2.5 py-1 bg-slate-100 text-slate-800 font-extrabold rounded-lg text-[10px]">دون 3 ساعات (ضمن المسموح)</span>
                             )}
                           </td>
                         </tr>
