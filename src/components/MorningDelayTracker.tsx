@@ -46,9 +46,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const [noticeRecord, setNoticeRecord] = useState<MorningAttendanceRecord | null>(null);
   const [isFormalNoticeOpen, setIsFormalNoticeOpen] = useState(false);
   const [formalNoticeEmployeeId, setFormalNoticeEmployeeId] = useState<string | undefined>(undefined);
-  const [formalNoticeType, setFormalNoticeType] = useState<'warning' | 'deduction' | 'general' | undefined>(undefined);
+  const [formalNoticeType, setFormalNoticeType] = useState<'warning' | 'deduction' | 'general' | 'no_checkout' | undefined>(undefined);
 
-  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general') => {
+  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general' | 'no_checkout') => {
     setFormalNoticeEmployeeId(empId);
     setFormalNoticeType(type);
     setIsFormalNoticeOpen(true);
@@ -585,6 +585,19 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <LogOut className="w-3.5 h-3.5" />
                         <span>{record?.status === 'no_checkout' ? 'لم يسجل انصراف' : 'عدم تسجيل انصراف'}</span>
                       </button>
+
+                      {/* Notice button for unrecorded checkout */}
+                      {record?.status === 'no_checkout' && (
+                        <button
+                          type="button"
+                          onClick={() => openFormalNotice(emp.id, 'no_checkout')}
+                          className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors shadow-2xs cursor-pointer"
+                          title="إصدار خطاب لفت نظر وزاري لعدم تسجيل الانصراف"
+                        >
+                          <FileText className="w-3.5 h-3.5" />
+                          <span>لفت نظر</span>
+                        </button>
+                      )}
 
                       {/* Quick Edit Trigger */}
                       {record && (

@@ -13,7 +13,8 @@ interface FormalNoticeModalProps {
   attendanceRecords: MorningAttendanceRecord[];
   settings: SchoolSettings;
   defaultEmployeeId?: string;
-  defaultNoticeType?: 'warning' | 'deduction' | 'general';
+  defaultNoticeType?: 'warning' | 'deduction' | 'general' | 'no_checkout';
+  defaultRecordDate?: string;
   selectedMonth?: string;
 }
 
@@ -25,11 +26,27 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   settings,
   defaultEmployeeId,
   defaultNoticeType,
+  defaultRecordDate,
   selectedMonth
 }) => {
+  // Helper for unrecorded checkouts
+  const isRecordNoCheckout = (r: MorningAttendanceRecord) => {
+    if (r.status === 'no_checkout' || (r as any).hasNoCheckout) return true;
+    if (r.status !== 'absent' && (!r.departureTime || r.departureTime.trim() === '')) {
+      return true;
+    }
+    return false;
+  };
+
   // Pre-select employee
   const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>(() => {
     if (defaultEmployeeId) return defaultEmployeeId;
+    if (defaultNoticeType === 'no_checkout') {
+      const firstNoCheckout = employees.find(emp => {
+        return attendanceRecords.some(r => r.employeeId === emp.id && isRecordNoCheckout(r));
+      });
+      if (firstNoCheckout) return firstNoCheckout.id;
+    }
     // or select first employee who has >= 180 mins delay
     const firstWarning = employees.find(emp => {
       const lateMins = attendanceRecords
@@ -47,6 +64,9 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   // Employee delays in selected month or all
   const [periodFilter, setPeriodFilter] = useState<'month' | 'all'>(selectedMonth ? 'month' : 'all');
 
+  // Specific violation date if issued for a single day
+  const [specificDate, setSpecificDate] = useState<string | undefined>(defaultRecordDate);
+
   const employeeRecords = useMemo(() => {
     if (!selectedEmployeeId) return [];
     return attendanceRecords.filter(r => {
@@ -59,41 +79,65 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
     }).sort((a, b) => b.date.localeCompare(a.date));
   }, [attendanceRecords, selectedEmployeeId, periodFilter, selectedMonth]);
 
+  // Unrecorded checkout records for selected employee
+  const employeeNoCheckoutRecords = useMemo(() => {
+    if (!selectedEmployeeId) return [];
+    return attendanceRecords.filter(r => {
+      if (r.employeeId !== selectedEmployeeId) return false;
+      if (!isRecordNoCheckout(r)) return false;
+      if (periodFilter === 'month' && selectedMonth) {
+        return r.date.startsWith(selectedMonth);
+      }
+      return true;
+    }).sort((a, b) => b.date.localeCompare(a.date));
+  }, [attendanceRecords, selectedEmployeeId, periodFilter, selectedMonth]);
+
   const totalLateMinutes = useMemo(() => {
     return employeeRecords.reduce((sum, r) => sum + r.delayMinutes, 0);
   }, [employeeRecords]);
 
-  // Notice Type: 'warning' (3h), 'deduction' (7h), 'general'
-  const [noticeType, setNoticeType] = useState<'warning' | 'deduction' | 'general'>(() => {
+  // Notice Type: 'warning' (3h), 'deduction' (7h), 'no_checkout', 'general'
+  const [noticeType, setNoticeType] = useState<'warning' | 'deduction' | 'general' | 'no_checkout'>(() => {
     if (defaultNoticeType) return defaultNoticeType;
     if (totalLateMinutes >= 420) return 'deduction';
     return 'warning';
   });
 
-  // Auto-switch notice type when employee changes if not explicitly overridden
+  // Auto-switch notice type when employee changes if not explicitly set to no_checkout
   const handleEmployeeChange = (empId: string) => {
     setSelectedEmployeeId(empId);
-    const late = attendanceRecords
-      .filter(r => r.employeeId === empId)
-      .reduce((sum, r) => sum + r.delayMinutes, 0);
-    if (late >= 420) {
-      setNoticeType('deduction');
-    } else {
-      setNoticeType('warning');
+    if (noticeType !== 'no_checkout') {
+      const late = attendanceRecords
+        .filter(r => r.employeeId === empId)
+        .reduce((sum, r) => sum + r.delayMinutes, 0);
+      if (late >= 420) {
+        setNoticeType('deduction');
+      } else {
+        setNoticeType('warning');
+      }
     }
   };
 
   // Editable fields
-  const [referenceNumber, setReferenceNumber] = useState(`ل-ن/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`);
+  const [referenceNumber, setReferenceNumber] = useState(() => {
+    const prefix = defaultNoticeType === 'no_checkout' ? 'ل-ن-ص' : 'ل-ن';
+    return `${prefix}/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
+  });
   const [issueDate, setIssueDate] = useState(new Date().toISOString().substring(0, 10));
   const [customDirective, setCustomDirective] = useState('');
   const [showTableDetails, setShowTableDetails] = useState(true);
   const [copied, setCopied] = useState(false);
 
-  // Sync state if defaultEmployeeId changes
+  // Sync state if props change
   React.useEffect(() => {
     if (defaultEmployeeId) {
       setSelectedEmployeeId(defaultEmployeeId);
+    }
+    if (defaultNoticeType) {
+      setNoticeType(defaultNoticeType);
+      const prefix = defaultNoticeType === 'no_checkout' ? 'ل-ن-ص' : 'ل-ن';
+      setReferenceNumber(`${prefix}/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`);
+    } else if (defaultEmployeeId) {
       const late = attendanceRecords
         .filter(r => r.employeeId === defaultEmployeeId)
         .reduce((sum, r) => sum + r.delayMinutes, 0);
@@ -103,7 +147,10 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
         setNoticeType('warning');
       }
     }
-  }, [defaultEmployeeId, attendanceRecords]);
+    if (defaultRecordDate) {
+      setSpecificDate(defaultRecordDate);
+    }
+  }, [defaultEmployeeId, defaultNoticeType, defaultRecordDate, attendanceRecords]);
 
   if (!isOpen) return null;
 
@@ -111,9 +158,12 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   const minutes = totalLateMinutes % 60;
   const isDeduction = noticeType === 'deduction';
   const isGeneral = noticeType === 'general';
+  const isNoCheckout = noticeType === 'no_checkout';
 
   const defaultDirectiveText = isDeduction
     ? 'عليه، نود إحاطتكم بأنه سيتم استكمال الإجراءات النظامية بالرفع بالحسم المباشر من الراتب وفقاً للائحة الانضباط الوظيفي لوزارة التعليم، ونأمل منكم التقيد التام بمواعيد الحضور والانصراف مستقبلاً تفادياً للإجراءات الأشد.'
+    : isNoCheckout
+    ? 'عليه، يُلفت نظركم إلى وجوب الالتزام التام بتسجيل وتوثيق بصمة الانصراف يومياً في وقتها المحدد وفق خطة الدوام الرسمي، وفي حال وجود عذر طارئ يرجى إشعار إدارة المدرسة خطياً أو عبر القنوات المعتمدة فوراً، تفادياً لتطبيق الإجراءات النظامية المترتبة على ذلك واعتبار الانصراف مبكراً أو غياباً جزئياً.'
     : isGeneral
     ? 'عليه، نأمل منكم الالتزام التام والتقيد بالتعليمات والأنظمة المعتمدة لضمان انتظام سير العملية التعليمية والإدارية بالشكل المطلوب.'
     : 'عليه، يُلفت نظركم إلى وجوب الالتزام التام بمواعيد الدوام الرسمي والحضور المبكر قبل بداية الاصطفاف، تفادياً لتطبيق الإجراءات النظامية المترتبة عند بلوغ 7 ساعات تأخير والمتمثلة في الرفع بالحسم المباشر من الراتب.';
@@ -122,10 +172,24 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
 
   // Generate plain text for WhatsApp or Copy
   const generatePlainText = () => {
+    const noticeTitle = isDeduction 
+      ? 'إشعار حسم لتجاوز ساعات التأخير (7 ساعات)' 
+      : isNoCheckout
+      ? 'إشعار لفت نظر بشأن عدم تسجيل الانصراف'
+      : isGeneral 
+      ? 'خطاب لفت نظر إداري' 
+      : 'إشعار لفت نظر لتجاوز ساعات التأخير (3 ساعات)';
+
+    const bodyReason = isNoCheckout
+      ? `نظراً لعدم قيامكم بتوثيق وإثبات وقت الانصراف في نظام البصمة / سجل الدوام الرسمي${specificDate ? ` بتاريخ (${specificDate})` : ` لعدد (${employeeNoCheckoutRecords.length || 1} مرات)`}${selectedMonth ? ` لشهر ${selectedMonth}` : ''}، وحيث إن عدم إثبات الانصراف يُعد مخالفة للتعليمات المنظمة لضبط الدوام الرسمي.`
+      : !isGeneral 
+      ? `نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي (${hours} ساعة و ${minutes} دقيقة) موزعة على (${employeeRecords.length}) يوماً${selectedMonth ? ` لشهر ${selectedMonth}` : ''}.` 
+      : 'بشأن انتظام العمل والتقيد بالواجبات الوظيفية المقررة.';
+
     return `*المملكة العربية السعودية - وزارة التعليم*
 *مدرسة: ${settings.schoolName}*
 ---------------------------------------
-*${isDeduction ? 'إشعار حسم لتجاوز ساعات التأخير (7 ساعات)' : isGeneral ? 'خطاب لفت نظر إداري' : 'إشعار لفت نظر لتجاوز ساعات التأخير (3 ساعات)'}*
+*${noticeTitle}*
 *رقم القيد:* ${referenceNumber}
 *التاريخ:* ${issueDate}
 
@@ -133,7 +197,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
 الوظيفة: ${selectedEmployee ? ROLE_LABELS[selectedEmployee.role] : ''} (${selectedEmployee?.subject || ''})
 
 السلام عليكم ورحمة الله وبركاته،، وبعد:
-${!isGeneral ? `نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي (${hours} ساعة و ${minutes} دقيقة) موزعة على (${employeeRecords.length}) يوماً${selectedMonth ? ` لشهر ${selectedMonth}` : ''}.` : 'بشأن انتظام العمل والتقيد بالواجبات الوظيفية المقررة.'}
+${bodyReason}
 
 ${finalDirective}
 
@@ -176,7 +240,7 @@ ${finalDirective}
       <!DOCTYPE html>
       <html dir="rtl" lang="ar">
         <head>
-          <title>${isDeduction ? 'إشعار حسم' : 'إشعار لفت نظر'} - ${selectedEmployee?.name || ''}</title>
+          <title>${isDeduction ? 'إشعار حسم' : isNoCheckout ? 'لفت نظر عدم تسجيل انصراف' : isGeneral ? 'خطاب لفت نظر إداري' : 'إشعار لفت نظر'} - ${selectedEmployee?.name || ''}</title>
           <meta charset="utf-8">
           <script src="https://cdn.tailwindcss.com"></script>
           <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -221,14 +285,28 @@ ${finalDirective}
         {/* Top Modal Controls Header */}
         <div className="p-4 sm:p-5 bg-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
-            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-lg ${isDeduction ? 'bg-rose-600' : 'bg-amber-500'}`}>
+            <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-lg ${
+              isDeduction 
+                ? 'bg-rose-600' 
+                : isNoCheckout
+                ? 'bg-purple-600'
+                : 'bg-amber-500'
+            }`}>
               <FileText className="w-5 h-5 text-white" />
             </div>
             <div>
               <h2 className="text-base sm:text-lg font-black flex items-center gap-2">
                 <span>إصدار خطاب إشعار رسمي جاهز</span>
-                <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${isDeduction ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'}`}>
-                  {isDeduction ? 'حسم (7 ساعات)' : isGeneral ? 'لفت نظر عام' : 'لفت نظر (3 ساعات)'}
+                <span className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold ${
+                  isDeduction 
+                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30' 
+                    : isNoCheckout
+                    ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30'
+                    : isGeneral 
+                    ? 'bg-slate-700 text-slate-300 border border-slate-600' 
+                    : 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                }`}>
+                  {isDeduction ? 'حسم (7 ساعات)' : isNoCheckout ? 'عدم تسجيل انصراف' : isGeneral ? 'لفت نظر عام' : 'لفت نظر (3 ساعات)'}
                 </span>
               </h2>
               <p className="text-xs text-slate-300">نموذج وزاري رسمي معتمد جاهز للطباعة والتوثيق والمشاركة الفورية</p>
@@ -282,6 +360,14 @@ ${finalDirective}
               className="w-full bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-2 text-xs font-bold text-slate-800 dark:text-slate-200 focus:ring-2 focus:ring-blue-500"
             >
               {employees.map(emp => {
+                if (isNoCheckout) {
+                  const noCheckoutCount = attendanceRecords.filter(r => r.employeeId === emp.id && isRecordNoCheckout(r)).length;
+                  return (
+                    <option key={emp.id} value={emp.id}>
+                      {emp.name} {noCheckoutCount > 0 ? `(${noCheckoutCount} عدم انصراف)` : ''}
+                    </option>
+                  );
+                }
                 const late = attendanceRecords
                   .filter(r => r.employeeId === emp.id)
                   .reduce((sum, r) => sum + r.delayMinutes, 0);
@@ -297,25 +383,33 @@ ${finalDirective}
           {/* Notice Type */}
           <div>
             <label className="block font-bold text-slate-700 dark:text-slate-300 mb-1">نوع الإشعار:</label>
-            <div className="flex bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-1 gap-1">
+            <div className="grid grid-cols-2 gap-1 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl p-1">
               <button
                 type="button"
                 onClick={() => setNoticeType('warning')}
-                className={`flex-1 py-1 rounded-lg font-bold text-[11px] transition-colors ${noticeType === 'warning' ? 'bg-amber-500 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'warning' ? 'bg-amber-500 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               >
                 لفت نظر (3 س)
               </button>
               <button
                 type="button"
                 onClick={() => setNoticeType('deduction')}
-                className={`flex-1 py-1 rounded-lg font-bold text-[11px] transition-colors ${noticeType === 'deduction' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'deduction' ? 'bg-rose-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               >
                 حسم (7 س)
               </button>
               <button
                 type="button"
+                onClick={() => setNoticeType('no_checkout')}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'no_checkout' ? 'bg-purple-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                title="إشعار لفت نظر للموظف لعدم تسجيل الانصراف"
+              >
+                عدم انصراف
+              </button>
+              <button
+                type="button"
                 onClick={() => setNoticeType('general')}
-                className={`flex-1 py-1 rounded-lg font-bold text-[11px] transition-colors ${noticeType === 'general' ? 'bg-slate-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'general' ? 'bg-slate-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               >
                 عام
               </button>
@@ -398,7 +492,13 @@ ${finalDirective}
               <div className="space-y-1 font-bold text-slate-800 text-xs sm:text-sm text-left">
                 <p>الرقم: <span className="font-mono font-black">{referenceNumber}</span></p>
                 <p>التاريخ: <span className="font-mono">{getDualDateString(issueDate)}</span></p>
-                <p>المرفقات: <span className="font-semibold">{showTableDetails && employeeRecords.length > 0 ? `سجل تأخير (${employeeRecords.length} يوم)` : 'لا يوجد'}</span></p>
+                <p>المرفقات: <span className="font-semibold">
+                  {showTableDetails 
+                    ? (isNoCheckout 
+                        ? (employeeNoCheckoutRecords.length > 0 ? `سجل عدم تسجيل انصراف (${employeeNoCheckoutRecords.length} حالة)` : 'لا يوجد')
+                        : (employeeRecords.length > 0 ? `سجل تأخير (${employeeRecords.length} يوم)` : 'لا يوجد'))
+                    : 'لا يوجد'}
+                </span></p>
               </div>
             </div>
 
@@ -408,6 +508,8 @@ ${finalDirective}
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-wide">
                   {isDeduction 
                     ? 'إشعار حسم لتجاوز ساعات التأخير (7 ساعات)' 
+                    : isNoCheckout
+                    ? 'إشعار لفت نظر بشأن عدم تسجيل الانصراف'
                     : isGeneral 
                     ? 'خطاب لفت نظر إداري' 
                     : 'إشعار لفت نظر لتجاوز ساعات التأخير (3 ساعات)'}
@@ -416,6 +518,10 @@ ${finalDirective}
               <p className="text-xs font-bold text-slate-500">
                 {isDeduction 
                   ? 'بشأن استكمال إجراءات الحسم المباشر من الراتب لبلوغ الحد النظامي للحسم' 
+                  : isNoCheckout
+                  ? 'بشأن وجوب إثبات وتوثيق البصمة والانصراف الرسمي بنهاية اليوم الدراسي وفق قواعد الانضباط الوظيفي'
+                  : isGeneral
+                  ? 'بشأن انتظام العمل والتقيد بالواجبات الوظيفية المقررة'
                   : 'بشأن انتظام الحضور الصباحي والتقيد بأوقات الدوام الرسمي'}
               </p>
             </div>
@@ -441,7 +547,19 @@ ${finalDirective}
             <div className="space-y-4 text-slate-900 text-sm sm:text-base leading-loose text-justify">
               <p className="font-bold">السلام عليكم ورحمة الله وبركاته،، وبعد:</p>
               
-              {!isGeneral ? (
+              {isNoCheckout ? (
+                <p>
+                  استناداً إلى قواعد تنظيم الدوام الرسمي والتعليمات الوزارية الخاصة بضوابط إثبات الحضور والانصراف ولائحة الانضباط الوظيفي الصادرة عن وزارة التعليم، 
+                  ونظراً لعدم قيامكم بتوثيق وإثبات وقت الانصراف في نظام البصمة / سجل الدوام الرسمي
+                  {specificDate ? (
+                    <span> في يوم (<strong className="font-mono font-black">{getDualDateString(specificDate)}</strong>)</span>
+                  ) : (
+                    <span> لعدد (<strong className="font-mono text-purple-950 font-black">{employeeNoCheckoutRecords.length || 1}</strong>) مرات</span>
+                  )}
+                  {selectedMonth ? ` خلال شهر (${selectedMonth})` : ''}،
+                  <strong className="text-purple-950 font-black"> وحيث إن عدم إثبات وتوثيق الانصراف في نهاية اليوم الدراسي دون إذن مسبق أو عذر مقبول يُعد مخالفة صريحة للتعليمات المنظمة لسير العمل المدرسي، ويترتب عليه مساءلة إدارية واعتبار الانصراف غير موثق نظاماً أو انصرافاً مبكراً.</strong>
+                </p>
+              ) : !isGeneral ? (
                 <p>
                   استناداً إلى قواعد تنظيم الدوام الرسمي ولائحة الانضباط الوظيفي الصادرة بوزارة التعليم، ونظراً لتكرار تأخركم عن موعد بداية الاصطفاف الصباحي وبداية الدوام الرسمي المحدد في تمام الساعة 
                   (<span className="font-black font-mono px-1">{settings.morningStartTime || '07:15'}</span>)، 
@@ -469,51 +587,101 @@ ${finalDirective}
               <p className="font-bold text-left pt-2">وتقبلوا وافر التحية والتقدير،،،</p>
             </div>
 
-            {/* Optional Detailed Delay Records Table */}
-            {showTableDetails && employeeRecords.length > 0 && (
-              <div className="space-y-2 pt-2">
-                <div className="flex items-center justify-between border-b border-slate-300 pb-1">
-                  <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
-                    <Clock className="w-3.5 h-3.5 text-slate-600" />
-                    <span>بيان تفصيلي بحالات التأخير المرصودة:</span>
-                  </h4>
-                  <span className="text-[11px] font-bold font-mono text-slate-500">
-                    مجموع التأخير: {hours} س و {minutes} د
-                  </span>
-                </div>
+            {/* Optional Detailed Records Table */}
+            {showTableDetails && (
+              isNoCheckout ? (
+                employeeNoCheckoutRecords.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <div className="flex items-center justify-between border-b border-purple-200 pb-1">
+                      <h4 className="text-xs font-black text-purple-900 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-purple-700" />
+                        <span>بيان تفصيلي بالأيام التي لم يتم فيها تسجيل الانصراف:</span>
+                      </h4>
+                      <span className="text-[11px] font-bold font-mono text-purple-700">
+                        إجمالي الحالات: {employeeNoCheckoutRecords.length}
+                      </span>
+                    </div>
 
-                <div className="border border-slate-300 rounded-xl overflow-hidden">
-                  <table className="w-full text-right border-collapse text-[11px]">
-                    <thead>
-                      <tr className="bg-slate-100 font-black text-slate-800">
-                        <th className="p-2 border-b border-slate-300 text-center w-8">م</th>
-                        <th className="p-2 border-b border-slate-300">التاريخ</th>
-                        <th className="p-2 border-b border-slate-300 text-center">وقت الحضور</th>
-                        <th className="p-2 border-b border-slate-300 text-center">مقدار التأخير</th>
-                        <th className="p-2 border-b border-slate-300">السبب / الملاحظات</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-slate-200">
-                      {employeeRecords.slice(0, 10).map((r, idx) => (
-                        <tr key={r.id}>
-                          <td className="p-2 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
-                          <td className="p-2 font-mono font-bold text-slate-800">{getDualDateString(r.date)}</td>
-                          <td className="p-2 text-center font-mono text-slate-700">{r.arrivalTime} ص</td>
-                          <td className="p-2 text-center font-mono font-bold text-slate-900">{r.delayMinutes} دقيقة</td>
-                          <td className="p-2 text-slate-600 truncate max-w-xs">{r.reasonDetails || '-'}</td>
-                        </tr>
-                      ))}
-                      {employeeRecords.length > 10 && (
-                        <tr className="bg-slate-50 font-bold text-slate-500 text-center">
-                          <td colSpan={5} className="p-2 text-xs">
-                            ... بالإضافة إلى {employeeRecords.length - 10} أيام تأخير أخرى مسجلة في النظام
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
+                    <div className="border border-slate-300 rounded-xl overflow-hidden">
+                      <table className="w-full text-right border-collapse text-[11px]">
+                        <thead>
+                          <tr className="bg-purple-50 font-black text-purple-950">
+                            <th className="p-2 border-b border-purple-200 text-center w-8">م</th>
+                            <th className="p-2 border-b border-purple-200">التاريخ</th>
+                            <th className="p-2 border-b border-purple-200 text-center">وقت الحضور المسجل</th>
+                            <th className="p-2 border-b border-purple-200 text-center">حالة الانصراف</th>
+                            <th className="p-2 border-b border-purple-200">الملاحظات</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {employeeNoCheckoutRecords.slice(0, 10).map((r, idx) => (
+                            <tr key={r.id || idx}>
+                              <td className="p-2 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
+                              <td className="p-2 font-mono font-bold text-slate-800">{getDualDateString(r.date)}</td>
+                              <td className="p-2 text-center font-mono text-slate-700">{r.arrivalTime || '-'}</td>
+                              <td className="p-2 text-center font-bold text-purple-800">لم يسجل انصراف</td>
+                              <td className="p-2 text-slate-600 truncate max-w-xs">{r.reasonDetails || 'عدم توثيق بصمة الانصراف'}</td>
+                            </tr>
+                          ))}
+                          {employeeNoCheckoutRecords.length > 10 && (
+                            <tr className="bg-slate-50 font-bold text-slate-500 text-center">
+                              <td colSpan={5} className="p-2 text-xs">
+                                ... بالإضافة إلى {employeeNoCheckoutRecords.length - 10} حالات أخرى مسجلة في النظام
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )
+              ) : (
+                employeeRecords.length > 0 && (
+                  <div className="space-y-2 pt-2">
+                    <div className="flex items-center justify-between border-b border-slate-300 pb-1">
+                      <h4 className="text-xs font-black text-slate-800 flex items-center gap-1.5">
+                        <Clock className="w-3.5 h-3.5 text-slate-600" />
+                        <span>بيان تفصيلي بحالات التأخير المرصودة:</span>
+                      </h4>
+                      <span className="text-[11px] font-bold font-mono text-slate-500">
+                        مجموع التأخير: {hours} س و {minutes} د
+                      </span>
+                    </div>
+
+                    <div className="border border-slate-300 rounded-xl overflow-hidden">
+                      <table className="w-full text-right border-collapse text-[11px]">
+                        <thead>
+                          <tr className="bg-slate-100 font-black text-slate-800">
+                            <th className="p-2 border-b border-slate-300 text-center w-8">م</th>
+                            <th className="p-2 border-b border-slate-300">التاريخ</th>
+                            <th className="p-2 border-b border-slate-300 text-center">وقت الحضور</th>
+                            <th className="p-2 border-b border-slate-300 text-center">مقدار التأخير</th>
+                            <th className="p-2 border-b border-slate-300">السبب / الملاحظات</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-200">
+                          {employeeRecords.slice(0, 10).map((r, idx) => (
+                            <tr key={r.id}>
+                              <td className="p-2 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
+                              <td className="p-2 font-mono font-bold text-slate-800">{getDualDateString(r.date)}</td>
+                              <td className="p-2 text-center font-mono text-slate-700">{r.arrivalTime} ص</td>
+                              <td className="p-2 text-center font-mono font-bold text-slate-900">{r.delayMinutes} دقيقة</td>
+                              <td className="p-2 text-slate-600 truncate max-w-xs">{r.reasonDetails || '-'}</td>
+                            </tr>
+                          ))}
+                          {employeeRecords.length > 10 && (
+                            <tr className="bg-slate-50 font-bold text-slate-500 text-center">
+                              <td colSpan={5} className="p-2 text-xs">
+                                ... بالإضافة إلى {employeeRecords.length - 10} أيام تأخير أخرى مسجلة في النظام
+                              </td>
+                            </tr>
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )
+              )
             )}
 
             {/* Official Signatures Section */}

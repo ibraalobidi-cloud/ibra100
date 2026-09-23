@@ -90,11 +90,17 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   // Ready-made formal notice modal state
   const [isFormalNoticeOpen, setIsFormalNoticeOpen] = useState(false);
   const [noticeTargetEmployeeId, setNoticeTargetEmployeeId] = useState<string | undefined>(undefined);
-  const [noticeTargetType, setNoticeTargetType] = useState<'warning' | 'deduction' | 'general' | undefined>(undefined);
+  const [noticeTargetType, setNoticeTargetType] = useState<'warning' | 'deduction' | 'general' | 'no_checkout' | undefined>(undefined);
+  const [noticeTargetDate, setNoticeTargetDate] = useState<string | undefined>(undefined);
 
-  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general') => {
+  const openFormalNotice = (
+    empId?: string, 
+    type?: 'warning' | 'deduction' | 'general' | 'no_checkout',
+    date?: string
+  ) => {
     setNoticeTargetEmployeeId(empId);
     setNoticeTargetType(type);
+    setNoticeTargetDate(date);
     setIsFormalNoticeOpen(true);
   };
 
@@ -1206,6 +1212,15 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <Printer className="w-4 h-4" />
                 <span>طباعة أو حفظ كـ PDF</span>
               </button>
+
+              <button
+                onClick={() => openFormalNotice(undefined, 'no_checkout')}
+                className="px-4 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm cursor-pointer"
+                title="إصدار خطاب لفت نظر وزاري رسمي لعدم تسجيل الانصراف"
+              >
+                <FileText className="w-4 h-4" />
+                <span>إصدار لفت نظر عدم انصراف</span>
+              </button>
             </div>
           </div>
 
@@ -1380,6 +1395,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                       <th className="p-4 text-center">وقت الحضور الفعلي</th>
                       <th className="p-4 text-center">حالة الانصراف</th>
                       <th className="p-4">البيان والملاحظات</th>
+                      <th className="p-4 text-center">إشعار رسمي</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -1421,6 +1437,16 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                               </span>
                             )}
                           </td>
+                          <td className="p-4 text-center">
+                            <button
+                              onClick={() => openFormalNotice(emp ? emp.id : record.employeeId, 'no_checkout', record.date)}
+                              className="px-3 py-1.5 bg-purple-100 hover:bg-purple-200 dark:bg-purple-950/80 dark:hover:bg-purple-900 text-purple-800 dark:text-purple-200 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-colors shadow-2xs border border-purple-200/80 dark:border-purple-800 cursor-pointer"
+                              title="إصدار خطاب لفت نظر وزاري معتمد لهذه الحالة"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>لفت نظر</span>
+                            </button>
+                          </td>
                         </tr>
                       );
                     })}
@@ -1440,6 +1466,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                       <th className="p-4 text-center">عدد مرات عدم تسجيل الانصراف</th>
                       <th className="p-4">تواريخ الحالات خلال الشهر</th>
                       <th className="p-4 text-center">الإجراء الإداري المقترح</th>
+                      <th className="p-4 text-center">إصدار الخطاب</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -1500,6 +1527,16 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                                 تنبيه شفهي / متابعة اعتيادية
                               </span>
                             )}
+                          </td>
+                          <td className="p-4 text-center">
+                            <button
+                              onClick={() => openFormalNotice(item.employee.id, 'no_checkout')}
+                              className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white rounded-xl text-xs font-bold inline-flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+                              title="إصدار خطاب لفت نظر رسمي للموظف لعدم تسجيل الانصراف"
+                            >
+                              <FileText className="w-3.5 h-3.5" />
+                              <span>إصدار خطاب</span>
+                            </button>
                           </td>
                         </tr>
                       );
@@ -1674,6 +1711,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         settings={settings}
         defaultEmployeeId={noticeTargetEmployeeId}
         defaultNoticeType={noticeTargetType}
+        defaultRecordDate={noticeTargetDate}
         selectedMonth={selectedMonth}
       />
     </div>
