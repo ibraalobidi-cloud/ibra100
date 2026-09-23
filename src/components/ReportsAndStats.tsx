@@ -1491,22 +1491,6 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   </table>
                 </div>
               </div>
-
-              {/* Administrative Signatures */}
-              <div className="grid grid-cols-3 gap-8 pt-10 text-center text-xs font-bold text-slate-800">
-                <div className="space-y-6">
-                  <div>مسؤول مراقبة وتوثيق الدوام</div>
-                  <div className="text-slate-400">....................................</div>
-                </div>
-                <div className="space-y-6">
-                  <div>وكيل الشؤون المدرسية</div>
-                  <div className="text-slate-400">....................................</div>
-                </div>
-                <div className="space-y-6">
-                  <div>مدير المدرسة: {settings.principalName || '....................................'}</div>
-                  <div className="text-slate-400">الختم الرسمي: ....................................</div>
-                </div>
-              </div>
             </>
           ) : (
             <>
