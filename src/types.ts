@@ -165,6 +165,10 @@ export interface UserSession {
   role: UserRole;
   employeeId?: string; // المعلم المرتبط في حال اختيار دور المعلم
   userName: string;
+  userId?: string;
+  email?: string;
+  isIndependentAdmin?: boolean; // مسؤول نظام مستقل (معزول الصلاحيات في إدارة المستخدمين)
+  isPrimaryAdmin?: boolean; // المدير الرئيسي المالك للنظام
 }
 
 
@@ -175,4 +179,9 @@ export interface SystemAccount {
   role: UserRole;
   employeeId?: string;
   createdAt: string;
+  createdBy?: string; // معرف المدير الذي قام بإضافة الحساب
+  creatorEmail?: string; // بريد المدير الذي قام بالإضافة
+  createdByName?: string; // اسم المدير الذي قام بالإضافة
+  isIndependentAdmin?: boolean; // مسؤول نظام مستقل لا يطلع إلا على من يضيفهم
+  isPrimaryAdmin?: boolean; // المدير العام الرئيسي
 }

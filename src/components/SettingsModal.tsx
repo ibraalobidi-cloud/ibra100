@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone } from 'lucide-react';
-import { SchoolSettings, Employee } from '../types';
+import { SchoolSettings, Employee, UserSession } from '../types';
 import { UserManagementAdmin } from './UserManagementAdmin';
 import { playAlertChime } from '../utils/notificationService';
 import { PWAInstallButton } from './PWAInstallButton';
 
 interface SettingsModalProps {
   settings: SchoolSettings;
+  supervisionDuties?: any;
   employees: Employee[];
+  currentUserSession?: UserSession | null;
   onSaveSettings: (newSettings: SchoolSettings) => void;
   onResetData: () => void;
   onExportBackup: () => void;
@@ -18,6 +20,7 @@ interface SettingsModalProps {
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   employees,
+  currentUserSession,
   onSaveSettings,
   onResetData,
   onExportBackup,
@@ -321,7 +324,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
         </form>
-        <UserManagementAdmin employees={employees} />
+        <UserManagementAdmin employees={employees} currentUserSession={currentUserSession} />
       </div>
     </div>
     

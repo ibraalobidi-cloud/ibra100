@@ -15,6 +15,8 @@ interface UserRoleModalProps {
   targetUserRole?: UserRole;
   targetUserEmployeeId?: string;
   targetUserName?: string;
+  targetUserIsIndependent?: boolean;
+  targetUserEmail?: string;
   onUpdateSuccess?: () => void;
 }
 
@@ -59,11 +61,17 @@ export const UserRoleModal: React.FC<UserRoleModalProps> = ({
   targetUserRole,
   targetUserEmployeeId,
   targetUserName,
+  targetUserIsIndependent,
+  targetUserEmail,
   onUpdateSuccess,
 }) => {
   const [selectedRole, setSelectedRole] = useState<UserRole>(targetUserRole || currentSession?.role || 'admin');
   const [selectedTeacherId, setSelectedTeacherId] = useState<string>(
     targetUserEmployeeId || currentSession?.employeeId || (employees.find(e => e.role.includes('teacher'))?.id || employees[0]?.id || '')
+  );
+  const isPrimaryEmail = targetUserEmail?.toLowerCase() === 'ibra.alobidi@gmail.com';
+  const [isIndependent, setIsIndependent] = useState<boolean>(
+    isPrimaryEmail ? false : (targetUserIsIndependent ?? true)
   );
   const [isUpdating, setIsUpdating] = useState(false);
 
@@ -71,9 +79,10 @@ export const UserRoleModal: React.FC<UserRoleModalProps> = ({
     if (isOpen) {
       setSelectedRole(targetUserRole || currentSession?.role || 'admin');
       setSelectedTeacherId(targetUserEmployeeId || currentSession?.employeeId || (employees.find(e => e.role.includes('teacher'))?.id || employees[0]?.id || ''));
+      setIsIndependent(isPrimaryEmail ? false : (targetUserIsIndependent ?? true));
       setIsUpdating(false);
     }
-  }, [isOpen, targetUserRole, currentSession, targetUserEmployeeId, employees]);
+  }, [isOpen, targetUserRole, currentSession, targetUserEmployeeId, employees, targetUserIsIndependent, isPrimaryEmail]);
 
   if (!isOpen) return null;
 
@@ -96,12 +105,19 @@ export const UserRoleModal: React.FC<UserRoleModalProps> = ({
     if (targetUserId) {
       setIsUpdating(true);
       try {
-        await updateDoc(doc(db, 'users', targetUserId), {
+        const updateData: any = {
           role: selectedRole,
           employeeId: empId,
           name: userName,
           updatedAt: serverTimestamp(),
-        });
+        };
+        if (selectedRole === 'admin' && !isPrimaryEmail) {
+          updateData.isIndependentAdmin = isIndependent;
+        } else if (selectedRole !== 'admin') {
+          updateData.isIndependentAdmin = false;
+        }
+
+        await updateDoc(doc(db, 'users', targetUserId), updateData);
         if (onUpdateSuccess) onUpdateSuccess();
         onClose();
       } catch (error) {
@@ -203,6 +219,28 @@ export const UserRoleModal: React.FC<UserRoleModalProps> = ({
                               </option>
                             ))}
                           </select>
+                        </div>
+                      )}
+
+                      {/* Admin Independence Sub-Option */}
+                      {roleKey === 'admin' && isSelected && !isPrimaryEmail && (
+                        <div className="mt-3 p-3 bg-purple-50/80 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl space-y-1.5" onClick={(e) => e.stopPropagation()}>
+                          <label className="flex items-start gap-2.5 cursor-pointer">
+                            <input
+                              type="checkbox"
+                              checked={isIndependent}
+                              onChange={(e) => setIsIndependent(e.target.checked)}
+                              className="mt-0.5 rounded text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
+                            />
+                            <div>
+                              <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">
+                                مسؤول نظام مستقل (معزول الصلاحيات)
+                              </span>
+                              <span className="text-[11px] text-purple-700 dark:text-purple-300 leading-snug block mt-0.5">
+                                عند التفعيل: لا يطلع هذا المسؤول على مستخدمي النظام الآخرين أو حساب المدير الرئيسي، ويدير فقط المستخدمين الذين يقوم هو بإضافتهم.
+                              </span>
+                            </div>
+                          </label>
                         </div>
                       )}
                     </div>

@@ -60,17 +60,25 @@ export default function App() {
 
           if (userDoc && userDoc.exists()) {
             const data = userDoc.data();
+            const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com') || data.isPrimaryAdmin === true;
             setUserSession({
               role: data.role as any,
               employeeId: data.employeeId,
               userName: data.name,
+              userId: user.uid,
+              email: user.email || '',
+              isIndependentAdmin: isPrimary ? false : (data.isIndependentAdmin ?? true),
+              isPrimaryAdmin: isPrimary,
             });
           } else if (userDoc && !userDoc.exists()) {
             // Create user document if it does not exist
+            const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
             const newUserData = {
               email: user.email || '',
-              name: user.displayName || 'مدير النظام',
+              name: user.displayName || (isPrimary ? 'مدير النظام الرئيسي' : 'مدير النظام'),
               role: 'admin',
+              isIndependentAdmin: !isPrimary,
+              isPrimaryAdmin: isPrimary,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             };
@@ -79,15 +87,38 @@ export default function App() {
             } catch (err) {
               console.warn("Could not save new user document:", err);
             }
-            setUserSession({ role: 'admin', userName: newUserData.name });
+            setUserSession({
+              role: 'admin',
+              userName: newUserData.name,
+              userId: user.uid,
+              email: user.email || '',
+              isIndependentAdmin: !isPrimary,
+              isPrimaryAdmin: isPrimary,
+            });
           } else {
             // Fetch timed out or operating offline
-            setUserSession({ role: 'admin', userName: user.displayName || 'مدير النظام' });
+            const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
+            setUserSession({
+              role: 'admin',
+              userName: user.displayName || 'مدير النظام',
+              userId: user.uid,
+              email: user.email || '',
+              isIndependentAdmin: !isPrimary,
+              isPrimaryAdmin: isPrimary,
+            });
           }
         } catch (error) {
           console.warn("Notice: Operating in offline/fallback mode for user session:", error);
           // Fallback to admin if firestore is offline
-          setUserSession({ role: 'admin', userName: user.displayName || 'مدير النظام' });
+          const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
+          setUserSession({
+            role: 'admin',
+            userName: user.displayName || 'مدير النظام',
+            userId: user.uid,
+            email: user.email || '',
+            isIndependentAdmin: !isPrimary,
+            isPrimaryAdmin: isPrimary,
+          });
         }
       } else {
         setUserSession(null);
@@ -1361,8 +1392,9 @@ export default function App() {
       {isSettingsOpen && (
         <SettingsModal
           settings={settings}
-                supervisionDuties={supervisionDuties}
+          supervisionDuties={supervisionDuties}
           employees={employees}
+          currentUserSession={userSession}
           onSaveSettings={setSettings}
           onResetData={handleResetData}
           onExportBackup={handleExportBackup}

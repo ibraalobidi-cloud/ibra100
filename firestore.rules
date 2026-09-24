@@ -42,6 +42,21 @@ service cloud.firestore {
         && (
             !('employeeId' in data.keys()) || data.employeeId == null || (data.employeeId is string && data.employeeId.size() <= 100)
         )
+        && (
+            !('createdBy' in data.keys()) || data.createdBy == null || (data.createdBy is string && data.createdBy.size() <= 100)
+        )
+        && (
+            !('creatorEmail' in data.keys()) || data.creatorEmail == null || (data.creatorEmail is string && data.creatorEmail.size() <= 200)
+        )
+        && (
+            !('createdByName' in data.keys()) || data.createdByName == null || (data.createdByName is string && data.createdByName.size() <= 200)
+        )
+        && (
+            !('isIndependentAdmin' in data.keys()) || data.isIndependentAdmin is bool
+        )
+        && (
+            !('isPrimaryAdmin' in data.keys()) || data.isPrimaryAdmin is bool
+        )
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
@@ -61,9 +76,9 @@ service cloud.firestore {
         && isValidUser(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'employeeId', 'updatedAt']));
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'employeeId', 'updatedAt', 'createdBy', 'creatorEmail', 'createdByName', 'isIndependentAdmin', 'isPrimaryAdmin']));
         
-      allow delete: if isAdmin() && request.auth.uid != userId;
+      allow delete: if isAdmin() && request.auth.uid != userId && (!exists(/databases/$(database)/documents/users/$(userId)) || resource.data.email != 'ibra.alobidi@gmail.com');
 
       match /school_data/{docId} {
         allow read, write: if isSignedIn() && request.auth.uid == userId;

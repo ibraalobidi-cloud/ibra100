@@ -33,17 +33,25 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
 
         if (userDoc.exists()) {
           const data = userDoc.data();
+          const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com') || data.isPrimaryAdmin === true;
           onLogin({
             role: data.role as any,
             employeeId: data.employeeId,
             userName: data.name,
+            userId: user.uid,
+            email: user.email || '',
+            isIndependentAdmin: isPrimary ? false : (data.isIndependentAdmin ?? true),
+            isPrimaryAdmin: isPrimary,
           });
         } else {
+          const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
           try {
             await setDoc(userDocRef, {
               email: user.email,
-              name: 'مدير النظام',
+              name: isPrimary ? 'مدير النظام الرئيسي' : 'مدير النظام',
               role: 'admin',
+              isIndependentAdmin: !isPrimary,
+              isPrimaryAdmin: isPrimary,
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
             });
@@ -53,14 +61,23 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
           
           onLogin({
             role: 'admin',
-            userName: 'مدير النظام',
+            userName: isPrimary ? 'مدير النظام الرئيسي' : 'مدير النظام',
+            userId: user.uid,
+            email: user.email || '',
+            isIndependentAdmin: !isPrimary,
+            isPrimaryAdmin: isPrimary,
           });
         }
       } catch (docError) {
         console.warn("Firestore unavailable, falling back to admin login:", docError);
+        const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
         onLogin({
           role: 'admin',
           userName: 'مدير النظام',
+          userId: user.uid,
+          email: user.email || '',
+          isIndependentAdmin: !isPrimary,
+          isPrimaryAdmin: isPrimary,
         });
       }
     } catch (err: any) {

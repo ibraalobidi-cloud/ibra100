@@ -18,6 +18,26 @@
         "employeeId": {
           "type": "string"
         },
+        "createdBy": {
+          "type": "string",
+          "description": "UID of the administrator who created this account"
+        },
+        "creatorEmail": {
+          "type": "string",
+          "description": "Email of the administrator who created this account"
+        },
+        "createdByName": {
+          "type": "string",
+          "description": "Name of the administrator who created this account"
+        },
+        "isIndependentAdmin": {
+          "type": "boolean",
+          "description": "Whether this administrator has isolated view of users"
+        },
+        "isPrimaryAdmin": {
+          "type": "boolean",
+          "description": "Whether this user is the primary system owner"
+        },
         "createdAt": {
           "type": "string",
           "format": "date-time"
