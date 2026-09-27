@@ -77,8 +77,8 @@ export const Header: React.FC<HeaderProps> = ({
   const allowedTabs = TABS.filter(tab => tab.role.includes(userSession.role));
 
   return (
-    <header className="bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 print:hidden transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <header className="bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 print:hidden transition-colors w-full">
+      <div className="w-full max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-4">
           
           {/* Zone 1: Brand & School Title */}

@@ -1130,7 +1130,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen transition-colors duration-200 ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} flex flex-col font-['Cairo',sans-serif]`}>
+    <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'} flex flex-col font-['Cairo','Readex_Pro',sans-serif]`}>
       {/* Toast Overlay */}
       <NotificationToast
         toasts={activeToasts}
@@ -1178,7 +1178,7 @@ export default function App() {
       />
 
       {/* Main Content Area */}
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-6 space-y-6">
+      <main className="flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
         {/* Role Identity Banner for Non-Admins */}
         {userSession.role !== 'admin' && (
           <div className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xs transition-colors ${
@@ -1439,7 +1439,7 @@ export default function App() {
 
       {/* Footer */}
       <footer className="bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 py-4 px-6 text-center text-xs text-slate-500 dark:text-slate-400 print:hidden mt-auto">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row justify-center items-center gap-2">
+        <div className="w-full max-w-[1720px] mx-auto flex flex-col sm:flex-row justify-center items-center gap-2">
           <p className="font-semibold tracking-wide">جميع الحقوق محفوظة. ابراهيم الحربي 2026</p>
         </div>
       </footer>
