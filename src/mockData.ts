@@ -7,6 +7,8 @@ export const initialSettings: SchoolSettings = {
   reportPreparerName: 'معد التقرير',
   logoUrl: '/moe_logo.png',
   morningStartTime: '07:00',
+  defaultDepartureTime: '13:00', // وقت الانصراف التلقائي 1:00 م (قابل للتعديل) لمن لم يسجل انصراف
+  autoApplyDefaultDeparture: true,
   lateGracePeriodMinutes: 5,
   periodsCount: 7,
   periodDurationMinutes: 45,
@@ -177,7 +179,7 @@ export const initialAttendanceRecords: MorningAttendanceRecord[] = [
     employeeId: 'emp-6',
     employeeName: '',
     arrivalTime: '07:00',
-    departureTime: '',
+    departureTime: '13:00',
     scheduledTime: '07:00',
     status: 'no_checkout',
     delayMinutes: 0,

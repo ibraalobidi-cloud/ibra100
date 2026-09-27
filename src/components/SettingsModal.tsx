@@ -212,6 +212,69 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             </div>
           </div>
 
+          {/* Section: Customizable Automatic Departure Time */}
+          <div className="bg-purple-50/60 dark:bg-purple-950/20 p-4 rounded-xl border border-purple-200/80 dark:border-purple-800/40 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="block font-bold text-slate-900 dark:text-slate-100 text-sm">
+                  وقت الانصراف التلقائي (لمن لم يسجل انصراف) *
+                </label>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  الوقت التلقائي المعتمد لاحتساب وتوثيق انصراف الموظفين الذين لم يوثقوا انصرافهم بنهاية الدوام (الافتراضي 01:00 م - 13:00، قابل للتعديل بحرية)
+                </p>
+              </div>
+              <span className="px-2.5 py-1 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 font-bold font-mono text-sm rounded-lg border border-purple-300/50">
+                {formData.defaultDepartureTime || '13:00'} (01:00 م)
+              </span>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+              <input
+                type="time"
+                required
+                value={formData.defaultDepartureTime || '13:00'}
+                onChange={e => setFormData({ ...formData, defaultDepartureTime: e.target.value })}
+                className="w-full sm:w-44 p-2.5 bg-white dark:bg-slate-900 font-mono font-bold text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+              />
+              {/* Quick Preset Buttons */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <span className="text-xs text-slate-500 dark:text-slate-400 ml-1">تحديد سريع:</span>
+                {[
+                  { label: '01:00 م (الافتراضي)', val: '13:00' },
+                  { label: '01:15 م', val: '13:15' },
+                  { label: '01:30 م', val: '13:30' },
+                  { label: '12:45 م', val: '12:45' },
+                  { label: '02:00 م', val: '14:00' }
+                ].map(preset => (
+                  <button
+                    key={preset.val}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, defaultDepartureTime: preset.val })}
+                    className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors border ${
+                      (formData.defaultDepartureTime || '13:00') === preset.val
+                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                        : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-1 border-t border-purple-100 dark:border-purple-900/30 flex items-center justify-between">
+              <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
+                <input
+                  type="checkbox"
+                  checked={formData.autoApplyDefaultDeparture !== false}
+                  onChange={e => setFormData({ ...formData, autoApplyDefaultDeparture: e.target.checked })}
+                  className="rounded border-slate-300 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
+                />
+                <span>تطبيق وقت الانصراف التلقائي (01:00 م) لمن لم يسجل انصراف مع إمكانية تعديله لكل موظف</span>
+              </label>
+            </div>
+          </div>
+
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block font-medium text-slate-700 dark:text-slate-300 text-xs mb-1">فترة السماح (دقائق) *</label>

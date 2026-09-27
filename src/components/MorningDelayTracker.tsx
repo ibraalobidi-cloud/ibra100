@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
-  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare
+  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare, Clock
 } from 'lucide-react';
 import { 
   MorningAttendanceRecord, 
@@ -174,11 +174,23 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     isApproved: true,
   });
 
+  // Auto Departure Feedback Notification
+  const [autoDepartureSuccessMsg, setAutoDepartureSuccessMsg] = useState<string | null>(null);
+
   // Calculate stats
   const selectedDateRecords = attendanceRecords.filter(r => r.date === selectedDate);
   const lateTodayCount = selectedDateRecords.filter(r => r.status === 'late' || r.status === 'excused').length;
   const onTimeTodayCount = selectedDateRecords.filter(r => r.status === 'on_time').length;
   const noCheckoutTodayCount = selectedDateRecords.filter(r => r.status === 'no_checkout' || r.hasNoCheckout).length;
+
+  // Count unrecorded checkouts today (employees without checkout time and not absent)
+  const unrecordedTodayEmployees = employees.filter(emp => {
+    const rec = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
+    if (!rec) return true;
+    if (rec.status === 'absent') return false;
+    return rec.status === 'no_checkout' || !rec.departureTime || rec.departureTime.trim() === '';
+  });
+  const unrecordedDeparturesTodayCount = unrecordedTodayEmployees.length;
 
   const currentMonth = selectedDate.substring(0, 7); // YYYY-MM
   const monthlyRecords = attendanceRecords.filter(r => r.date.startsWith(currentMonth));
@@ -206,12 +218,22 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       finalStatus = delayMins > settings.lateGracePeriodMinutes ? (status === 'on_time' ? 'late' : status) : 'on_time';
     }
 
+    const defaultDep = settings.defaultDepartureTime || '13:00';
+    let calculatedDepartureTime = '';
+    if (departureTimeStr !== undefined) {
+      calculatedDepartureTime = departureTimeStr;
+    } else if (existing?.departureTime) {
+      calculatedDepartureTime = existing.departureTime;
+    } else if (finalStatus === 'no_checkout') {
+      calculatedDepartureTime = defaultDep;
+    }
+
     const payload: Omit<MorningAttendanceRecord, 'id'> = {
       date: selectedDate,
       employeeId: employee.id,
       employeeName: employee.name,
       arrivalTime: arrivalTimeStr,
-      departureTime: departureTimeStr !== undefined ? departureTimeStr : (existing?.departureTime || ''),
+      departureTime: calculatedDepartureTime,
       scheduledTime: settings.morningStartTime,
       status: finalStatus,
       delayMinutes: (finalStatus === 'on_time' || finalStatus === 'absent') 
@@ -234,13 +256,53 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     }
   };
 
+  // Bulk Apply Automatic Departure (1:00 PM / customizable) to all unrecorded employees
+  const handleApplyAutoDepartureToAllUnrecorded = () => {
+    const defaultDep = settings.defaultDepartureTime || '13:00';
+    let updatedCount = 0;
+
+    employees.forEach(emp => {
+      const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
+      if (existing) {
+        if (existing.status !== 'absent' && (!existing.departureTime || existing.status === 'no_checkout')) {
+          handleQuickRegister(
+            emp,
+            existing.arrivalTime || (settings.morningStartTime || '07:00'),
+            existing.status,
+            existing.reasonCategory,
+            existing.reasonDetails || 'انصراف تلقائي معتمد بنهاية الدوام',
+            existing.isApproved,
+            defaultDep
+          );
+          updatedCount++;
+        }
+      } else {
+        handleQuickRegister(
+          emp,
+          settings.morningStartTime || '07:00',
+          'no_checkout',
+          'other',
+          'تسجيل انصراف تلقائي بنهاية الدوام',
+          false,
+          defaultDep
+        );
+        updatedCount++;
+      }
+    });
+
+    setAutoDepartureSuccessMsg(`تم بنجاح تطبيق وقت الانصراف التلقائي (${defaultDep} م) على ${updatedCount} موظف لم يسجلوا انصراف. يمكنك تعديل وقت أي موظف في أي وقت.`);
+    setTimeout(() => {
+      setAutoDepartureSuccessMsg(null);
+    }, 5000);
+  };
+
   const handleOpenAddModal = () => {
     setEditingRecord(null);
     setFormData({
       date: selectedDate,
       employeeId: employees[0]?.id || '',
       arrivalTime: settings.morningStartTime || '07:00',
-      departureTime: '',
+      departureTime: settings.defaultDepartureTime || '13:00',
       status: 'late',
       reasonCategory: 'traffic',
       reasonDetails: '',
@@ -255,7 +317,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       date: selectedDate,
       employeeId: employees[0]?.id || '',
       arrivalTime: settings.morningStartTime || '07:00',
-      departureTime: '',
+      departureTime: settings.defaultDepartureTime || '13:00',
       status: 'no_checkout',
       reasonCategory: 'other',
       reasonDetails: 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
@@ -270,7 +332,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       date: record.date,
       employeeId: record.employeeId,
       arrivalTime: record.arrivalTime,
-      departureTime: record.departureTime || '',
+      departureTime: record.departureTime || (record.status === 'no_checkout' ? (settings.defaultDepartureTime || '13:00') : ''),
       status: record.status,
       reasonCategory: record.reasonCategory,
       reasonDetails: record.reasonDetails || '',
@@ -324,7 +386,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       'اسم الموظف': r.employeeName,
       'وقت الدوام المعتمد': r.scheduledTime,
       'وقت الوصول الفعلي': r.arrivalTime,
-      'وقت الانصراف': r.departureTime || (r.status === 'no_checkout' ? 'لم يسجل انصراف' : '-'),
+      'وقت الانصراف': r.departureTime 
+        ? `${r.departureTime} م ${r.status === 'no_checkout' ? '(تلقائي)' : ''}` 
+        : (r.status === 'no_checkout' ? `لم يسجل (تلقائي ${settings.defaultDepartureTime || '13:00'} م)` : '-'),
       'دقائق التأخير': r.delayMinutes,
       'الحالة': STATUS_LABELS[r.status]?.label || r.status,
       'سبب التأخير': REASON_LABELS[r.reasonCategory] || r.reasonCategory,
@@ -521,45 +585,63 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         </button>
       </div>
 
-      {/* Interactive Customizable Arrival Time Banner */}
-      <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
-            <Timer className="w-5 h-5" />
+      {/* Auto Departure Success Notification */}
+      {autoDepartureSuccessMsg && (
+        <div className="bg-purple-100 border border-purple-300 text-purple-900 px-4 py-3 rounded-2xl flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2">
+          <div className="flex items-center gap-2.5 text-xs font-bold">
+            <CheckCheck className="w-5 h-5 text-purple-700 shrink-0" />
+            <span>{autoDepartureSuccessMsg}</span>
           </div>
-          <div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
-                وقت الوصول الافتراضي وبداية الطابور الصباحي
-              </h4>
-              <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-800">
-                قابل للتعديل المباشر
-              </span>
-            </div>
-            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-              الوقت المعتمد لاحتساب التأخير الصباحي: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{settings.morningStartTime || '07:00'} صباحاً</strong> (فترة السماح: {settings.lateGracePeriodMinutes} دقائق)
-            </p>
-          </div>
+          <button
+            onClick={() => setAutoDepartureSuccessMsg(null)}
+            className="text-purple-700 hover:text-purple-950 p-1"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
+      )}
 
-        {/* Quick Time Editor and Presets */}
-        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
-          <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">تعديل الوقت الافتراضي:</span>
-          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-xl px-2.5 py-1 shadow-xs">
-            <input
-              type="time"
-              value={settings.morningStartTime || '07:00'}
-              onChange={(e) => {
-                if (onUpdateSettings && e.target.value) {
-                  onUpdateSettings({ ...settings, morningStartTime: e.target.value });
-                }
-              }}
-              className="font-bold font-mono text-sm text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
-              title="تعديل وقت الوصول الافتراضي لجميع الموظفين"
-            />
+      {/* Interactive Customizable Arrival & Departure Controls Banner */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Card 1: Arrival Time */}
+        <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <Timer className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                    وقت الوصول الافتراضي (الصباحي)
+                  </h4>
+                  <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-800">
+                    قابل للتعديل المباشر
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  الوقت الأساسي لبدء الطابور: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{settings.morningStartTime || '07:00'} ص</strong> (مهلة {settings.lateGracePeriodMinutes} دقائق)
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-xl px-2.5 py-1 shadow-xs">
+              <input
+                type="time"
+                value={settings.morningStartTime || '07:00'}
+                onChange={(e) => {
+                  if (onUpdateSettings && e.target.value) {
+                    onUpdateSettings({ ...settings, morningStartTime: e.target.value });
+                  }
+                }}
+                className="font-bold font-mono text-sm text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+                title="تعديل وقت الوصول الافتراضي لجميع الموظفين"
+              />
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 flex-wrap">
+          <div className="flex items-center gap-1.5 flex-wrap pt-2 border-t border-emerald-200/50 dark:border-emerald-800/30">
+            <span className="text-xs text-slate-500 ml-1">تحديد سريع:</span>
             {[
               { val: '07:00', label: '07:00 ص (الافتراضي)' },
               { val: '06:45', label: '06:45 ص' },
@@ -574,7 +656,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     onUpdateSettings({ ...settings, morningStartTime: preset.val });
                   }
                 }}
-                className={`px-2 py-1 text-xs rounded-lg font-mono font-medium transition-colors border ${
+                className={`px-2.5 py-1 text-xs rounded-lg font-mono font-medium transition-colors border ${
                   (settings.morningStartTime || '07:00') === preset.val
                     ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                     : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
@@ -583,6 +665,84 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 {preset.label}
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Card 2: Automatic Customizable Departure Time */}
+        <div className="bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-800/40 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <LogOut className="w-5 h-5" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                    وقت الانصراف التلقائي (لمن لم يسجل انصراف)
+                  </h4>
+                  <span className="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 text-xs font-bold rounded-md border border-purple-200 dark:border-purple-800">
+                    تلقائي وقابل للتعديل
+                  </span>
+                </div>
+                <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+                  الوقت التلقائي المعتمد: <strong className="text-purple-700 dark:text-purple-400 font-mono font-bold">{settings.defaultDepartureTime || '13:00'} م (01:00 م)</strong>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-purple-300 dark:border-purple-700 rounded-xl px-2.5 py-1 shadow-xs">
+              <input
+                type="time"
+                value={settings.defaultDepartureTime || '13:00'}
+                onChange={(e) => {
+                  if (onUpdateSettings && e.target.value) {
+                    onUpdateSettings({ ...settings, defaultDepartureTime: e.target.value });
+                  }
+                }}
+                className="font-bold font-mono text-sm text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+                title="تعديل وقت الانصراف التلقائي لجميع الموظفين"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-purple-200/50 dark:border-purple-800/30">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <span className="text-xs text-slate-500 ml-1">تحديد سريع:</span>
+              {[
+                { val: '13:00', label: '01:00 م (الافتراضي)' },
+                { val: '13:15', label: '01:15 م' },
+                { val: '13:30', label: '01:30 م' },
+                { val: '12:45', label: '12:45 م' },
+                { val: '14:00', label: '02:00 م' },
+              ].map((preset) => (
+                <button
+                  key={preset.val}
+                  type="button"
+                  onClick={() => {
+                    if (onUpdateSettings) {
+                      onUpdateSettings({ ...settings, defaultDepartureTime: preset.val });
+                    }
+                  }}
+                  className={`px-2 py-0.5 text-xs rounded-lg font-mono font-medium transition-colors border ${
+                    (settings.defaultDepartureTime || '13:00') === preset.val
+                      ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
+                  }`}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+
+            <button
+              type="button"
+              onClick={handleApplyAutoDepartureToAllUnrecorded}
+              className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer mr-auto md:mr-0"
+              title="تطبيق وقت الانصراف التلقائي على جميع من لم يسجل انصراف اليوم دفعة واحدة"
+            >
+              <Clock className="w-3.5 h-3.5" />
+              <span>تطبيق {settings.defaultDepartureTime || '13:00'} م لغير المنصرفين ({unrecordedDeparturesTodayCount})</span>
+            </button>
           </div>
         </div>
       </div>
@@ -666,7 +826,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <span className="text-slate-500 font-medium">انصراف:</span>
                         <input
                           type="time"
-                          defaultValue={record?.departureTime || ''}
+                          key={`${emp.id}-${record?.departureTime || ''}-${record?.status || ''}`}
+                          defaultValue={record?.departureTime || (record?.status === 'no_checkout' ? (settings.defaultDepartureTime || '13:00') : '')}
                           onBlur={e => {
                             const depVal = e.target.value;
                             const currentArr = record?.arrivalTime || (settings.morningStartTime || '07:00');
@@ -686,9 +847,33 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                               depVal
                             );
                           }}
-                          placeholder="--:--"
-                          className="font-bold text-slate-900 bg-transparent focus:outline-none"
+                          placeholder={settings.defaultDepartureTime || '13:00'}
+                          className="font-bold text-slate-900 bg-transparent focus:outline-none w-20"
+                          title="وقت الانصراف (الافتراضي 01:00 م قابل للتعديل)"
                         />
+                        {/* Quick 1-click apply default departure time */}
+                        {(!record?.departureTime || record?.status === 'no_checkout') && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const currentArr = record?.arrivalTime || (settings.morningStartTime || '07:00');
+                              const autoDep = settings.defaultDepartureTime || '13:00';
+                              handleQuickRegister(
+                                emp,
+                                currentArr,
+                                record?.status || 'no_checkout',
+                                record?.reasonCategory || 'other',
+                                record?.reasonDetails || 'انصراف تلقائي معتمد',
+                                record?.isApproved ?? true,
+                                autoDep
+                              );
+                            }}
+                            className="text-[10px] bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-1.5 py-0.5 rounded transition-colors shrink-0"
+                            title="تعيين وقت الانصراف التلقائي (01:00 م)"
+                          >
+                            ضبط {settings.defaultDepartureTime || '13:00'} م
+                          </button>
+                        )}
                       </div>
 
                       {/* Status Indicator */}
@@ -748,9 +933,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             record?.arrivalTime || (settings.morningStartTime || '07:00'),
                             isCurrentlyNoCheckout ? 'on_time' : 'no_checkout',
                             record?.reasonCategory || 'other',
-                            isCurrentlyNoCheckout ? '' : 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام',
+                            isCurrentlyNoCheckout ? '' : 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام (انصراف تلقائي 01:00 م)',
                             false,
-                            isCurrentlyNoCheckout ? record?.departureTime : ''
+                            isCurrentlyNoCheckout ? '' : (record?.departureTime || settings.defaultDepartureTime || '13:00')
                           );
                         }}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
@@ -758,7 +943,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                             ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
                             : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
                         }`}
-                        title={record?.status === 'no_checkout' ? 'إلغاء حالة عدم تسجيل الانصراف' : 'تسجيل حالة عدم تسجيل انصراف اليوم'}
+                        title={record?.status === 'no_checkout' ? 'إلغاء حالة عدم تسجيل الانصراف' : 'تسجيل حالة عدم تسجيل انصراف اليوم (مع وقت تلقائي 01:00 م)'}
                       >
                         <LogOut className="w-3.5 h-3.5" />
                         <span>{record?.status === 'no_checkout' ? 'لم يسجل انصراف' : 'عدم تسجيل انصراف'}</span>
@@ -891,12 +1076,19 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     </td>
                     <td className="p-3 font-mono text-slate-700">{record.arrivalTime} ص</td>
                     <td className="p-3 font-mono text-slate-700">
-                      {record.status === 'no_checkout' ? (
+                      {record.departureTime ? (
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-bold">{record.departureTime} م</span>
+                          {record.status === 'no_checkout' && (
+                            <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-sans font-bold">
+                              تلقائي
+                            </span>
+                          )}
+                        </div>
+                      ) : (
                         <span className="text-purple-700 font-bold bg-purple-50 px-2 py-0.5 rounded-md border border-purple-200">
                           لم يسجل
                         </span>
-                      ) : (
-                        record.departureTime ? `${record.departureTime} م` : '-'
                       )}
                     </td>
                     <td className="p-3 font-bold">
@@ -1115,22 +1307,32 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               </div>
 
               <div>
-                <label className="block font-medium text-slate-700 mb-1">وقت الانصراف (إن وُجد)</label>
-                <input
-                  type="time"
-                  value={formData.departureTime}
-                  disabled={formData.status === 'no_checkout'}
-                  onChange={e => setFormData({ ...formData, departureTime: e.target.value })}
-                  placeholder="--:--"
-                  className={`w-full p-2.5 border rounded-xl font-bold ${
-                    formData.status === 'no_checkout' 
-                      ? 'bg-purple-50/50 border-purple-200 text-purple-600 cursor-not-allowed' 
-                      : 'bg-slate-50 border-slate-200 text-slate-900'
-                  }`}
-                />
+                <div className="flex items-center justify-between mb-1">
+                  <label className="block font-medium text-slate-700">وقت الانصراف (قابل للتعديل)</label>
+                  <span className="text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded font-bold border border-purple-200">
+                    تلقائي: {settings.defaultDepartureTime || '13:00'} م
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="time"
+                    value={formData.departureTime}
+                    onChange={e => setFormData({ ...formData, departureTime: e.target.value })}
+                    placeholder={settings.defaultDepartureTime || '13:00'}
+                    className="flex-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-purple-500"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setFormData({ ...formData, departureTime: settings.defaultDepartureTime || '13:00' })}
+                    className="px-3 py-2 text-xs font-bold rounded-xl bg-purple-100 text-purple-800 hover:bg-purple-200 transition-colors border border-purple-300 shrink-0"
+                    title="تعيين الوقت التلقائي (01:00 م)"
+                  >
+                    ضبط 01:00 م
+                  </button>
+                </div>
                 {formData.status === 'no_checkout' && (
                   <p className="text-[11px] text-purple-600 mt-1 font-medium">
-                    ⚠️ الحالة محددة كـ "عدم تسجيل انصراف" - لن يتم رصد وقت انصراف رسمي.
+                    💡 الحالة محددة كـ "عدم تسجيل انصراف" - تم اعتماد وقت الانصراف التلقائي ({formData.departureTime || settings.defaultDepartureTime || '13:00'} م) ويمكنك تعديله لأي وقت.
                   </p>
                 )}
               </div>
@@ -1154,10 +1356,13 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   value={formData.status}
                   onChange={e => {
                     const newStatus = e.target.value as AttendanceStatus;
+                    const autoDep = settings.defaultDepartureTime || '13:00';
                     setFormData({
                       ...formData,
                       status: newStatus,
-                      departureTime: newStatus === 'no_checkout' ? '' : formData.departureTime,
+                      departureTime: newStatus === 'no_checkout'
+                        ? (formData.departureTime || autoDep)
+                        : formData.departureTime,
                       reasonDetails: newStatus === 'no_checkout' && !formData.reasonDetails 
                         ? 'لم يتم توثيق أو تسجيل بصمة الانصراف بنهاية الدوام' 
                         : formData.reasonDetails
@@ -1301,7 +1506,9 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-2 border">{record.scheduledTime}</td>
                     <td className="p-2 border font-bold text-amber-700">{record.arrivalTime}</td>
                     <td className="p-2 border font-mono">
-                      {record.status === 'no_checkout' ? 'لم يسجل انصراف' : (record.departureTime || '-')}
+                      {record.departureTime 
+                        ? `${record.departureTime} م ${record.status === 'no_checkout' ? '(تلقائي)' : ''}`
+                        : (record.status === 'no_checkout' ? `لم يسجل (تلقائي ${settings.defaultDepartureTime || '13:00'} م)` : '-')}
                     </td>
                     <td className="p-2 border font-bold text-rose-700">{formatMinutes(record.delayMinutes)}</td>
                     <td className="p-2 border">{STATUS_LABELS[record.status]?.label || record.status}</td>

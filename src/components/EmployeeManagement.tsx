@@ -986,7 +986,9 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                           <span className="font-bold text-slate-800">{record.date}</span>
                           <span className="text-slate-500 mx-2">وقت الوصول: {record.arrivalTime}</span>
                           {record.departureTime && (
-                            <span className="text-slate-500 ml-2">الانصراف: {record.departureTime}</span>
+                            <span className="text-slate-500 ml-2">
+                              الانصراف: {record.departureTime} م {record.status === 'no_checkout' ? '(تلقائي)' : ''}
+                            </span>
                           )}
                           {record.reasonDetails && (
                             <span className="text-slate-500 text-[11px]">({record.reasonDetails})</span>
@@ -1288,7 +1290,9 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                     </td>
                     <td className="p-2 border border-slate-200">{record.arrivalTime}</td>
                     <td className="p-2 border border-slate-200">
-                      {record.status === 'no_checkout' ? 'لم يسجل' : (record.departureTime || '-')}
+                      {record.departureTime 
+                        ? `${record.departureTime} م ${record.status === 'no_checkout' ? '(تلقائي)' : ''}`
+                        : (record.status === 'no_checkout' ? 'لم يسجل' : '-')}
                     </td>
                     <td className="p-2 border border-slate-200 font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</td>
                     <td className="p-2 border border-slate-200">{record.reasonDetails || '-'}</td>

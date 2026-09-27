@@ -149,6 +149,8 @@ export interface SchoolSettings {
   reportPreparerName?: string; // اسم معد التقرير
   logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة
   morningStartTime: string; // e.g. "07:00" (وقت الوصول وبداية الدوام الافتراضي)
+  defaultDepartureTime?: string; // e.g. "13:00" (وقت الانصراف التلقائي الافتراضي 1:00 م، قابل للتعديل لمن لم يسجل انصراف)
+  autoApplyDefaultDeparture?: boolean; // تفعيل التطبيق التلقائي لوقت الانصراف لمن لم يسجل
   lateGracePeriodMinutes: number; // e.g. 5 mins
   periodsCount: number; // e.g. 7
   periodDurationMinutes: number; // e.g. 45
