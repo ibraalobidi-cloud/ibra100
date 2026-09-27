@@ -38,7 +38,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
     academicYear: '1447-1448 هـ',
     principalName: 'مدير المدرسة',
     reportPreparerName: 'معد التقرير',
-    morningStartTime: '07:15',
+    morningStartTime: '07:00',
     lateGracePeriodMinutes: 15,
     periodDurationMinutes: 45,
     totalPeriodsPerDay: 7,

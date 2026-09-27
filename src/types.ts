@@ -148,7 +148,7 @@ export interface SchoolSettings {
   principalName?: string;
   reportPreparerName?: string; // اسم معد التقرير
   logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة
-  morningStartTime: string; // e.g. "07:15"
+  morningStartTime: string; // e.g. "07:00" (وقت الوصول وبداية الدوام الافتراضي)
   lateGracePeriodMinutes: number; // e.g. 5 mins
   periodsCount: number; // e.g. 7
   periodDurationMinutes: number; // e.g. 45

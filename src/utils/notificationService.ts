@@ -38,7 +38,7 @@ export async function requestBrowserNotificationPermission(): Promise<Notificati
 }
 
 // Calculate approximate start time for periods (Period 1 to 7)
-export function getPeriodStartTime(periodNumber: number, morningStartTime: string = "07:15", periodDuration: number = 45): string {
+export function getPeriodStartTime(periodNumber: number, morningStartTime: string = "07:00", periodDuration: number = 45): string {
   const [startH, startM] = morningStartTime.split(':').map(Number);
   const baseMinutes = startH * 60 + startM;
   
@@ -57,7 +57,7 @@ export function getPeriodStartTime(periodNumber: number, morningStartTime: strin
   return `${String(hours).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
 }
 
-export function getDutyStartTime(shiftType: string, morningStartTime: string = "07:15"): string {
+export function getDutyStartTime(shiftType: string, morningStartTime: string = "07:00"): string {
   const [startH, startM] = morningStartTime.split(':').map(Number);
   const baseMinutes = startH * 60 + startM;
 

@@ -285,7 +285,7 @@ export default function App() {
       className: targetAlert.className,
       subjectName: targetAlert.subject,
       absentTeacherName: targetAlert.absentTeacherName || 'شاغر / بدون معلم',
-      startTime: settings.morningStartTime || '07:15',
+      startTime: settings.morningStartTime || '07:00',
       body: `السعادة المدير المحترم / لجنة الإشراف والانتظار،\n\nنود إحاطتكم بظهور تنبيه آلي عاجل: لقد مضى 10 دقائق كاملة على بداية الحصة (${targetAlert.periodNumber}) للفصل (${targetAlert.className}) في مادة (${targetAlert.subject}) [المعلم الأصلي: ${targetAlert.absentTeacherName || 'شاغر'}] دون أن يتم تكليف معلم بديل لحصة الانتظار حتى الآن.\n\nيرجى الدخول فوراً لقسم (حصص الانتظار) وإسناد معلم متاح لتغطية الفصل وضمان ضبط البيئة التعليمية.`,
       status: 'unread',
     };
@@ -1375,6 +1375,7 @@ export default function App() {
                   setActiveTab('substitutes');
                 }}
                 onAddMultipleSubstituteAssignments={handleAddMultipleSubstituteAssignments}
+                onUpdateSettings={setSettings}
               />
             </motion.div>
           )}

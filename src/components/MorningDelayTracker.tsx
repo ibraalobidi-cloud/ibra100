@@ -43,6 +43,7 @@ interface MorningDelayTrackerProps {
   onDeleteRecord: (recordId: string) => void;
   onNavigateToSubstitutes?: (absentTeacherId?: string) => void;
   onAddMultipleSubstituteAssignments?: (assignments: Omit<SubstituteAssignment, 'id' | 'createdAt'>[]) => void;
+  onUpdateSettings?: (settings: SchoolSettings) => void;
 }
 
 export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
@@ -57,6 +58,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   onDeleteRecord,
   onNavigateToSubstitutes,
   onAddMultipleSubstituteAssignments,
+  onUpdateSettings,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -164,7 +166,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const [formData, setFormData] = useState({
     date: todayStr,
     employeeId: employees[0]?.id || '',
-    arrivalTime: '07:30',
+    arrivalTime: settings.morningStartTime || '07:00',
     departureTime: '',
     status: 'late' as AttendanceStatus,
     reasonCategory: 'traffic' as DelayReasonCategory,
@@ -237,7 +239,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setFormData({
       date: selectedDate,
       employeeId: employees[0]?.id || '',
-      arrivalTime: '07:30',
+      arrivalTime: settings.morningStartTime || '07:00',
       departureTime: '',
       status: 'late',
       reasonCategory: 'traffic',
@@ -252,7 +254,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setFormData({
       date: selectedDate,
       employeeId: employees[0]?.id || '',
-      arrivalTime: settings.morningStartTime || '07:15',
+      arrivalTime: settings.morningStartTime || '07:00',
       departureTime: '',
       status: 'no_checkout',
       reasonCategory: 'other',
@@ -519,6 +521,72 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         </button>
       </div>
 
+      {/* Interactive Customizable Arrival Time Banner */}
+      <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xs">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+            <Timer className="w-5 h-5" />
+          </div>
+          <div>
+            <div className="flex items-center gap-2 flex-wrap">
+              <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
+                وقت الوصول الافتراضي وبداية الطابور الصباحي
+              </h4>
+              <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-800">
+                قابل للتعديل المباشر
+              </span>
+            </div>
+            <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
+              الوقت المعتمد لاحتساب التأخير الصباحي: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{settings.morningStartTime || '07:00'} صباحاً</strong> (فترة السماح: {settings.lateGracePeriodMinutes} دقائق)
+            </p>
+          </div>
+        </div>
+
+        {/* Quick Time Editor and Presets */}
+        <div className="flex items-center gap-2 flex-wrap w-full md:w-auto">
+          <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">تعديل الوقت الافتراضي:</span>
+          <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-xl px-2.5 py-1 shadow-xs">
+            <input
+              type="time"
+              value={settings.morningStartTime || '07:00'}
+              onChange={(e) => {
+                if (onUpdateSettings && e.target.value) {
+                  onUpdateSettings({ ...settings, morningStartTime: e.target.value });
+                }
+              }}
+              className="font-bold font-mono text-sm text-slate-900 dark:text-slate-100 bg-transparent focus:outline-none cursor-pointer"
+              title="تعديل وقت الوصول الافتراضي لجميع الموظفين"
+            />
+          </div>
+
+          <div className="flex items-center gap-1 flex-wrap">
+            {[
+              { val: '07:00', label: '07:00 ص (الافتراضي)' },
+              { val: '06:45', label: '06:45 ص' },
+              { val: '07:15', label: '07:15 ص' },
+              { val: '07:30', label: '07:30 ص' },
+            ].map((preset) => (
+              <button
+                key={preset.val}
+                type="button"
+                onClick={() => {
+                  if (onUpdateSettings) {
+                    onUpdateSettings({ ...settings, morningStartTime: preset.val });
+                  }
+                }}
+                className={`px-2 py-1 text-xs rounded-lg font-mono font-medium transition-colors border ${
+                  (settings.morningStartTime || '07:00') === preset.val
+                    ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
+                    : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       {/* Mode 1: Gate Entry Quick Monitoring */}
       {activeTab === 'gate_entry' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
@@ -528,7 +596,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 قائمة الحضور والتأخير اليومي - {getDualDateString(selectedDate)}
               </h3>
               <p className="text-xs text-slate-500">
-                الوقت الرسمي المحدد لبداية الطابور: <strong className="text-emerald-700">{settings.morningStartTime} صباحاً</strong> (مهلة {settings.lateGracePeriodMinutes} دقائق)
+                الوقت الرسمي المحدد لبداية الطابور: <strong className="text-emerald-700">{settings.morningStartTime || '07:00'} صباحاً</strong> (مهلة {settings.lateGracePeriodMinutes} دقائق)
               </p>
             </div>
 
@@ -549,7 +617,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               .filter(e => e.name.toLowerCase().includes(searchTerm.toLowerCase()))
               .map(emp => {
                 const record = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
-                const currentArrTime = record ? record.arrivalTime : '07:15';
+                const currentArrTime = record ? record.arrivalTime : (settings.morningStartTime || '07:00');
                 const isLate = record ? (record.status === 'late' || record.status === 'excused') : false;
 
                 return (
@@ -601,7 +669,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           defaultValue={record?.departureTime || ''}
                           onBlur={e => {
                             const depVal = e.target.value;
-                            const currentArr = record?.arrivalTime || '07:15';
+                            const currentArr = record?.arrivalTime || (settings.morningStartTime || '07:00');
                             const mins = calculateDelayMinutes(currentArr, settings.morningStartTime);
                             // If departure time is provided, switch out of no_checkout unless marked absent
                             let newStatus: AttendanceStatus = record?.status || 'on_time';
@@ -651,7 +719,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           const isCurrentlyAbsent = record?.status === 'absent';
                           handleQuickRegister(
                             emp,
-                            isCurrentlyAbsent ? '07:15' : '00:00',
+                            isCurrentlyAbsent ? (settings.morningStartTime || '07:00') : '00:00',
                             isCurrentlyAbsent ? 'on_time' : 'absent',
                             record?.reasonCategory || 'other',
                             isCurrentlyAbsent ? '' : 'تسجيل غياب اليوم',
@@ -677,7 +745,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           const isCurrentlyNoCheckout = record?.status === 'no_checkout' || record?.hasNoCheckout;
                           handleQuickRegister(
                             emp,
-                            record?.arrivalTime || '07:15',
+                            record?.arrivalTime || (settings.morningStartTime || '07:00'),
                             isCurrentlyNoCheckout ? 'on_time' : 'no_checkout',
                             record?.reasonCategory || 'other',
                             isCurrentlyNoCheckout ? '' : 'لم يتم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام',

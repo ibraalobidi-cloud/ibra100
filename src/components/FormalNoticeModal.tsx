@@ -562,7 +562,7 @@ ${finalDirective}
               ) : !isGeneral ? (
                 <p>
                   استناداً إلى قواعد تنظيم الدوام الرسمي ولائحة الانضباط الوظيفي الصادرة بوزارة التعليم، ونظراً لتكرار تأخركم عن موعد بداية الاصطفاف الصباحي وبداية الدوام الرسمي المحدد في تمام الساعة 
-                  (<span className="font-black font-mono px-1">{settings.morningStartTime || '07:15'}</span>)، 
+                  (<span className="font-black font-mono px-1">{settings.morningStartTime || '07:00'}</span>)، 
                   حيث بلغ مجموع دقائق التأخير الصباحي التراكمي المقيدة بحقكم 
                   (<span className="font-black text-slate-950 px-1 font-mono text-base">{hours} ساعة و {minutes} دقيقة</span>) 
                   موزعة على (<span className="font-black font-mono px-1">{employeeRecords.length}</span>) يوماً 
