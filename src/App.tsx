@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
+import { Sidebar } from './components/Sidebar';
 import { EmployeeManagement } from './components/EmployeeManagement';
 import { TimetableManagement } from './components/TimetableManagement';
 import { SubstituteManagement } from './components/SubstituteManagement';
@@ -44,6 +45,12 @@ export default function App() {
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);
   const [isUserRoleModalOpen, setIsUserRoleModalOpen] = useState(false);
   const [selectedTeacherForSchedule, setSelectedTeacherForSchedule] = useState<string | null>(null);
+
+  // Sidebar State (القائمة الجانبية)
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    return localStorage.getItem('school_sidebar_collapsed') === 'true';
+  });
 
   // User Role Session State
   const [userSession, setUserSession] = useState<UserSession | null>(null);
@@ -1130,7 +1137,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'} flex flex-col font-['Cairo','Readex_Pro',sans-serif]`}>
+    <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'} flex font-['Cairo','Readex_Pro',sans-serif]`}>
       {/* Toast Overlay */}
       <NotificationToast
         toasts={activeToasts}
@@ -1138,47 +1145,72 @@ export default function App() {
         onNavigateToTab={(tab) => setActiveTab(tab as any)}
       />
 
-      {/* Announcement Banner */}
-      {settings.isAnnouncementActive && settings.announcementText && (
-        <div className={`w-full overflow-hidden whitespace-nowrap py-2 px-4 text-sm font-bold shadow-md z-50 relative ${
-          settings.announcementType === 'emergency' ? 'bg-rose-600 text-white' :
-          settings.announcementType === 'warning' ? 'bg-amber-400 text-amber-950' :
-          'bg-blue-600 text-white'
-        }`}>
-          <div className="flex w-full items-center">
-            <span className="animate-marquee whitespace-nowrap inline-flex gap-4 items-center">
-              <span>{settings.announcementType === 'emergency' ? '🚨' : settings.announcementType === 'warning' ? '⚠️' : 'ℹ️'}</span>
-              <span>{settings.announcementText}</span>
-              <span>{settings.announcementType === 'emergency' ? '🚨' : settings.announcementType === 'warning' ? '⚠️' : 'ℹ️'}</span>
-            </span>
-          </div>
-        </div>
-      )}
-
-      {/* App Header */}
-      <Header
+      {/* Sidebar Navigation (القائمة الجانبية المعتمدة) */}
+      <Sidebar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
         settings={settings}
-                supervisionDuties={supervisionDuties}
-        onOpenSettings={() => setIsSettingsOpen(true)}
+        userSession={userSession}
+        uncoveredCount={uncoveredAlerts.length}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(prev => !prev)}
-        onOpenNotifications={() => setIsNotificationModalOpen(true)}
-        onOpenEmailAlertsModal={() => setIsVacantEmailAlertsModalOpen(true)}
-        vacantEmailAlertsCount={vacantEmailAlerts.filter(a => a.status === 'unread').length}
-        userSession={userSession}
-        onLogout={() => setUserSession(null)}
-        uncoveredCount={uncoveredAlerts.length}
-        stats={{
-          totalEmployees: employees.length,
-          todayLateCount,
-          totalSlots: timetableSlots.length,
+        onOpenSettings={() => setIsSettingsOpen(true)}
+        onLogout={handleLogout}
+        isMobileOpen={isMobileSidebarOpen}
+        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => {
+          setIsSidebarCollapsed(prev => {
+            const next = !prev;
+            localStorage.setItem('school_sidebar_collapsed', String(next));
+            return next;
+          });
         }}
       />
 
-      {/* Main Content Area */}
-      <main className="flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
+      {/* Main Content Column (Takes the rest of the screen) */}
+      <div className="flex-1 flex flex-col min-w-0 min-h-screen">
+        {/* Announcement Banner */}
+        {settings.isAnnouncementActive && settings.announcementText && (
+          <div className={`w-full overflow-hidden whitespace-nowrap py-2 px-4 text-sm font-bold shadow-md z-50 relative ${
+            settings.announcementType === 'emergency' ? 'bg-rose-600 text-white' :
+            settings.announcementType === 'warning' ? 'bg-amber-400 text-amber-950' :
+            'bg-blue-600 text-white'
+          }`}>
+            <div className="flex w-full items-center">
+              <span className="animate-marquee whitespace-nowrap inline-flex gap-4 items-center">
+                <span>{settings.announcementType === 'emergency' ? '🚨' : settings.announcementType === 'warning' ? '⚠️' : 'ℹ️'}</span>
+                <span>{settings.announcementText}</span>
+                <span>{settings.announcementType === 'emergency' ? '🚨' : settings.announcementType === 'warning' ? '⚠️' : 'ℹ️'}</span>
+              </span>
+            </div>
+          </div>
+        )}
+
+        {/* Top Navbar */}
+        <Header
+          activeTab={activeTab}
+          setActiveTab={setActiveTab}
+          settings={settings}
+          onOpenSettings={() => setIsSettingsOpen(true)}
+          isDarkMode={isDarkMode}
+          onToggleDarkMode={() => setIsDarkMode(prev => !prev)}
+          onOpenNotifications={() => setIsNotificationModalOpen(true)}
+          onOpenEmailAlertsModal={() => setIsVacantEmailAlertsModalOpen(true)}
+          vacantEmailAlertsCount={vacantEmailAlerts.filter(a => a.status === 'unread').length}
+          userSession={userSession}
+          onLogout={handleLogout}
+          uncoveredCount={uncoveredAlerts.length}
+          onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
+          stats={{
+            totalEmployees: employees.length,
+            todayLateCount,
+            totalSlots: timetableSlots.length,
+          }}
+        />
+
+        {/* Main Content Area */}
+        <main className="flex-1 w-full max-w-[1720px] mx-auto px-3 sm:px-6 lg:px-8 py-5 space-y-5">
         {/* Role Identity Banner for Non-Admins */}
         {userSession.role !== 'admin' && (
           <div className={`p-3.5 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs shadow-xs transition-colors ${
@@ -1443,6 +1475,7 @@ export default function App() {
           <p className="font-semibold tracking-wide">جميع الحقوق محفوظة. ابراهيم الحربي 2026</p>
         </div>
       </footer>
+      </div>
 
       {/* Settings Modal */}
       {isSettingsOpen && (
