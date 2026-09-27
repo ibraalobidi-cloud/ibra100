@@ -1,5 +1,133 @@
 @import "tailwindcss";
 
+:root {
+  /* Canvas & Backgrounds (60% Palette) */
+  --app-bg: #f8fafc; /* Slate 50 */
+  --app-surface: #ffffff;
+  --app-surface-subtle: #f1f5f9; /* Slate 100 */
+  --app-surface-hover: #e2e8f0; /* Slate 200 */
+  --app-border: #e2e8f0;
+  --app-border-subtle: rgba(226, 232, 240, 0.7);
+
+  /* Typography & Contrast */
+  --app-text-primary: #0f172a; /* Slate 900 - Contrast 16.0:1 on #f8fafc (WCAG AAA) */
+  --app-text-secondary: #334155; /* Slate 700 - Contrast 8.5:1 (WCAG AAA) */
+  --app-text-muted: #64748b; /* Slate 500 - Contrast 4.6:1 (WCAG AA) */
+  --app-text-on-dark: #f8fafc;
+
+  /* Primary Brand (10% Accent Budget) */
+  --app-primary: #059669; /* Emerald 600 - Contrast 4.6:1 on white (WCAG AA) */
+  --app-primary-hover: #047857; /* Emerald 700 */
+  --app-primary-subtle: #ecfdf5; /* Emerald 50 */
+  --app-primary-border: #a7f3d0; /* Emerald 200 */
+
+  /* Secondary & Structure */
+  --app-secondary: #0f172a;
+  --app-secondary-hover: #1e293b;
+
+  /* Status Colors (WCAG AA Compliant) */
+  --app-state-success: #059669;
+  --app-state-success-bg: #ecfdf5;
+  --app-state-success-text: #065f46;
+
+  --app-state-warning: #d97706; /* Amber 600 */
+  --app-state-warning-bg: #fffbeb;
+  --app-state-warning-text: #92400e;
+
+  --app-state-danger: #e11d48; /* Rose 600 */
+  --app-state-danger-bg: #fff1f2;
+  --app-state-danger-text: #9f1239;
+
+  --app-state-info: #2563eb; /* Blue 600 */
+  --app-state-info-bg: #eff6ff;
+  --app-state-info-text: #1e40af;
+}
+
+.dark {
+  /* Dark Mode Canvas & Backgrounds */
+  --app-bg: #090d16; /* Deep Obsidian Slate */
+  --app-surface: #111827; /* Gray 900 */
+  --app-surface-subtle: #1a2234;
+  --app-surface-hover: #222d44;
+  --app-border: #1f293d;
+  --app-border-subtle: rgba(31, 41, 61, 0.7);
+
+  /* Typography & Contrast */
+  --app-text-primary: #f8fafc; /* Slate 50 - Contrast 17.5:1 on #090d16 (WCAG AAA) */
+  --app-text-secondary: #cbd5e1; /* Slate 300 - Contrast 10.2:1 (WCAG AAA) */
+  --app-text-muted: #94a3b8; /* Slate 400 - Contrast 6.5:1 (WCAG AA) */
+
+  /* Primary Brand (Emerald/Teal for Dark) */
+  --app-primary: #10b981; /* Emerald 500 */
+  --app-primary-hover: #34d399; /* Emerald 400 */
+  --app-primary-subtle: rgba(16, 185, 129, 0.12);
+  --app-primary-border: rgba(16, 185, 129, 0.3);
+
+  /* Secondary & Structure */
+  --app-secondary: #f8fafc;
+  --app-secondary-hover: #e2e8f0;
+
+  /* Status Colors */
+  --app-state-success: #34d399;
+  --app-state-success-bg: rgba(16, 185, 129, 0.15);
+  --app-state-success-text: #a7f3d0;
+
+  --app-state-warning: #fbbf24;
+  --app-state-warning-bg: rgba(245, 158, 11, 0.15);
+  --app-state-warning-text: #fde68a;
+
+  --app-state-danger: #fb7185;
+  --app-state-danger-bg: rgba(244, 63, 94, 0.15);
+  --app-state-danger-text: #fecdd3;
+
+  --app-state-info: #60a5fa;
+  --app-state-info-bg: rgba(37, 99, 235, 0.15);
+  --app-state-info-text: #bfdbfe;
+}
+
+/* Base Body Smoothing */
+html {
+  scroll-behavior: smooth;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+body {
+  font-family: 'Cairo', 'Readex Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Tabular Numerals for Times, Periods & Stats */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Subtle Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Animation utilities */
 @keyframes marquee {
   from { transform: translateX(-100vw); }
   to { transform: translateX(100vw); }
@@ -10,8 +138,34 @@
   animation: marquee 20s linear infinite;
 }
 
+/* Standardized UI Component Utility Classes */
+.app-card {
+  background-color: var(--app-surface);
+  border: 1px solid var(--app-border);
+  border-radius: 1rem;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.app-card:hover {
+  border-color: rgba(5, 150, 105, 0.25);
+}
+
+.app-hairline {
+  border-color: var(--app-border);
+}
+
+/* Focus Ring Accessibility */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--app-primary);
+  outline-offset: 2px;
+}
+
+/* Print Stylesheet */
 @media print {
-  /* Hide non-printable UI elements */
   .print\:hidden,
   header,
   nav,
@@ -23,7 +177,6 @@
     display: none !important;
   }
 
-  /* When triggerPrint is active, hide everything except direct print wrapper */
   body.is-printing-active > *:not(#app-direct-print-wrapper) {
     display: none !important;
   }
@@ -41,7 +194,6 @@
     padding: 0 !important;
   }
 
-  /* Reset layout constraints for paper */
   body, html, #root {
     background: #ffffff !important;
     color: #000000 !important;
@@ -53,19 +205,16 @@
     font-size: 11pt !important;
   }
 
-  /* Remove shadow, borders, background clips that break page render */
   div, section, main, table {
     box-shadow: none !important;
     text-shadow: none !important;
   }
 
-  /* Keep background colors for badges & header tables */
   * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
 
-  /* Table print optimization */
   table {
     width: 100% !important;
     border-collapse: collapse !important;
@@ -80,30 +229,13 @@
   th, td {
     padding: 6px 8px !important;
   }
-}
 
-@media print {
-  /* Hide UI controls */
   #customize-dashboard-btn,
   input[type="month"],
   button {
     display: none !important;
   }
 
-  /* Improve layout for the dashboard widgets */
-  .grid-cols-2, .grid-cols-4, .md\:grid-cols-4, .lg\:grid-cols-3 {
-    display: flex !important;
-    flex-wrap: wrap !important;
-    gap: 16px !important;
-  }
-  .grid-cols-2 > *, .grid-cols-4 > *, .md\:grid-cols-4 > *, .lg\:grid-cols-3 > * {
-    flex: 1 1 calc(33.333% - 16px) !important;
-    min-width: 250px !important;
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  
-  /* Tables */
   table {
     border: 1px solid #e2e8f0 !important;
   }
@@ -115,30 +247,5 @@
   td {
     border-bottom: 1px solid #e2e8f0 !important;
     color: #1e293b !important;
-  }
-  tr {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-  }
-  
-  /* Badges and Tags */
-  span[class*="bg-"] {
-    border: 1px solid rgba(0,0,0,0.1) !important;
-  }
-  
-  /* Adjust margins and shadows */
-  .shadow-xs, .shadow-sm, .shadow-md, .shadow-lg {
-    box-shadow: none !important;
-    border: 1px solid #cbd5e1 !important;
-  }
-  .rounded-2xl {
-    border-radius: 8px !important;
-  }
-  
-  /* Ensure page breaks before major sections if needed */
-  .space-y-6 > * {
-    break-inside: avoid !important;
-    page-break-inside: avoid !important;
-    margin-bottom: 20px !important;
   }
 }

@@ -1,8 +1,23 @@
 import React, { useState } from 'react';
 import { 
-  UsersRound, CalendarRange, ArrowLeftRight, TrendingUp, SlidersHorizontal, Eye, 
-  GraduationCap, Fingerprint, ListTodo, SunMedium, MoonStar, BellRing, Menu, X, 
-  CalendarDays, MailCheck, LogOut, LayoutDashboard
+  UsersRound, 
+  CalendarRange, 
+  ArrowLeftRight, 
+  TrendingUp, 
+  SlidersHorizontal, 
+  Eye, 
+  GraduationCap, 
+  Fingerprint, 
+  ListTodo, 
+  SunMedium, 
+  MoonStar, 
+  BellRing, 
+  Menu, 
+  X, 
+  CalendarDays, 
+  MailCheck, 
+  LogOut, 
+  LayoutDashboard
 } from 'lucide-react';
 import { SchoolSettings, UserSession } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -50,40 +65,44 @@ export const Header: React.FC<HeaderProps> = ({
   const TABS = [
     { id: 'manager' as TabType, label: 'لوحة المدير', icon: LayoutDashboard, role: ['admin', 'staff'] },
     { id: 'employees' as TabType, label: 'الموظفين', icon: UsersRound, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'timetable' as TabType, label: 'الجدول', icon: CalendarRange, role: ['admin', 'staff'] },
-    { id: 'substitutes' as TabType, label: 'الانتظار', icon: ArrowLeftRight, badge: uncoveredCount, role: ['admin', 'staff'] },
-    { id: 'supervision' as TabType, label: 'المناوبة', icon: Eye, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'attendance' as TabType, label: 'الحضور', icon: Fingerprint, role: ['admin', 'receptionist', 'staff'] },
-    { id: 'tasks' as TabType, label: 'مهامي', icon: ListTodo, role: ['teacher'] },
-    { id: 'reports' as TabType, label: 'التقارير', icon: TrendingUp, role: ['admin', 'staff'] },
-    { id: 'calendar' as TabType, label: 'التقويم', icon: CalendarDays, role: ['admin', 'staff'] },
+    { id: 'timetable' as TabType, label: 'الجدول الدراسي', icon: CalendarRange, role: ['admin', 'staff'] },
+    { id: 'substitutes' as TabType, label: 'حصص الانتظار', icon: ArrowLeftRight, badge: uncoveredCount, role: ['admin', 'staff'] },
+    { id: 'supervision' as TabType, label: 'المناوبة والإشراف', icon: Eye, role: ['admin', 'receptionist', 'staff'] },
+    { id: 'attendance' as TabType, label: 'الحضور والانصراف', icon: Fingerprint, role: ['admin', 'receptionist', 'staff'] },
+    { id: 'tasks' as TabType, label: 'مهامي الشخصية', icon: ListTodo, role: ['teacher'] },
+    { id: 'reports' as TabType, label: 'التقارير والإحصاء', icon: TrendingUp, role: ['admin', 'staff'] },
+    { id: 'calendar' as TabType, label: 'التقويم الأكاديمي', icon: CalendarDays, role: ['admin', 'staff'] },
   ];
 
   const allowedTabs = TABS.filter(tab => tab.role.includes(userSession.role));
 
   return (
-    <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 print:hidden transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div className="flex items-center justify-between h-16">
-          {/* Logo & Branding */}
-          <div className="flex items-center gap-3">
-            <div className="bg-gradient-to-br from-emerald-500 to-teal-600 p-2 rounded-xl shadow-lg shadow-emerald-500/20 text-white shrink-0">
-              <GraduationCap className="w-5 h-5" />
+    <header className="bg-white/95 dark:bg-[#0f172a]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 sticky top-0 z-40 print:hidden transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16 gap-4">
+          
+          {/* Zone 1: Brand & School Title */}
+          <div className="flex items-center gap-3 shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-700 to-teal-600 flex items-center justify-center text-white shadow-sm ring-1 ring-white/20">
+              <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
             </div>
             <div>
-              <h1 className="font-black text-lg text-slate-900 dark:text-white tracking-tight leading-none">
+              <div className="text-sm sm:text-base font-bold text-slate-900 dark:text-white leading-tight tracking-tight">
                 {settings.schoolName}
-              </h1>
-              <p className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold mt-1 flex items-center gap-1.5">
-                <span>نظام الإدارة المدرسية الشامل</span>
-                <span className="w-1 h-1 rounded-full bg-slate-300 dark:bg-slate-700"></span>
-                <span className="text-slate-500 dark:text-slate-400">{getDualDateString(new Date())}</span>
-              </p>
+              </div>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-medium flex items-center gap-1.5 mt-0.5">
+                <span className="text-emerald-700 dark:text-emerald-400 font-semibold">بوابة الإدارة المدرسية</span>
+                <span aria-hidden="true" className="text-slate-300 dark:text-slate-700">·</span>
+                <span>{getDualDateString(new Date())}</span>
+              </div>
             </div>
           </div>
 
-          {/* Desktop Navigation */}
-          <nav className="hidden lg:flex items-center gap-1.5 mr-8 overflow-x-auto pb-2 -mb-2 no-scrollbar">
+          {/* Zone 2: Navigation Segmented Control */}
+          <nav 
+            className="hidden xl:flex items-center gap-1 p-1 bg-slate-100/90 dark:bg-slate-900/90 rounded-xl border border-slate-200/60 dark:border-slate-800/60"
+            aria-label="التنقل الرئيسي"
+          >
             {allowedTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -91,109 +110,118 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 px-3 py-2 rounded-xl font-bold text-[13px] transition-all whitespace-nowrap ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap relative ${
                     isActive 
-                      ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-white shadow-md' 
-                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
+                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold' 
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-3.5 h-3.5" strokeWidth={isActive ? 2 : 1.75} />
                   <span>{tab.label}</span>
                   {tab.badge !== undefined && tab.badge > 0 && (
-                    <span className="bg-rose-500 text-white text-[10px] px-1.5 py-0.5 rounded-full font-black animate-pulse shadow-sm">
-                      {tab.badge}
-                    </span>
+                    <span className="w-2 h-2 rounded-full bg-rose-500 animate-pulse" title={`${tab.badge} تنبيهات غير معالجة`}></span>
                   )}
                 </button>
               );
             })}
           </nav>
 
-          {/* User & Actions */}
-          <div className="hidden lg:flex items-center gap-2.5">
-            {/* Quick Stats - Only for admins */}
+          {/* Zone 3: Actions & Profile */}
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            {/* Quick Unboxed Admin Stats */}
             {userSession.role === 'admin' && (
-              <div className="flex items-center gap-3 ml-2 pl-3 border-l border-slate-200 dark:border-slate-800">
-                <div className="text-center">
-                  <div className="text-xs font-black text-slate-800 dark:text-slate-200">{stats.totalEmployees}</div>
-                  <div className="text-[9px] text-slate-500 dark:text-slate-500 font-bold">موظف</div>
+              <div className="hidden md:flex items-center gap-3 px-3 py-1 bg-slate-50 dark:bg-slate-800/50 rounded-lg border border-slate-200/60 dark:border-slate-800/60 text-xs">
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 dark:text-slate-400">الكادر:</span>
+                  <span className="font-bold text-slate-900 dark:text-white tabular-nums">{stats.totalEmployees}</span>
                 </div>
-                <div className="text-center">
-                  <div className="text-xs font-black text-rose-600 dark:text-rose-400">{stats.todayLateCount}</div>
-                  <div className="text-[9px] text-slate-500 dark:text-slate-500 font-bold">تأخير</div>
+                <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">|</span>
+                <div className="flex items-center gap-1">
+                  <span className="text-slate-500 dark:text-slate-400">تأخير اليوم:</span>
+                  <span className={`font-bold tabular-nums ${stats.todayLateCount > 0 ? 'text-amber-600 dark:text-amber-400' : 'text-slate-700 dark:text-slate-300'}`}>
+                    {stats.todayLateCount}
+                  </span>
                 </div>
               </div>
             )}
 
-            {/* Email Alerts Modal Toggle */}
+            {/* Email Alerts Modal Button */}
             {onOpenEmailAlertsModal && userSession.role === 'admin' && (
               <button
                 onClick={onOpenEmailAlertsModal}
                 className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
-                title="تنبيهات البريد الإلكتروني"
+                title="تنبيهات البريد الإلكتروني العاجلة"
+                aria-label="تنبيهات البريد"
               >
-                <MailCheck className="w-4 h-4" />
+                <MailCheck className="w-4 h-4" strokeWidth={1.75} />
                 {vacantEmailAlertsCount > 0 && (
-                  <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full animate-pulse"></span>
+                  <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full animate-ping"></span>
                 )}
               </button>
             )}
 
+            {/* Notifications Bell */}
             <button
               onClick={onOpenNotifications}
               className="relative p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
-              title="مركز الإشعارات والتنبيهات"
+              title="مركز الإشعارات والتنبيهات المدرسية"
+              aria-label="مركز الإشعارات"
             >
-              <BellRing className="w-4 h-4" />
+              <BellRing className="w-4 h-4" strokeWidth={1.75} />
               {uncoveredCount > 0 && (
-                <span className="absolute top-1 right-1 w-2.5 h-2.5 bg-rose-500 border-2 border-white dark:border-slate-900 rounded-full animate-pulse"></span>
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full"></span>
               )}
             </button>
+
+            {/* Theme Toggle (Light / Dark) */}
             <button
               onClick={onToggleDarkMode}
-              className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
-              title="تبديل المظهر"
+              className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+              title={isDarkMode ? 'التحويل إلى الوضع الفاتح' : 'التحويل إلى الوضع الداكن'}
+              aria-label="تبديل مظهر العرض"
             >
-              {isDarkMode ? <SunMedium className="w-4 h-4 text-amber-400" /> : <MoonStar className="w-4 h-4 text-slate-600" />}
+              {isDarkMode ? (
+                <SunMedium className="w-4 h-4 text-amber-400" strokeWidth={1.75} />
+              ) : (
+                <MoonStar className="w-4 h-4 text-slate-600" strokeWidth={1.75} />
+              )}
             </button>
 
-            {/* Logout Button */}
-            <button
-              onClick={onLogout}
-              className="flex items-center gap-2 px-2.5 py-1.5 bg-red-50 hover:bg-red-100 dark:bg-red-950/40 dark:hover:bg-red-900/60 text-red-900 dark:text-red-100 text-xs font-bold rounded-xl border border-red-200/80 dark:border-red-800/80 transition-all shadow-2xs group"
-              title="تسجيل الخروج"
-            >
-              <div className="w-6 h-6 rounded-lg flex items-center justify-center font-bold text-xs shrink-0 bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200">
-                <LogOut className="w-4 h-4" />
-              </div>
-              <div className="text-right hidden sm:block">
-                <div className="text-[11px] font-extrabold leading-none text-slate-900 dark:text-white flex items-center gap-1">
-                  <span>{userSession.userName}</span>
-                </div>
-                <div className="text-[9px] text-red-700 dark:text-red-400 font-semibold leading-none mt-1">
-                  تسجيل الخروج
-                </div>
-              </div>
-            </button>
-
+            {/* Settings Trigger */}
             <button
               onClick={onOpenSettings}
-              className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 transition-colors"
-              title="إعدادات النظام"
+              className="p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors border border-transparent hover:border-slate-200 dark:hover:border-slate-700"
+              title="إعدادات النظام والمنشأة"
+              aria-label="الإعدادات"
             >
-              <SlidersHorizontal className="w-4 h-4" />
+              <SlidersHorizontal className="w-4 h-4" strokeWidth={1.75} />
             </button>
 
-            {/* PWA Install Button */}
-            <PWAInstallButton variant="header-icon" />
-          </div>
+            {/* User Profile & Sign Out */}
+            <div className="flex items-center gap-2 pr-1 border-r border-slate-200 dark:border-slate-800">
+              <button
+                onClick={onLogout}
+                className="flex items-center gap-2 px-3 py-1.5 bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-700 hover:text-rose-700 dark:text-slate-300 dark:hover:text-rose-300 rounded-xl transition-all border border-slate-200/80 dark:border-slate-700/80 text-xs font-semibold"
+                title="تسجيل الخروج من الحساب"
+              >
+                <div className="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-bold">
+                  {userSession.userName.charAt(0)}
+                </div>
+                <span className="hidden sm:inline font-medium text-slate-900 dark:text-white max-w-[90px] truncate">
+                  {userSession.userName}
+                </span>
+                <LogOut className="w-3.5 h-3.5 text-slate-400 group-hover:text-rose-600" strokeWidth={1.75} />
+              </button>
+            </div>
 
-          {/* Mobile Install & Menu Toggle */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <PWAInstallButton variant="badge" />
+            {/* PWA Button */}
+            <PWAInstallButton variant="header-icon" />
+
+            {/* Mobile Menu Button */}
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="p-2 text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 rounded-xl"
+              className="xl:hidden p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors"
+              aria-label="القائمة الجانبية"
             >
               {isMobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
@@ -201,10 +229,10 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
       </div>
 
-      {/* Mobile Navigation */}
+      {/* Mobile Menu Dropdown */}
       {isMobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 p-4 space-y-3 animate-fade-in">
-          <nav className="grid grid-cols-2 gap-2">
+        <div className="xl:hidden border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
+          <nav className="grid grid-cols-2 sm:grid-cols-3 gap-2">
             {allowedTabs.map((tab) => {
               const Icon = tab.icon;
               const isActive = activeTab === tab.id;
@@ -215,77 +243,21 @@ export const Header: React.FC<HeaderProps> = ({
                     setActiveTab(tab.id);
                     setIsMobileMenuOpen(false);
                   }}
-                  className={`flex items-center gap-2 p-3 rounded-xl font-bold text-xs justify-center ${
+                  className={`flex items-center gap-2 p-2.5 rounded-xl font-semibold text-xs justify-center transition-all ${
                     isActive 
-                      ? 'bg-emerald-600 text-white shadow-md' 
-                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700'
+                      ? 'bg-slate-900 text-white dark:bg-emerald-600 dark:text-white shadow-xs font-bold' 
+                      : 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200/80 dark:border-slate-700/80'
                   }`}
                 >
-                  <Icon className="w-4 h-4" />
+                  <Icon className="w-4 h-4" strokeWidth={1.75} />
                   <span>{tab.label}</span>
                   {tab.badge !== undefined && tab.badge > 0 && (
-                    <span className="bg-rose-500 text-white text-[9px] px-1.5 py-0.5 rounded-full font-black ml-1">
-                      {tab.badge}
-                    </span>
+                    <span className="w-2 h-2 rounded-full bg-rose-500"></span>
                   )}
                 </button>
               );
             })}
           </nav>
-          <div className="grid grid-cols-3 gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
-            {onOpenEmailAlertsModal && userSession.role === 'admin' && (
-              <button
-                onClick={() => { onOpenEmailAlertsModal(); setIsMobileMenuOpen(false); }}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-              >
-                <div className="relative">
-                  <MailCheck className="w-5 h-5" />
-                  {vacantEmailAlertsCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
-                  )}
-                </div>
-                <span className="text-[10px] font-bold">البريد</span>
-              </button>
-            )}
-            <button
-              onClick={() => { onOpenNotifications(); setIsMobileMenuOpen(false); }}
-              className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-            >
-              <div className="relative">
-                <BellRing className="w-5 h-5" />
-                {uncoveredCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-2 h-2 bg-rose-500 rounded-full"></span>
-                )}
-              </div>
-              <span className="text-[10px] font-bold">التنبيهات</span>
-            </button>
-            <button
-              onClick={onToggleDarkMode}
-              className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-            >
-              {isDarkMode ? <SunMedium className="w-5 h-5 text-amber-500" /> : <MoonStar className="w-5 h-5" />}
-              <span className="text-[10px] font-bold">{isDarkMode ? 'فاتح' : 'داكن'}</span>
-            </button>
-            <button
-              onClick={() => { onOpenSettings(); setIsMobileMenuOpen(false); }}
-              className="flex flex-col items-center gap-1.5 p-3 rounded-xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300"
-            >
-              <SlidersHorizontal className="w-5 h-5" />
-              <span className="text-[10px] font-bold">الإعدادات</span>
-            </button>
-            
-            <div className="col-span-3 pt-1">
-              <PWAInstallButton variant="full" />
-            </div>
-
-            <button
-              onClick={() => { onLogout(); setIsMobileMenuOpen(false); }}
-              className="col-span-3 flex items-center justify-center gap-2 p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800/80 text-red-700 dark:text-red-400 font-bold"
-            >
-              <LogOut className="w-5 h-5" />
-              <span className="text-[11px]">تسجيل الخروج</span>
-            </button>
-          </div>
         </div>
       )}
     </header>
