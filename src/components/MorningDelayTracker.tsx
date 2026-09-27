@@ -1,13 +1,26 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
-  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut
+  FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
+  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare
 } from 'lucide-react';
-import { MorningAttendanceRecord, Employee, SchoolSettings, DelayReasonCategory, AttendanceStatus } from '../types';
-import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString } from '../utils/helpers';
+import { 
+  MorningAttendanceRecord, 
+  Employee, 
+  SchoolSettings, 
+  DelayReasonCategory, 
+  AttendanceStatus,
+  TimetableSlot,
+  SubstituteAssignment,
+  SupervisionDuty,
+  DayOfWeek
+} from '../types';
+import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { FormalNoticeModal } from './FormalNoticeModal';
+import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
+import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
 import {
   BarChart,
   Bar,
@@ -22,18 +35,28 @@ interface MorningDelayTrackerProps {
   attendanceRecords: MorningAttendanceRecord[];
   employees: Employee[];
   settings: SchoolSettings;
+  supervisionDuties?: SupervisionDuty[];
+  timetableSlots?: TimetableSlot[];
+  substituteAssignments?: SubstituteAssignment[];
   onAddRecord: (record: Omit<MorningAttendanceRecord, 'id'>) => void;
   onUpdateRecord: (record: MorningAttendanceRecord) => void;
   onDeleteRecord: (recordId: string) => void;
+  onNavigateToSubstitutes?: (absentTeacherId?: string) => void;
+  onAddMultipleSubstituteAssignments?: (assignments: Omit<SubstituteAssignment, 'id' | 'createdAt'>[]) => void;
 }
 
 export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   attendanceRecords,
   employees,
   settings,
+  supervisionDuties = [],
+  timetableSlots = [],
+  substituteAssignments = [],
   onAddRecord,
   onUpdateRecord,
   onDeleteRecord,
+  onNavigateToSubstitutes,
+  onAddMultipleSubstituteAssignments,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -52,6 +75,85 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setFormalNoticeEmployeeId(empId);
     setFormalNoticeType(type);
     setIsFormalNoticeOpen(true);
+  };
+
+  const getDayFromDate = (dateStr: string): DayOfWeek => {
+    const d = new Date(dateStr);
+    const days: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
+    const dayIndex = d.getDay();
+    if (dayIndex >= 0 && dayIndex <= 4) {
+      return days[dayIndex];
+    }
+    return 'Sunday';
+  };
+
+  // Substitute prompt state when teacher is absent or late
+  const [substitutePromptTeacher, setSubstitutePromptTeacher] = useState<{
+    employee: Employee;
+    status: AttendanceStatus;
+    slots: TimetableSlot[];
+    day: DayOfWeek;
+  } | null>(null);
+
+  // T-Format Notice Modal State
+  const [isTModalOpen, setIsTModalOpen] = useState(false);
+  const [tNoticesQueue, setTNoticesQueue] = useState<TNoticeItem[]>([]);
+
+  const checkAndPromptSubstitute = (emp: Employee, status: AttendanceStatus) => {
+    if (!isTeacherRole(emp.role) || !timetableSlots || timetableSlots.length === 0) return;
+    const dayOfWeek = getDayFromDate(selectedDate);
+    const teacherSlots = timetableSlots.filter(s => s.employeeId === emp.id && s.day === dayOfWeek);
+    if (teacherSlots.length > 0) {
+      setSubstitutePromptTeacher({
+        employee: emp,
+        status,
+        slots: teacherSlots,
+        day: dayOfWeek,
+      });
+    }
+  };
+
+  const handleExecutePromptSubstitute = () => {
+    if (!substitutePromptTeacher || !timetableSlots) return;
+    const { employee, status, slots, day } = substitutePromptTeacher;
+    const reason = status === 'absent' ? 'تسجيل غياب في الحضور الصباحي' : 'تسجيل تأخير صباحي';
+
+    const result = executeSmartOneClickSubstitution(
+      slots,
+      selectedDate,
+      day,
+      employee.id,
+      employee.name,
+      reason,
+      'إسناد ذكي تلقائي عند رصد الحضور',
+      settings.schoolName,
+      employees,
+      timetableSlots,
+      substituteAssignments || [],
+      supervisionDuties || []
+    );
+
+    if (result.newAssignments.length > 0) {
+      if (onAddMultipleSubstituteAssignments) {
+        onAddMultipleSubstituteAssignments(result.newAssignments);
+      } else {
+        // Fallback if not provided
+        result.newAssignments.forEach(a => {
+          // Pass down via parent if available
+        });
+      }
+      setTNoticesQueue(result.notifications.map(n => ({
+        assignment: n.assignment,
+        substituteTeacher: n.substituteTeacher,
+        absentTeacher: employee,
+        customTMessage: n.tMessageText,
+      })));
+      setIsTModalOpen(true);
+    } else {
+      alert('لم يتوفر معلمون شاغرون لتغطية هذه الحصص، يرجى مراجعة جدول الانتظار.');
+    }
+
+    setSubstitutePromptTeacher(null);
   };
 
   // Single Entry Form Modal State
@@ -123,6 +225,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       onUpdateRecord({ ...existing, ...payload });
     } else {
       onAddRecord(payload);
+    }
+
+    if (finalStatus === 'absent' || finalStatus === 'late') {
+      checkAndPromptSubstitute(employee, finalStatus);
     }
   };
 
@@ -201,6 +307,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       onUpdateRecord({ ...editingRecord, ...payload });
     } else {
       onAddRecord(payload);
+    }
+
+    if (formData.status === 'absent' || formData.status === 'late') {
+      checkAndPromptSubstitute(emp, formData.status);
     }
 
     setIsModalOpen(false);
@@ -1314,6 +1424,102 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         defaultEmployeeId={formalNoticeEmployeeId}
         defaultNoticeType={formalNoticeType}
         selectedMonth={selectedDate.substring(0, 7)}
+      />
+
+      {/* Instant Smart Substitute Prompt Modal on Absence/Late */}
+      {substitutePromptTeacher && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 backdrop-blur-xs animate-in fade-in">
+          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col" dir="rtl">
+            <div className="p-4 bg-gradient-to-r from-emerald-800 to-slate-900 text-white flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-lg bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-300 font-bold">
+                  <Sparkles className="w-4 h-4 text-amber-300" />
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-white">الاستبدال الذكي الفوري (بنقرة واحدة)</h3>
+                  <p className="text-[11px] text-emerald-200">
+                    رصد {substitutePromptTeacher.status === 'absent' ? 'غياب' : 'تأخر'} معلم لديه جدول حصص اليوم
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSubstitutePromptTeacher(null)}
+                className="p-1 text-slate-400 hover:text-white rounded-lg transition-colors"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs space-y-1">
+                <p className="font-bold text-amber-900 flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 text-amber-600 shrink-0" />
+                  <span>
+                    تم رصد المعلم ({substitutePromptTeacher.employee.name}) كـ &quot;{STATUS_LABELS[substitutePromptTeacher.status]?.label}&quot; اليوم ({DAYS_MAP[substitutePromptTeacher.day]?.ar}).
+                  </span>
+                </p>
+                <p className="text-amber-800 text-[11px]">
+                  المعلم لديه ({substitutePromptTeacher.slots.length}) حصص مجدولة بحاجة إلى تغطية عاجلة.
+                </p>
+              </div>
+
+              {/* Slots preview */}
+              <div className="space-y-1.5">
+                <span className="text-xs font-bold text-slate-700 block">الحصص المتأثرة:</span>
+                <div className="grid grid-cols-2 gap-2">
+                  {substitutePromptTeacher.slots.map(s => (
+                    <div key={s.id} className="p-2 bg-slate-50 border border-slate-200 rounded-lg text-xs">
+                      <span className="font-bold text-slate-900">الحصة {s.periodNumber}</span> - <span className="text-slate-700">{s.className}</span>
+                      <p className="text-[10px] text-emerald-700 font-semibold">{s.subject}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-600 space-y-1">
+                <p className="font-bold text-slate-800 flex items-center gap-1">
+                  <Scale className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>التوزيع الذكي لرصيد الاحتياط بالتساوي:</span>
+                </p>
+                <p className="text-[11px]">
+                  سيقوم النظام تلقائياً باختيار أفضل المعلمين الشاغرين في تلك الحصص مع مراعاة التساوي في الرصيد وتوليد إشعار T فوري.
+                </p>
+              </div>
+            </div>
+
+            <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+              <button
+                onClick={() => {
+                  const empId = substitutePromptTeacher.employee.id;
+                  setSubstitutePromptTeacher(null);
+                  if (onNavigateToSubstitutes) {
+                    onNavigateToSubstitutes(empId);
+                  }
+                }}
+                className="px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-bold transition-colors"
+              >
+                جدول الانتظار اليدوي
+              </button>
+
+              <button
+                onClick={handleExecutePromptSubstitute}
+                className="px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-700 hover:from-emerald-500 hover:to-teal-600 text-white rounded-xl text-xs font-extrabold flex items-center gap-2 shadow-md transition-all"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-amber-300" />
+                <span>⚡ الاستبدال الذكي بنقرة واحدة فوراً</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* T-Format Notice Modal for instant messaging */}
+      <TFormatNoticeModal
+        isOpen={isTModalOpen}
+        onClose={() => setIsTModalOpen(false)}
+        notices={tNoticesQueue}
+        settings={settings}
+        title="⚡ تم اعتماد البديل بنجاح (رسالة T الفورية)"
       />
     </div>
   );

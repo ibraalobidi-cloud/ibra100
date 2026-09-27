@@ -558,6 +558,8 @@ export default function App() {
     }
   }, [userSession, substituteAssignments, settings.enableSoundNotifications]);
 
+  const [substituteSelectedTeacherId, setSubstituteSelectedTeacherId] = useState<string>('');
+
   // Handlers for Substitute Assignments
   const handleAddSubstituteAssignment = (newSubData: Omit<SubstituteAssignment, 'id' | 'createdAt'>) => {
     const newSub: SubstituteAssignment = {
@@ -587,6 +589,49 @@ export default function App() {
           setActiveToasts(prev => [newToast, ...prev].slice(0, 3));
           setNotificationHistory(prev => [
             { id: `hist-sub-assign-${Date.now()}`, title, body, time: timeStr, type: 'system' },
+            ...prev,
+          ]);
+        }
+      );
+    }
+  };
+
+  const handleAddMultipleSubstituteAssignments = (newSubsData: Omit<SubstituteAssignment, 'id' | 'createdAt'>[]) => {
+    const newItems: SubstituteAssignment[] = newSubsData.map((data, idx) => ({
+      ...data,
+      id: `sub-${Date.now()}-${idx}-${Math.random().toString(36).substring(2, 7)}`,
+      createdAt: new Date().toISOString(),
+    }));
+
+    setSubstituteAssignments(prev => {
+      // Filter out any matching pending records that were replaced
+      const filtered = prev.filter(p => !newItems.some(n => 
+        p.isPending && p.date === n.date && p.periodNumber === n.periodNumber && p.absentTeacherId === n.absentTeacherId
+      ));
+      return [...newItems, ...filtered];
+    });
+
+    if (enableSubstituteBrowserNotifications && newItems.length > 0) {
+      const first = newItems[0];
+      notifySubstituteAssignmentChange(
+        'assign',
+        newItems.length === 1 ? first.substituteTeacherName : `${newItems.length} معلمين بدلاء`,
+        first.periodNumber,
+        newItems.length === 1 ? first.className : 'عدة فصول',
+        first.absentTeacherName,
+        settings.enableSoundNotifications !== false,
+        (title, body) => {
+          const timeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+          const newToast: ToastItem = {
+            id: `toast-sub-assign-batch-${Date.now()}`,
+            title: `⚡ تم إسناد ${newItems.length} حصص بالاستبدال الذكي`,
+            body: `تم توزيع رصيد الاحتياط بالتساوي وإعداد رسائل T الفورية للمعلمين.`,
+            type: 'system',
+            time: timeStr,
+          };
+          setActiveToasts(prev => [newToast, ...prev].slice(0, 3));
+          setNotificationHistory(prev => [
+            { id: `hist-sub-assign-batch-${Date.now()}`, title: newToast.title, body: newToast.body, time: timeStr, type: 'system' },
             ...prev,
           ]);
         }
@@ -1237,7 +1282,9 @@ export default function App() {
                 attendanceRecords={attendanceRecords}
                 settings={settings}
                 supervisionDuties={supervisionDuties}
+                initialAbsentTeacherId={substituteSelectedTeacherId}
                 onAddSubstituteAssignment={handleAddSubstituteAssignment}
+                onAddMultipleSubstituteAssignments={handleAddMultipleSubstituteAssignments}
                 onDeleteSubstituteAssignment={handleDeleteSubstituteAssignment}
                 onOpenEmailAlertsModal={() => setIsVacantEmailAlertsModalOpen(true)}
                 onSimulate10MinAlert={handleSimulate10MinVacantEmailAlert}
@@ -1284,9 +1331,18 @@ export default function App() {
                 employees={employees}
                 settings={settings}
                 supervisionDuties={supervisionDuties}
+                timetableSlots={timetableSlots}
+                substituteAssignments={substituteAssignments}
                 onAddRecord={handleAddAttendanceRecord}
                 onUpdateRecord={handleUpdateAttendanceRecord}
                 onDeleteRecord={handleDeleteAttendanceRecord}
+                onNavigateToSubstitutes={(absentTeacherId) => {
+                  if (absentTeacherId) {
+                    setSubstituteSelectedTeacherId(absentTeacherId);
+                  }
+                  setActiveTab('substitutes');
+                }}
+                onAddMultipleSubstituteAssignments={handleAddMultipleSubstituteAssignments}
               />
             </motion.div>
           )}
