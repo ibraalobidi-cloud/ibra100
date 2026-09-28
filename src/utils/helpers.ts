@@ -28,17 +28,26 @@ export const SHIFT_LABELS: Record<string, string> = {
 export const ROLE_LABELS: Record<string, string> = {
   teacher_m: 'معلم',
   teacher_f: 'معلمة',
+  vice_principal: 'وكيل',
+  student_counselor: 'مرشد طلابي',
+  special_education: 'تربية خاصة',
   admin_m: 'إداري',
   admin_f: 'إدارية',
   teacher: 'معلم',
   admin: 'إداري',
   supervisor: 'معلم',
   technician: 'إداري',
-  principal: 'إداري',
+  principal: 'مدير',
 };
 
 export function isTeacherRole(role: string): boolean {
-  return role === 'teacher_m' || role === 'teacher_f' || role === 'teacher' || role === 'supervisor';
+  return (
+    role === 'teacher_m' || 
+    role === 'teacher_f' || 
+    role === 'teacher' || 
+    role === 'special_education' || 
+    role === 'supervisor'
+  );
 }
 
 export const REASON_LABELS: Record<DelayReasonCategory, string> = {

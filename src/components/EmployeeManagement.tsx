@@ -432,11 +432,14 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           <select
             value={selectedRole}
             onChange={e => setSelectedRole(e.target.value)}
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"
+            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500 font-medium"
           >
             <option value="all">جميع المسميات الوظيفية</option>
             <option value="teacher_m">معلم</option>
             <option value="teacher_f">معلمة</option>
+            <option value="vice_principal">وكيل</option>
+            <option value="student_counselor">مرشد طلابي</option>
+            <option value="special_education">تربية خاصة</option>
             <option value="admin_m">إداري</option>
             <option value="admin_f">إدارية</option>
           </select>
@@ -701,31 +704,63 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-medium text-slate-700 mb-1">المسمى الوظيفي</label>
+                  <label className="block font-medium text-slate-700 mb-1">المسمى الوظيفي *</label>
                   <select
                     value={formData.role}
-                    onChange={e => setFormData({ ...formData, role: e.target.value as EmployeeRole })}
+                    onChange={e => {
+                      const newRole = e.target.value as EmployeeRole;
+                      let defaultSubj = formData.subject;
+                      if (newRole === 'special_education' && (!defaultSubj || defaultSubj === 'اللغة العربية')) {
+                        defaultSubj = 'تربية خاصة';
+                      } else if (newRole === 'vice_principal' && (!defaultSubj || defaultSubj === 'اللغة العربية')) {
+                        defaultSubj = 'وكيل شؤون مدرسية';
+                      } else if (newRole === 'student_counselor' && (!defaultSubj || defaultSubj === 'اللغة العربية')) {
+                        defaultSubj = 'توجيه وإرشاد طلابي';
+                      }
+                      setFormData({ ...formData, role: newRole, subject: defaultSubj });
+                    }}
                     className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-medium text-slate-800"
                   >
                     <option value="teacher_m">معلم</option>
                     <option value="teacher_f">معلمة</option>
+                    <option value="vice_principal">وكيل</option>
+                    <option value="student_counselor">مرشد طلابي</option>
+                    <option value="special_education">تربية خاصة</option>
                     <option value="admin_m">إداري</option>
                     <option value="admin_f">إدارية</option>
                   </select>
                 </div>
 
-                {isTeacherRole(formData.role) && (
-                  <div>
-                    <label className="block font-medium text-slate-700 mb-1">المادة / التخصص الرئيسية</label>
-                    <input
-                      type="text"
-                      placeholder="مثال: الرياضيات، اللغة العربية"
-                      value={formData.subject}
-                      onChange={e => setFormData({ ...formData, subject: e.target.value })}
-                      className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
-                    />
-                  </div>
-                )}
+                <div>
+                  <label className="block font-medium text-slate-700 mb-1">
+                    {formData.role === 'special_education'
+                      ? 'مسار التربية الخاصة / التخصص'
+                      : formData.role === 'vice_principal'
+                      ? 'مجال الوكالة / الاختصاص'
+                      : formData.role === 'student_counselor'
+                      ? 'المجال / التخصص'
+                      : isTeacherRole(formData.role)
+                      ? 'المادة / التخصص الرئيسية'
+                      : 'القسم / مجال العمل'}
+                  </label>
+                  <input
+                    type="text"
+                    placeholder={
+                      formData.role === 'special_education'
+                        ? 'مثال: صعوبات تعلم، توحد، فكري، عوق سمعي/بصري'
+                        : formData.role === 'vice_principal'
+                        ? 'مثال: وكيل الشؤون التعليمية، وكيل شؤون الطلاب، وكيل الشؤون المدرسية'
+                        : formData.role === 'student_counselor'
+                        ? 'مثال: توجيه وإرشاد طلابي'
+                        : isTeacherRole(formData.role)
+                        ? 'مثال: الرياضيات، اللغة العربية'
+                        : 'مثال: الاتصالات الإدارية، شؤون الموظفين'
+                    }
+                    value={formData.subject}
+                    onChange={e => setFormData({ ...formData, subject: e.target.value })}
+                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
+                  />
+                </div>
               </div>
 
               {isTeacherRole(formData.role) && (

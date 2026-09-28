@@ -1,4 +1,13 @@
-export type EmployeeRole = 'teacher_m' | 'teacher_f' | 'admin_m' | 'admin_f' | 'teacher' | 'admin';
+export type EmployeeRole = 
+  | 'teacher_m' 
+  | 'teacher_f' 
+  | 'admin_m' 
+  | 'admin_f' 
+  | 'vice_principal' 
+  | 'student_counselor' 
+  | 'special_education' 
+  | 'teacher' 
+  | 'admin';
 
 export type SchoolStage = 'ابتدائي' | 'متوسط' | 'ثانوي';
 

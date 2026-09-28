@@ -383,7 +383,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
               {employees
-                .filter(e => e.role === 'teacher' || e.role === 'supervisor')
+                .filter(e => isTeacherRole(e.role))
                 .map(emp => {
                   const assigned = timetableSlots.filter(s => s.employeeId === emp.id).length;
                   const max = emp.maxPeriodsPerWeek || 1;

@@ -25,13 +25,22 @@ function normalizeHeader(header: string): string {
 export function mapNoorRole(jobTitle: string): EmployeeRole {
   const normalized = (jobTitle || '').trim().toLowerCase();
   
+  if (normalized.includes('تربية خاصة') || normalized.includes('تربيه خاصه') || normalized.includes('صعوبات') || normalized.includes('فكري') || normalized.includes('توحد') || normalized.includes('عوق')) {
+    return 'special_education';
+  }
+  if (normalized.includes('وكيل') || normalized.includes('وكيله') || normalized.includes('وكيلة')) {
+    return 'vice_principal';
+  }
+  if (normalized.includes('مرشد') || normalized.includes('مرشده') || normalized.includes('مرشدة') || normalized.includes('توجيه') || normalized.includes('موجه طلابي') || normalized.includes('موجهة')) {
+    return 'student_counselor';
+  }
   if (normalized.includes('معلمه') || normalized.includes('معلمة') || normalized.includes('استاذه') || normalized.includes('أستاذة')) {
     return 'teacher_f';
   }
   if (normalized.includes('ادارية') || normalized.includes('إدارية') || normalized.includes('كاتبة')) {
     return 'admin_f';
   }
-  if (normalized.includes('اداري') || normalized.includes('إداري') || normalized.includes('مدير') || normalized.includes('وكيل') || normalized.includes('مرشد') || normalized.includes('كاتب')) {
+  if (normalized.includes('اداري') || normalized.includes('إداري') || normalized.includes('مدير') || normalized.includes('كاتب')) {
     return 'admin_m';
   }
   
