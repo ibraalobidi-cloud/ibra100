@@ -594,7 +594,7 @@ ${finalDirective}
                   <div className="space-y-2 pt-2">
                     <div className="flex items-center justify-between border-b border-purple-200 pb-1">
                       <h4 className="text-xs font-black text-purple-900 flex items-center gap-1.5">
-                        <Clock className="w-3.5 h-3.5 text-purple-700" />
+                        <Clock className="w-3.5 h-3.5 text-emerald-700" />
                         <span>بيان تفصيلي بالأيام التي لم يتم فيها تسجيل الانصراف:</span>
                       </h4>
                       <span className="text-[11px] font-bold font-mono text-purple-700">

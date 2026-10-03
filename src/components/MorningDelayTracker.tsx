@@ -1159,7 +1159,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 className="p-1.5 hover:bg-slate-200 bg-white border border-slate-200 text-slate-600 rounded-lg transition-colors"
                 title="طباعة التقرير"
               >
-                <Printer className="w-4 h-4" />
+                <Printer className="w-4 h-4 text-emerald-600" />
               </button>
             </div>
           </div>

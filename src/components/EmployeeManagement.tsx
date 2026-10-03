@@ -628,7 +628,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                       className="p-1 hover:bg-slate-100 rounded-lg text-slate-600 transition-colors"
                       title="عرض الجدول الدراسي"
                     >
-                      <CalendarRange className="w-3.5 h-3.5 text-blue-600" />
+                      <CalendarRange className="w-3.5 h-3.5 text-emerald-600" />
                     </button>
                   )}
                   <button
@@ -954,7 +954,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             {/* Tardiness Pledge Tracker */}
             <div>
               <h4 className="font-bold text-slate-800 text-xs mb-2 flex items-center gap-1.5">
-                <ShieldAlert className="w-4 h-4 text-rose-600" />
+                <ShieldAlert className="w-4 h-4 text-emerald-600" />
                 <span>إدارة تعهدات التأخير الصباحي</span>
               </h4>
               <div className="bg-slate-50 p-3 rounded-xl border border-slate-100 flex items-center justify-between gap-3 flex-wrap">
@@ -998,7 +998,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             <div>
               <div className="flex justify-between items-center mb-2">
                 <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5">
-                  <Timer className="w-4 h-4 text-amber-600" />
+                  <Timer className="w-4 h-4 text-emerald-600" />
                   <span>سجل التأخيرات الصباحية الأخير</span>
                 </h4>
                 {attendanceRecords.filter(r => r.employeeId === selectedEmployeeDetail.id).length > 0 && (
@@ -1126,7 +1126,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                   className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 border border-slate-200"
                   title="تحميل صيغة تجريبية لمعاينة الآلية"
                 >
-                  <Download className="w-4 h-4 text-teal-600" />
+                  <Download className="w-4 h-4 text-emerald-600" />
                   <span>تحميل نموذج تجريبي</span>
                 </button>
               </div>
