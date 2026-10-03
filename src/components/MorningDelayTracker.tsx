@@ -476,62 +476,62 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-delay-record-btn"
               onClick={handleOpenAddModal}
-              className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
             >
-              <PlusCircle className="w-4 h-4" />
+              <PlusCircle className="w-4 h-4 text-white" />
               <span>تسجيل حالة تأخير</span>
             </button>
 
             <button
               id="add-no-checkout-record-btn"
               onClick={handleOpenAddNoCheckoutModal}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
+              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
             >
-              <LogOut className="w-4 h-4" />
+              <LogOut className="w-4 h-4 text-white" />
               <span>تسجيل عدم انصراف</span>
             </button>
           </div>
         </div>
 
-        {/* Analytics Mini Cards */}
+        {/* Analytics Mini Cards - Unified Emerald Icon Palette */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-          <div className="bg-amber-50/80 p-3.5 rounded-xl border border-amber-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center font-bold shrink-0">
-              <Timer className="w-5 h-5" />
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+              <Timer className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-xs text-amber-800 font-medium">حالات التأخير بتاريخ ({getDualDateString(selectedDate)})</p>
-              <p className="text-lg font-extrabold text-amber-900">{lateTodayCount} موظفين</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">حالات التأخير بتاريخ ({getDualDateString(selectedDate)})</p>
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{lateTodayCount} موظفين</p>
             </div>
           </div>
 
-          <div className="bg-emerald-50/80 p-3.5 rounded-xl border border-emerald-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0">
-              <CheckCheck className="w-5 h-5" />
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+              <CheckCheck className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-xs text-emerald-800 font-medium">الحضور المنضبط اليوم</p>
-              <p className="text-lg font-extrabold text-emerald-900">{onTimeTodayCount} موظف</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">الحضور المنضبط اليوم</p>
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{onTimeTodayCount} موظف</p>
             </div>
           </div>
 
-          <div className="bg-purple-50/80 p-3.5 rounded-xl border border-purple-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center font-bold shrink-0">
-              <LogOut className="w-5 h-5" />
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+              <LogOut className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-xs text-purple-800 font-medium">عدم تسجيل الانصراف اليوم</p>
-              <p className="text-lg font-extrabold text-purple-900">{noCheckoutTodayCount} موظف</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">عدم تسجيل الانصراف اليوم</p>
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{noCheckoutTodayCount} موظف</p>
             </div>
           </div>
 
-          <div className="bg-blue-50/80 p-3.5 rounded-xl border border-blue-200/60 flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold shrink-0">
-              <ShieldAlert className="w-5 h-5" />
+          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
+              <ShieldAlert className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="text-xs text-blue-800 font-medium">مجموع دقائق التأخير هذا الشهر</p>
-              <p className="text-lg font-extrabold text-blue-900">{formatMinutes(monthlyLateMinutes)}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">مجموع دقائق التأخير هذا الشهر</p>
+              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{formatMinutes(monthlyLateMinutes)}</p>
             </div>
           </div>
         </div>
@@ -577,7 +577,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
         <button
           onClick={() => openFormalNotice()}
-          className="mr-auto px-4 py-2 font-bold text-xs rounded-xl bg-amber-500 hover:bg-amber-600 text-white flex items-center gap-1.5 transition-colors shadow-xs"
+          className="mr-auto px-4 py-2 font-bold text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-colors shadow-xs"
           title="إصدار خطاب لفت نظر رسمي أو إشعار حسم معتمد وجاهز للطباعة"
         >
           <AlertTriangle className="w-4 h-4 text-white" />
@@ -587,28 +587,28 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
       {/* Auto Departure Success Notification */}
       {autoDepartureSuccessMsg && (
-        <div className="bg-purple-100 border border-purple-300 text-purple-900 px-4 py-3 rounded-2xl flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2">
+        <div className="bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-200 px-4 py-3 rounded-2xl flex items-center justify-between shadow-xs animate-in fade-in slide-in-from-top-2">
           <div className="flex items-center gap-2.5 text-xs font-bold">
-            <CheckCheck className="w-5 h-5 text-purple-700 shrink-0" />
+            <CheckCheck className="w-5 h-5 text-emerald-600 shrink-0" />
             <span>{autoDepartureSuccessMsg}</span>
           </div>
           <button
             onClick={() => setAutoDepartureSuccessMsg(null)}
-            className="text-purple-700 hover:text-purple-950 p-1"
+            className="text-emerald-700 hover:text-emerald-950 p-1"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
       )}
 
-      {/* Interactive Customizable Arrival & Departure Controls Banner */}
+      {/* Interactive Customizable Arrival & Departure Controls Banner - Unified Colors */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* Card 1: Arrival Time */}
         <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                <Timer className="w-5 h-5" />
+                <Timer className="w-5 h-5 text-white" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -668,29 +668,29 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           </div>
         </div>
 
-        {/* Card 2: Automatic Customizable Departure Time */}
-        <div className="bg-purple-50/70 dark:bg-purple-950/20 border border-purple-200/80 dark:border-purple-800/40 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
+        {/* Card 2: Automatic Customizable Departure Time - Unified Emerald Palette */}
+        <div className="bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/80 dark:border-emerald-800/40 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center shadow-xs shrink-0">
-                <LogOut className="w-5 h-5" />
+              <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs shrink-0">
+                <LogOut className="w-5 h-5 text-white" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
                   <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
                     وقت الانصراف التلقائي (لمن لم يسجل انصراف)
                   </h4>
-                  <span className="px-2 py-0.5 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 text-xs font-bold rounded-md border border-purple-200 dark:border-purple-800">
+                  <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-800">
                     تلقائي وقابل للتعديل
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  الوقت التلقائي المعتمد: <strong className="text-purple-700 dark:text-purple-400 font-mono font-bold">{settings.defaultDepartureTime || '13:00'} م (01:00 م)</strong>
+                  الوقت التلقائي المعتمد: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{settings.defaultDepartureTime || '13:00'} م (01:00 م)</strong>
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-purple-300 dark:border-purple-700 rounded-xl px-2.5 py-1 shadow-xs">
+            <div className="flex items-center gap-1.5 bg-white dark:bg-slate-900 border border-emerald-300 dark:border-emerald-700 rounded-xl px-2.5 py-1 shadow-xs">
               <input
                 type="time"
                 value={settings.defaultDepartureTime || '13:00'}
@@ -705,7 +705,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-purple-200/50 dark:border-purple-800/30">
+          <div className="flex items-center justify-between gap-2 flex-wrap pt-2 border-t border-emerald-200/50 dark:border-emerald-800/30">
             <div className="flex items-center gap-1.5 flex-wrap">
               <span className="text-xs text-slate-500 ml-1">تحديد سريع:</span>
               {[
@@ -725,7 +725,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   }}
                   className={`px-2 py-0.5 text-xs rounded-lg font-mono font-medium transition-colors border ${
                     (settings.defaultDepartureTime || '13:00') === preset.val
-                      ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                      ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                       : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100'
                   }`}
                 >
@@ -737,10 +737,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               type="button"
               onClick={handleApplyAutoDepartureToAllUnrecorded}
-              className="px-3 py-1 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer mr-auto md:mr-0"
+              className="px-3 py-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg transition-colors flex items-center gap-1.5 shadow-xs cursor-pointer mr-auto md:mr-0"
               title="تطبيق وقت الانصراف التلقائي على جميع من لم يسجل انصراف اليوم دفعة واحدة"
             >
-              <Clock className="w-3.5 h-3.5" />
+              <Clock className="w-3.5 h-3.5 text-white" />
               <span>تطبيق {settings.defaultDepartureTime || '13:00'} م لغير المنصرفين ({unrecordedDeparturesTodayCount})</span>
             </button>
           </div>
@@ -761,7 +761,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </div>
 
             <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-emerald-600 absolute right-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="بحث..."
@@ -795,7 +795,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <div className="flex flex-wrap items-center gap-3 text-xs">
                       {/* Arrival Time Input */}
                       <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                        <Timer className="w-3.5 h-3.5 text-slate-500" />
+                        <Timer className="w-3.5 h-3.5 text-emerald-600" />
                         <span className="text-slate-500 font-medium">وصول:</span>
                         <input
                           type="time"
@@ -822,7 +822,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
                       {/* Departure Time Input */}
                       <div className="flex items-center gap-1.5 bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
-                        <LogOut className="w-3.5 h-3.5 text-slate-500" />
+                        <LogOut className="w-3.5 h-3.5 text-emerald-600" />
                         <span className="text-slate-500 font-medium">انصراف:</span>
                         <input
                           type="time"
@@ -868,7 +868,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                                 autoDep
                               );
                             }}
-                            className="text-[10px] bg-purple-100 hover:bg-purple-200 text-purple-800 font-bold px-1.5 py-0.5 rounded transition-colors shrink-0"
+                            className="text-[10px] bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded transition-colors shrink-0 border border-emerald-200"
                             title="تعيين وقت الانصراف التلقائي (01:00 م)"
                           >
                             ضبط {settings.defaultDepartureTime || '13:00'} م
@@ -954,10 +954,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <button
                           type="button"
                           onClick={() => openFormalNotice(emp.id, 'no_checkout')}
-                          className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 bg-purple-100 hover:bg-purple-200 text-purple-900 border border-purple-300 transition-colors shadow-2xs cursor-pointer"
+                          className="px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition-colors shadow-2xs cursor-pointer"
                           title="إصدار خطاب لفت نظر وزاري لعدم تسجيل الانصراف"
                         >
-                          <FileText className="w-3.5 h-3.5" />
+                          <FileText className="w-3.5 h-3.5 text-emerald-600" />
                           <span>لفت نظر</span>
                         </button>
                       )}
@@ -987,7 +987,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           {/* Filters Bar */}
           <div className="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
             <div className="relative w-full sm:w-72">
-              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-emerald-600 absolute right-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 placeholder="البحث باسم الموظف..."
@@ -1263,12 +1263,12 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <h3 className="font-bold text-slate-900 text-base flex items-center gap-2">
                 {formData.status === 'no_checkout' ? (
                   <>
-                    <LogOut className="w-5 h-5 text-purple-600" />
+                    <LogOut className="w-5 h-5 text-emerald-600" />
                     <span>{editingRecord ? 'تعديل حالة عدم الانصراف' : 'تسجيل حالة عدم تسجيل انصراف'}</span>
                   </>
                 ) : (
                   <>
-                    <Timer className="w-5 h-5 text-amber-600" />
+                    <Timer className="w-5 h-5 text-emerald-600" />
                     <span>{editingRecord ? 'تعديل سجل الحضور' : 'تسجيل حالة حضور / تأخير'}</span>
                   </>
                 )}
@@ -1309,7 +1309,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block font-medium text-slate-700">وقت الانصراف (قابل للتعديل)</label>
-                  <span className="text-[11px] text-purple-700 bg-purple-50 px-2 py-0.5 rounded font-bold border border-purple-200">
+                  <span className="text-[11px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded font-bold border border-emerald-200">
                     تلقائي: {settings.defaultDepartureTime || '13:00'} م
                   </span>
                 </div>
@@ -1319,19 +1319,19 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     value={formData.departureTime}
                     onChange={e => setFormData({ ...formData, departureTime: e.target.value })}
                     placeholder={settings.defaultDepartureTime || '13:00'}
-                    className="flex-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-purple-500"
+                    className="flex-1 p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900 focus:outline-none focus:border-emerald-500"
                   />
                   <button
                     type="button"
                     onClick={() => setFormData({ ...formData, departureTime: settings.defaultDepartureTime || '13:00' })}
-                    className="px-3 py-2 text-xs font-bold rounded-xl bg-purple-100 text-purple-800 hover:bg-purple-200 transition-colors border border-purple-300 shrink-0"
+                    className="px-3 py-2 text-xs font-bold rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white transition-colors border border-emerald-600 shrink-0 shadow-xs"
                     title="تعيين الوقت التلقائي (01:00 م)"
                   >
                     ضبط 01:00 م
                   </button>
                 </div>
                 {formData.status === 'no_checkout' && (
-                  <p className="text-[11px] text-purple-600 mt-1 font-medium">
+                  <p className="text-[11px] text-emerald-700 mt-1 font-medium">
                     💡 الحالة محددة كـ "عدم تسجيل انصراف" - تم اعتماد وقت الانصراف التلقائي ({formData.departureTime || settings.defaultDepartureTime || '13:00'} م) ويمكنك تعديله لأي وقت.
                   </p>
                 )}
