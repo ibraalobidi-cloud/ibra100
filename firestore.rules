@@ -68,6 +68,7 @@ service cloud.firestore {
       allow create: if isAdmin() || (isSignedIn()
         && request.auth.uid == userId
         && isValidUser(incoming())
+        && incoming().get('isPrimaryAdmin', false) == false
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time);
 
@@ -76,7 +77,7 @@ service cloud.firestore {
         && isValidUser(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'employeeId', 'updatedAt', 'createdBy', 'creatorEmail', 'createdByName', 'isIndependentAdmin', 'isPrimaryAdmin']));
+        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']));
         
       allow delete: if isAdmin() && request.auth.uid != userId && (!exists(/databases/$(database)/documents/users/$(userId)) || resource.data.email != 'ibra.alobidi@gmail.com');
 
