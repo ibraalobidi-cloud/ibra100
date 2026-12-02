@@ -55,6 +55,8 @@ export default function App() {
   // User Role Session State
   const [userSession, setUserSession] = useState<UserSession | null>(null);
   const [isAuthLoading, setIsAuthLoading] = useState(true);
+  // يظهر عند تعذّر التحقق من صلاحيات المستخدم (انقطاع أو بطء الاتصال) بدلاً من منحه صلاحية المدير
+  const [sessionError, setSessionError] = useState(false);
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (user) => {
@@ -65,10 +67,10 @@ export default function App() {
           const timeoutPromise = new Promise<null>((resolve) => setTimeout(() => resolve(null), 3500));
           const userDoc = await Promise.race([fetchPromise, timeoutPromise]);
 
-          if (userDoc && userDoc.exists()) {
-            const data = userDoc.data();
+          const sessionCacheKey = `school_session_${user.uid}`;
+          const applySessionFromDoc = (data: any) => {
             const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com') || data.isPrimaryAdmin === true;
-            setUserSession({
+            const session: UserSession = {
               role: data.role as any,
               employeeId: data.employeeId,
               userName: data.name,
@@ -76,7 +78,36 @@ export default function App() {
               email: user.email || '',
               isIndependentAdmin: isPrimary ? false : (data.isIndependentAdmin ?? true),
               isPrimaryAdmin: isPrimary,
-            });
+            };
+            setUserSession(session);
+            setSessionError(false);
+            try {
+              localStorage.setItem(sessionCacheKey, JSON.stringify(session));
+            } catch {
+              // ignore
+            }
+          };
+          // عند بطء أو انقطاع الاتصال: نستخدم آخر صلاحيات محفوظة لهذا المستخدم فقط، ولا نمنح صلاحية المدير افتراضياً
+          const fallbackToCachedSession = () => {
+            try {
+              const cached = localStorage.getItem(sessionCacheKey);
+              if (cached) {
+                const parsed = JSON.parse(cached) as UserSession;
+                if (parsed && parsed.userId === user.uid && parsed.role) {
+                  setUserSession(parsed);
+                  setSessionError(false);
+                  return;
+                }
+              }
+            } catch {
+              // ignore
+            }
+            setUserSession(null);
+            setSessionError(true);
+          };
+
+          if (userDoc && userDoc.exists()) {
+            applySessionFromDoc(userDoc.data());
           } else if (userDoc && !userDoc.exists()) {
             // Create user document if it does not exist
             const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
@@ -103,32 +134,38 @@ export default function App() {
               isPrimaryAdmin: isPrimary,
             });
           } else {
-            // Fetch timed out or operating offline
-            const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
-            setUserSession({
-              role: 'admin',
-              userName: user.displayName || 'مدير النظام',
-              userId: user.uid,
-              email: user.email || '',
-              isIndependentAdmin: !isPrimary,
-              isPrimaryAdmin: isPrimary,
-            });
+            // انتهت مهلة الانتظار: نستخدم الصلاحيات المحفوظة إن وجدت، ونكمل انتظار الرد في الخلفية
+            fallbackToCachedSession();
+            fetchPromise
+              .then((lateDoc) => {
+                if (auth.currentUser?.uid === user.uid && lateDoc.exists()) {
+                  applySessionFromDoc(lateDoc.data());
+                }
+              })
+              .catch(() => {
+                // ignore
+              });
           }
         } catch (error) {
-          console.warn("Notice: Operating in offline/fallback mode for user session:", error);
-          // Fallback to admin if firestore is offline
-          const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
-          setUserSession({
-            role: 'admin',
-            userName: user.displayName || 'مدير النظام',
-            userId: user.uid,
-            email: user.email || '',
-            isIndependentAdmin: !isPrimary,
-            isPrimaryAdmin: isPrimary,
-          });
+          if (import.meta.env.DEV) console.warn("Could not verify user session:", error);
+          try {
+            const cached = localStorage.getItem(`school_session_${user.uid}`);
+            const parsed = cached ? (JSON.parse(cached) as UserSession) : null;
+            if (parsed && parsed.userId === user.uid && parsed.role) {
+              setUserSession(parsed);
+              setSessionError(false);
+            } else {
+              setUserSession(null);
+              setSessionError(true);
+            }
+          } catch {
+            setUserSession(null);
+            setSessionError(true);
+          }
         }
       } else {
         setUserSession(null);
+        setSessionError(false);
       }
       setIsAuthLoading(false);
     });
@@ -136,6 +173,12 @@ export default function App() {
     return () => unsubscribe();
   }, []);
   const handleLogout = async () => {
+    try {
+      const uid = auth.currentUser?.uid;
+      if (uid) localStorage.removeItem(`school_session_${uid}`);
+    } catch {
+      // ignore
+    }
     try {
       await auth.signOut();
     } catch (error) {
@@ -1123,6 +1166,35 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center">
         <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-600"></div>
+      </div>
+    );
+  }
+
+  if (sessionError && !userSession) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4" dir="rtl">
+        <div className="bg-white rounded-3xl w-full max-w-md border border-slate-200 shadow-xl p-8 text-center space-y-4">
+          <h1 className="text-xl font-bold text-slate-800">تعذّر الاتصال بقاعدة البيانات</h1>
+          <p className="text-sm text-slate-600 leading-relaxed">
+            لم نتمكن من التحقق من صلاحيات حسابك. تأكد من اتصالك بالإنترنت ثم حاول مرة أخرى.
+          </p>
+          <div className="flex gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md transition-all"
+            >
+              إعادة المحاولة
+            </button>
+            <button
+              type="button"
+              onClick={() => { setSessionError(false); handleLogout(); }}
+              className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl transition-colors"
+            >
+              تسجيل الخروج
+            </button>
+          </div>
+        </div>
       </div>
     );
   }

@@ -69,16 +69,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
           });
         }
       } catch (docError) {
-        console.warn("Firestore unavailable, falling back to admin login:", docError);
-        const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');
-        onLogin({
-          role: 'admin',
-          userName: 'مدير النظام',
-          userId: user.uid,
-          email: user.email || '',
-          isIndependentAdmin: !isPrimary,
-          isPrimaryAdmin: isPrimary,
-        });
+        // لا نمنح صلاحية المدير عند تعذّر قراءة الصلاحيات؛ يتولى App.tsx استخدام الصلاحيات المحفوظة أو عرض رسالة تعذّر الاتصال
+        if (import.meta.env.DEV) console.warn("Firestore unavailable while verifying role:", docError);
       }
     } catch (err: any) {
       if (import.meta.env.DEV) console.error(err);
