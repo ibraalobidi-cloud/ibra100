@@ -1209,7 +1209,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-[#090d16] text-slate-100' : 'bg-[#f8fafc] text-slate-900'} flex font-['Cairo','Readex_Pro',sans-serif]`}>
+    <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} flex font-sans`}>
       {/* Toast Overlay */}
       <NotificationToast
         toasts={activeToasts}

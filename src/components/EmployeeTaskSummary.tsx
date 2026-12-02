@@ -200,7 +200,7 @@ export const EmployeeTaskSummary: React.FC<EmployeeTaskSummaryProps> = ({
                   }`}
                 >
                   <div className="flex items-center gap-3">
-                    <div className={`w-9 h-9 rounded-xl ${emp.avatarColor || 'bg-emerald-600'} text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs`}>
+                    <div className={`w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 flex items-center justify-center font-bold text-xs shrink-0 shadow-2xs`}>
                       {emp.name.charAt(0)}
                     </div>
                     <div>

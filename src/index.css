@@ -1,8 +1,79 @@
 @import "tailwindcss";
 
+/* الوضع الداكن يتبع زر التبديل داخل التطبيق (وليس إعداد الجهاز فقط) */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* الهوية البصرية: أخضر النخيل، رمادي مائل للأخضر، وذهبي زعفراني للتنبيه */
+@theme {
+  /* لوحة الألوان: أخضر النخيل للهوية، ورمادي مائل للأخضر للخلفيات والنصوص */
+  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+
+  --color-slate-50: oklch(0.977 0.004 165);
+  --color-slate-100: oklch(0.955 0.006 165);
+  --color-slate-200: oklch(0.912 0.009 165);
+  --color-slate-300: oklch(0.858 0.012 165);
+  --color-slate-400: oklch(0.705 0.016 165);
+  --color-slate-500: oklch(0.555 0.018 165);
+  --color-slate-600: oklch(0.455 0.019 165);
+  --color-slate-700: oklch(0.375 0.019 165);
+  --color-slate-800: oklch(0.285 0.017 165);
+  --color-slate-900: oklch(0.218 0.014 165);
+  --color-slate-950: oklch(0.165 0.011 165);
+
+  --color-emerald-50: oklch(0.972 0.018 168);
+  --color-emerald-100: oklch(0.938 0.038 168);
+  --color-emerald-200: oklch(0.875 0.066 168);
+  --color-emerald-300: oklch(0.795 0.095 168);
+  --color-emerald-400: oklch(0.69 0.115 168);
+  --color-emerald-500: oklch(0.585 0.118 168);
+  --color-emerald-600: oklch(0.49 0.104 168);
+  --color-emerald-700: oklch(0.42 0.088 168);
+  --color-emerald-800: oklch(0.35 0.072 168);
+  --color-emerald-900: oklch(0.29 0.058 168);
+  --color-emerald-950: oklch(0.21 0.042 168);
+
+  --color-teal-50: oklch(0.972 0.018 168);
+  --color-teal-100: oklch(0.938 0.038 168);
+  --color-teal-200: oklch(0.875 0.066 168);
+  --color-teal-300: oklch(0.795 0.095 168);
+  --color-teal-400: oklch(0.69 0.115 168);
+  --color-teal-500: oklch(0.585 0.118 168);
+  --color-teal-600: oklch(0.49 0.104 168);
+  --color-teal-700: oklch(0.42 0.088 168);
+  --color-teal-800: oklch(0.35 0.072 168);
+  --color-teal-900: oklch(0.29 0.058 168);
+  --color-teal-950: oklch(0.21 0.042 168);
+
+  /* الذهبي الزعفراني للتأخير والتنبيهات */
+  --color-amber-50: oklch(0.982 0.022 85);
+  --color-amber-100: oklch(0.953 0.055 85);
+  --color-amber-200: oklch(0.905 0.098 84);
+  --color-amber-300: oklch(0.85 0.135 80);
+  --color-amber-400: oklch(0.79 0.155 75);
+  --color-amber-500: oklch(0.72 0.155 68);
+  --color-amber-600: oklch(0.62 0.145 60);
+  --color-amber-700: oklch(0.52 0.125 55);
+  --color-amber-800: oklch(0.44 0.1 52);
+  --color-amber-900: oklch(0.38 0.08 52);
+  --color-amber-950: oklch(0.27 0.06 52);
+
+  /* زوايا أهدأ وظلال خفيفة مائلة للون الهوية */
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.625rem;
+  --radius-2xl: 0.875rem;
+  --radius-3xl: 1.125rem;
+  --shadow-2xs: 0 1px 0 0 oklch(0.3 0.03 168 / 0.04);
+  --shadow-xs: 0 1px 2px 0 oklch(0.3 0.03 168 / 0.06);
+  --shadow-sm: 0 1px 2px 0 oklch(0.3 0.03 168 / 0.06), 0 1px 3px 0 oklch(0.3 0.03 168 / 0.05);
+  --shadow-md: 0 2px 4px -1px oklch(0.3 0.03 168 / 0.07), 0 4px 10px -2px oklch(0.3 0.03 168 / 0.07);
+  --shadow-lg: 0 4px 8px -2px oklch(0.3 0.03 168 / 0.08), 0 12px 24px -6px oklch(0.3 0.03 168 / 0.1);
+
+  --font-mono: 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
   /* Canvas & Backgrounds (60% Palette) */
-  --app-bg: #f8fafc; /* Slate 50 */
+  --app-bg: var(--color-slate-50);
   --app-surface: #ffffff;
   --app-surface-subtle: #f1f5f9; /* Slate 100 */
   --app-surface-hover: #e2e8f0; /* Slate 200 */
@@ -16,10 +87,10 @@
   --app-text-on-dark: #f8fafc;
 
   /* Primary Brand (10% Accent Budget) */
-  --app-primary: #059669; /* Emerald 600 - Contrast 4.6:1 on white (WCAG AA) */
-  --app-primary-hover: #047857; /* Emerald 700 */
-  --app-primary-subtle: #ecfdf5; /* Emerald 50 */
-  --app-primary-border: #a7f3d0; /* Emerald 200 */
+  --app-primary: var(--color-emerald-600);
+  --app-primary-hover: var(--color-emerald-700);
+  --app-primary-subtle: var(--color-emerald-50);
+  --app-primary-border: var(--color-emerald-200);
 
   /* Secondary & Structure */
   --app-secondary: #0f172a;
@@ -45,7 +116,7 @@
 
 .dark {
   /* Dark Mode Canvas & Backgrounds */
-  --app-bg: #090d16; /* Deep Obsidian Slate */
+  --app-bg: var(--color-slate-950);
   --app-surface: #111827; /* Gray 900 */
   --app-surface-subtle: #1a2234;
   --app-surface-hover: #222d44;
@@ -92,13 +163,15 @@ html {
 }
 
 body {
-  font-family: 'Cairo', 'Readex Pro', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
+  background-color: var(--app-bg);
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 /* Tabular Numerals for Times, Periods & Stats */
+.font-mono,
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -148,7 +221,7 @@ body {
 }
 
 .app-card:hover {
-  border-color: rgba(5, 150, 105, 0.25);
+  border-color: var(--app-primary-border);
 }
 
 .app-hairline {

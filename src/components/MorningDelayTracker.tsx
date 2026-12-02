@@ -785,7 +785,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                 return (
                   <div key={emp.id} className="p-4 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <div className={`w-10 h-10 rounded-xl ${emp.avatarColor || 'bg-slate-700'} text-white flex items-center justify-center font-bold text-sm`}>
+                      <div className={`w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 flex items-center justify-center font-bold text-sm`}>
                         {emp.name.charAt(0)}
                       </div>
                       <div>

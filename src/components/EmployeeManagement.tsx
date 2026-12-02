@@ -530,7 +530,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                     />
                   </div>
                   <div className="flex items-center gap-2.5">
-                    <div className={`w-9 h-9 rounded-xl ${employee.avatarColor || 'bg-slate-700'} text-white flex items-center justify-center font-bold text-xs shadow-2xs`}>
+                    <div className={`w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 flex items-center justify-center font-bold text-xs shadow-2xs`}>
                       {employee.name.charAt(0)}
                     </div>
                     <div>
@@ -872,7 +872,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-xl border border-slate-200 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4">
               <div className="flex items-center gap-3">
-                <div className={`w-12 h-12 rounded-2xl ${selectedEmployeeDetail.avatarColor || 'bg-slate-700'} text-white flex items-center justify-center font-bold text-lg`}>
+                <div className={`w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200 flex items-center justify-center font-bold text-lg`}>
                   {selectedEmployeeDetail.name.charAt(0)}
                 </div>
                 <div>
