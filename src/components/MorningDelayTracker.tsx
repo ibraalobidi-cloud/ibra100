@@ -277,13 +277,15 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           updatedCount++;
         }
       } else {
+        // من لم يُسجَّل عليه شيء: انصراف تلقائي بدون مخالفة.
+        // "عدم الانصراف" يُسجَّل يدوياً فقط لمن يحدده المستخدم.
         handleQuickRegister(
           emp,
           settings.morningStartTime || '07:00',
-          'no_checkout',
+          'on_time',
           'other',
-          'تسجيل انصراف تلقائي بنهاية الدوام',
-          false,
+          'انصراف تلقائي معتمد بنهاية الدوام',
+          true,
           defaultDep
         );
         updatedCount++;
@@ -476,7 +478,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-delay-record-btn"
               onClick={handleOpenAddModal}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>تسجيل حالة تأخير</span>
@@ -485,7 +487,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-no-checkout-record-btn"
               onClick={handleOpenAddNoCheckoutModal}
-              className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
             >
               <LogOut className="w-4 h-4 text-white" />
               <span>تسجيل عدم انصراف</span>
@@ -861,7 +863,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                               handleQuickRegister(
                                 emp,
                                 currentArr,
-                                record?.status || 'no_checkout',
+                                record?.status || 'on_time',
                                 record?.reasonCategory || 'other',
                                 record?.reasonDetails || 'انصراف تلقائي معتمد',
                                 record?.isApproved ?? true,
