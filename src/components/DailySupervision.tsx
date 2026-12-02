@@ -356,8 +356,8 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
       </div>
 
       {/* View Tabs */}
-      <div className="flex items-center justify-between border-b border-slate-200 pb-2 print:hidden">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2 border-b border-slate-200 pb-2 print:hidden">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setActiveTab('daily_check')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
@@ -396,7 +396,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
         </div>
 
         {/* Day Selector pills */}
-        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+        <div className="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200 max-w-full overflow-x-auto self-start lg:self-auto">
           {DAYS.map(day => (
             <button
               key={day}

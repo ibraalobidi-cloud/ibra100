@@ -423,7 +423,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           />
         </div>
 
-        <div className="flex items-center gap-2 w-full sm:w-auto">
+        <div className="flex items-center gap-2 w-full sm:w-auto min-w-0">
           <div className="flex items-center gap-1 text-[11px] text-slate-500 whitespace-nowrap">
             <Filter className="w-3 h-3" />
             <span>تصفية:</span>
@@ -432,7 +432,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           <select
             value={selectedRole}
             onChange={e => setSelectedRole(e.target.value)}
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500 font-medium"
+            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500 font-medium min-w-0 flex-1 sm:flex-none"
           >
             <option value="all">جميع المسميات الوظيفية</option>
             <option value="teacher_m">معلم</option>
@@ -447,7 +447,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           <select
             value={selectedSubject}
             onChange={e => setSelectedSubject(e.target.value)}
-            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500"
+            className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500 min-w-0 flex-1 sm:flex-none"
           >
             <option value="all">جميع المواد والتخصصات</option>
             {subjects.map(subj => (
