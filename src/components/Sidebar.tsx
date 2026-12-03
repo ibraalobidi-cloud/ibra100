@@ -32,6 +32,8 @@ interface SidebarProps {
   pendingNoticesCount?: number;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
+  uiTheme?: 'male' | 'female';
+  onChangeUiTheme?: (theme: 'male' | 'female') => void;
   onOpenSettings: () => void;
   onLogout: () => void;
   isMobileOpen: boolean;
@@ -49,6 +51,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   pendingNoticesCount = 0,
   isDarkMode,
   onToggleDarkMode,
+  uiTheme = 'male',
+  onChangeUiTheme,
   onOpenSettings,
   onLogout,
   isMobileOpen,
@@ -241,6 +245,26 @@ export const Sidebar: React.FC<SidebarProps> = ({
             </div>
           )}
         </div>
+
+        {/* اختيار التصميم: رجالي / نسائي */}
+        {onChangeUiTheme && !isCollapsed && (
+          <div className="flex items-center gap-1 p-1 rounded-lg bg-white/5 border border-white/10" role="group" aria-label="تصميم الواجهة">
+            <span className="text-[10px] text-emerald-200/70 px-1.5 whitespace-nowrap">التصميم</span>
+            {([['male', 'رجالي'], ['female', 'نسائي']] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                onClick={() => onChangeUiTheme(value)}
+                aria-pressed={uiTheme === value}
+                className={`flex-1 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  uiTheme === value ? 'bg-amber-300 text-emerald-950' : 'text-emerald-100 hover:bg-white/10'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {/* Quick Tools Row */}
         <div className={`grid ${isCollapsed ? 'grid-cols-1' : 'grid-cols-3'} gap-1.5 pt-1`}>

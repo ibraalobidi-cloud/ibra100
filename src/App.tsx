@@ -20,6 +20,7 @@ import { SchoolCalendar } from './components/SchoolCalendar';
 import { VacantEmailAlertsModal } from './components/VacantEmailAlertsModal';
 import { useSharedState } from './hooks/useSharedState';
 import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
+import { UiTheme, getStoredUiTheme, applyUiTheme } from './lib/uiTheme';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -265,6 +266,12 @@ export default function App() {
   }, [enable15MinAdvanceAlert]);
 
   // Dark Mode State
+  // تصميم الواجهة (رجالي / نسائي): اختيار شخصي لكل مستخدم يُحفظ مع حسابه
+  const [uiTheme, setUiTheme] = useSharedState<UiTheme>('uiTheme', () => getStoredUiTheme(), 'user');
+  useEffect(() => {
+    applyUiTheme(uiTheme === 'female' ? 'female' : 'male');
+  }, [uiTheme]);
+
   const [isDarkMode, setIsDarkMode] = useState<boolean>(() => {
     const saved = localStorage.getItem('school_theme');
     if (saved) return saved === 'dark';
@@ -1285,6 +1292,8 @@ export default function App() {
         pendingNoticesCount={pendingNoticesCount}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(prev => !prev)}
+        uiTheme={uiTheme === 'female' ? 'female' : 'male'}
+        onChangeUiTheme={(t) => setUiTheme(t)}
         onOpenSettings={() => setIsSettingsOpen(true)}
         onLogout={handleLogout}
         isMobileOpen={isMobileSidebarOpen}
