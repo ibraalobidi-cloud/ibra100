@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
-  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare, Clock
+  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare, Clock, PhoneCall
 } from 'lucide-react';
 import { 
   MorningAttendanceRecord, 
@@ -17,6 +17,7 @@ import {
 } from '../types';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
+import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
@@ -179,6 +180,25 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
   // Calculate stats
   const selectedDateRecords = attendanceRecords.filter(r => r.date === selectedDate);
+
+  // رسالة نصية للمسجل عليهم تأخير (بدون عذر) في التاريخ المختار
+  const handleSmsLateOnSelectedDate = () => {
+    const lateEmps = getLateEmployeesOnDate(employees, attendanceRecords, selectedDate);
+    if (lateEmps.length === 0) {
+      alert('لا يوجد موظفون مسجل عليهم تأخير في هذا التاريخ.');
+      return;
+    }
+    const withPhone = lateEmps.filter(e => e.phone);
+    if (withPhone.length === 0) {
+      alert('المتأخرون في هذا التاريخ ليس لديهم أرقام جوال مسجلة.');
+      return;
+    }
+    const missing = lateEmps.length - withPhone.length;
+    if (missing > 0) {
+      alert(`سيتم فتح رسالة لـ ${withPhone.length} موظف. يوجد ${missing} متأخر بدون رقم جوال مسجل.`);
+    }
+    openSmsComposer(withPhone.map(e => e.phone as string), buildLateTodaySmsBody(selectedDate, settings.schoolName));
+  };
   const lateTodayCount = selectedDateRecords.filter(r => r.status === 'late' || r.status === 'excused').length;
   const onTimeTodayCount = selectedDateRecords.filter(r => r.status === 'on_time').length;
   const noCheckoutTodayCount = selectedDateRecords.filter(r => r.status === 'no_checkout' || r.hasNoCheckout).length;
@@ -491,6 +511,16 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             >
               <LogOut className="w-4 h-4 text-white" />
               <span>تسجيل عدم انصراف</span>
+            </button>
+
+            <button
+              id="sms-late-today-btn"
+              onClick={handleSmsLateOnSelectedDate}
+              className="px-4 py-2 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              title="فتح رسالة نصية للموظفين المسجل عليهم تأخير في التاريخ المختار"
+            >
+              <PhoneCall className="w-4 h-4" />
+              <span>SMS للمتأخرين</span>
             </button>
           </div>
         </div>

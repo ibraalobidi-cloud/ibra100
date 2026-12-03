@@ -8,6 +8,7 @@ import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolS
 import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
 import { parseNoorData, getNoorSampleCSV, NoorImportResult } from '../utils/noorImporter';
 import { triggerPrint } from '../utils/printService';
+import { getLocalDateISO, getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
 
 interface EmployeeManagementProps {
@@ -170,21 +171,24 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
     window.location.href = `mailto:?bcc=${emails}`;
   };
 
+  // رسالة نصية لمتأخري اليوم فقط (تأخير بدون عذر مسجل بتاريخ اليوم)
   const handleBulkAlertSMS = () => {
-    // Find all employees with delays who haven't signed
-    const employeesWithDelays = employees.filter(emp => {
-      const hasDelays = attendanceRecords.some(r => r.employeeId === emp.id && r.status === 'late');
-      return hasDelays && !emp.hasSignedTardinessPledge && emp.phone;
-    });
-
-    if (employeesWithDelays.length === 0) {
-      alert('لا يوجد موظفين متأخرين لم يوقعوا على التعهد ولديهم أرقام جوال مسجلة.');
+    const today = getLocalDateISO();
+    const lateToday = getLateEmployeesOnDate(employees, attendanceRecords, today);
+    if (lateToday.length === 0) {
+      alert('لا يوجد موظفون مسجل عليهم تأخير اليوم.');
       return;
     }
-
-    const phones = employeesWithDelays.map(e => e.phone).join(',');
-    const body = encodeURIComponent(`نود إشعاركم بتجاوز الحد المسموح به للتأخير الصباحي، ونرجو مراجعة الإدارة لتوقيع تعهد التأخير. إدارة المدرسة`);
-    window.location.href = `sms:${phones}?body=${body}`;
+    const withPhone = lateToday.filter(e => e.phone);
+    if (withPhone.length === 0) {
+      alert('المتأخرون اليوم ليس لديهم أرقام جوال مسجلة.');
+      return;
+    }
+    const missing = lateToday.length - withPhone.length;
+    if (missing > 0) {
+      alert(`سيتم فتح رسالة لـ ${withPhone.length} موظف. يوجد ${missing} متأخر بدون رقم جوال مسجل.`);
+    }
+    openSmsComposer(withPhone.map(e => e.phone as string), buildLateTodaySmsBody(today, settings?.schoolName));
   };
 
   const handleBulkAlertEmail = () => {
@@ -375,10 +379,10 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             <button
               onClick={handleBulkAlertSMS}
               className="px-3 py-1.5 hover:bg-amber-100 text-amber-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors border-l border-amber-200"
-              title="تنبيه نصي جماعي للمتأخرين"
+              title="رسالة نصية للموظفين المسجل عليهم تأخير اليوم"
             >
               <PhoneCall className="w-3.5 h-3.5" />
-              <span>SMS لجميع المتأخرين</span>
+              <span>SMS لمتأخري اليوم</span>
             </button>
             <button
               onClick={handleBulkAlertEmail}
