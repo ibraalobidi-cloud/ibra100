@@ -128,8 +128,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* 1. Brand & Header */}
       <div className="h-16 px-4 flex items-center justify-between border-b border-white/10 shrink-0">
         <div className="flex items-center gap-3 overflow-hidden">
-          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 ring-1 ring-white/15 shrink-0">
-            <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
+          <div className="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-amber-300 ring-1 ring-white/15 shrink-0 overflow-hidden">
+            {settings.appLogoUrl ? (
+              <img src={settings.appLogoUrl} alt="" className="w-full h-full object-contain p-1" />
+            ) : (
+              <GraduationCap className="w-5 h-5" strokeWidth={1.75} />
+            )}
           </div>
           {!isCollapsed && (
             <div className="overflow-hidden">

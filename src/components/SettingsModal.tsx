@@ -32,6 +32,33 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [restoreConfirmData, setRestoreConfirmData] = useState<{parsed: any, msg: string} | null>(null);
 
+  // تصغير صورة شعار التطبيق قبل حفظها حتى لا تكبر بيانات الإعدادات
+  const handleAppLogoUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const src = event.target?.result as string;
+      if (!src) return;
+      const img = new Image();
+      img.onload = () => {
+        const max = 160;
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          setFormData(prev => ({ ...prev, appLogoUrl: src }));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        setFormData(prev => ({ ...prev, appLogoUrl: canvas.toDataURL('image/png') }));
+      };
+      img.onerror = () => setFormData(prev => ({ ...prev, appLogoUrl: src }));
+      img.src = src;
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSaveSettings(formData);
@@ -94,8 +121,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 )}
               </div>
               <div>
-                <label className="font-bold text-slate-800 text-xs block">شعار المدرسة / المنصة الخاص 🖼️</label>
-                <span className="text-[11px] text-slate-500 block">رفع صورة الشعار لتظهر في الهيدر والتقارير المطبوعة</span>
+                <label className="font-bold text-slate-800 text-xs block">شعار التقارير المطبوعة</label>
+                <span className="text-[11px] text-slate-500 block">يظهر في رأس التقارير والخطابات المطبوعة</span>
               </div>
             </div>
             <label className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer text-[11px] font-bold flex items-center gap-1.5 transition-colors shadow-xs shrink-0">
@@ -119,6 +146,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 }}
               />
             </label>
+          </div>
+
+          {/* App (sidebar) logo — independent from the report logo */}
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-xl bg-emerald-950 p-1.5 flex items-center justify-center shrink-0 overflow-hidden">
+                {formData.appLogoUrl ? (
+                  <img src={formData.appLogoUrl} alt="شعار التطبيق" className="w-full h-full object-contain" />
+                ) : (
+                  <ImageIcon className="w-6 h-6 text-amber-300" />
+                )}
+              </div>
+              <div>
+                <label className="font-bold text-slate-800 text-xs block">شعار التطبيق</label>
+                <span className="text-[11px] text-slate-500 block">يظهر أعلى القائمة الجانبية فقط، ولا يغيّر شعار التقارير</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {formData.appLogoUrl && (
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, appLogoUrl: '' })}
+                  className="px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-xl text-[11px] font-bold transition-colors"
+                >
+                  إزالة
+                </button>
+              )}
+              <label className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer text-[11px] font-bold flex items-center gap-1.5 transition-colors shadow-xs">
+                <Upload className="w-3.5 h-3.5" />
+                <span>رفع شعار</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleAppLogoUpload(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
           </div>
 
           <div>

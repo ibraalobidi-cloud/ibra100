@@ -156,7 +156,8 @@ export interface SchoolSettings {
   academicYear: string;
   principalName?: string;
   reportPreparerName?: string; // اسم معد التقرير
-  logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة
+  logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة (يظهر في التقارير المطبوعة)
+  appLogoUrl?: string; // شعار التطبيق في القائمة الجانبية (مستقل عن شعار التقارير)
   morningStartTime: string; // e.g. "07:00" (وقت الوصول وبداية الدوام الافتراضي)
   defaultDepartureTime?: string; // e.g. "13:00" (وقت الانصراف التلقائي الافتراضي 1:00 م، قابل للتعديل لمن لم يسجل انصراف)
   autoApplyDefaultDeparture?: boolean; // تفعيل التطبيق التلقائي لوقت الانصراف لمن لم يسجل
