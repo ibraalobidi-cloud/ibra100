@@ -10,6 +10,19 @@ export interface PrintOptions {
   elementId?: string;
   htmlContent?: string;
   skipHeaderFooter?: boolean;
+  /** تكبير/تصغير الخط والمسافات في الطباعة (1 = الحجم الأصلي) */
+  fontScale?: number;
+}
+
+/** يغيّر حجم الخط الأساسي للصفحة مؤقتاً (كل أحجام Tailwind مبنية عليه) ويعيد دالة للإرجاع */
+function applyRootFontScale(scale?: number): () => void {
+  if (!scale || scale === 1) return () => {};
+  const root = document.documentElement;
+  const previous = root.style.fontSize;
+  root.style.fontSize = `${16 * scale}px`;
+  return () => {
+    root.style.fontSize = previous;
+  };
 }
 
 /**
@@ -111,8 +124,9 @@ export async function downloadPdf(options: PrintOptions): Promise<void> {
   const { title, orientation = 'landscape', elementId } = options;
   const filename = `${title.replace(/[/\\?%*:|"<>]/g, '_')}_${new Date().toISOString().slice(0, 10)}.pdf`;
 
-  // Prefer direct element if available
-  const existingElement = elementId ? document.getElementById(elementId) : null;
+  // Prefer direct element if available (unless a font scale is requested: then render a clean copy)
+  const useScaledCopy = !!options.fontScale && options.fontScale !== 1 && !!options.htmlContent;
+  const existingElement = elementId && !useScaledCopy ? document.getElementById(elementId) : null;
   let targetElement: HTMLElement;
   let isTemp = false;
 
@@ -141,7 +155,12 @@ export async function downloadPdf(options: PrintOptions): Promise<void> {
       jsPDF: { unit: 'mm', format: 'a4', orientation },
     };
 
-    await html2pdf().from(targetElement).set(opt).save();
+    const restoreFont = applyRootFontScale(options.fontScale);
+    try {
+      await html2pdf().from(targetElement).set(opt).save();
+    } finally {
+      restoreFont();
+    }
   } catch (err) {
     console.error('Download PDF error:', err);
   } finally {
@@ -166,8 +185,10 @@ export function triggerPrint(options: PrintOptions): void {
   }
   printWrapper.innerHTML = fullPrintHtml;
   document.body.classList.add('is-printing-active');
+  const restoreFont = applyRootFontScale(options.fontScale);
 
   const cleanup = () => {
+    restoreFont();
     document.body.classList.remove('is-printing-active');
     if (printWrapper && document.body.contains(printWrapper)) {
       printWrapper.innerHTML = '';

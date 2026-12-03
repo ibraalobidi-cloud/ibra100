@@ -28,6 +28,31 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
 
+  // حجم الخط والمسافات في التقرير (يُطبَّق على المعاينة والطباعة وملف PDF، ويُحفظ لهذا الجهاز)
+  const FONT_SCALES = [
+    { value: 0.8, label: 'صغير جداً' },
+    { value: 0.88, label: 'صغير' },
+    { value: 0.94, label: 'متوسط' },
+    { value: 1, label: 'كبير' },
+  ];
+  const [fontScale, setFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('school_report_font_scale'));
+      if (FONT_SCALES.some(f => f.value === saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 1;
+  });
+  const changeFontScale = (value: number) => {
+    setFontScale(value);
+    try {
+      localStorage.setItem('school_report_font_scale', String(value));
+    } catch {
+      // ignore
+    }
+  };
+
   if (!isOpen) return null;
 
   const todayStr = getDualDateStringWithDay(new Date());
@@ -46,6 +71,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         elementId: 'printable-modal-content',
         skipHeaderFooter: true,
         htmlContent: previewEl ? previewEl.innerHTML : undefined,
+        fontScale,
       });
       setFeedbackMessage('تم إرسال أمر الطباعة بنجاح');
     } catch (err) {
@@ -68,6 +94,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         orientation: orientation as 'portrait' | 'landscape',
         elementId: 'printable-modal-content',
         htmlContent: previewEl ? previewEl.innerHTML : undefined,
+        fontScale,
       });
       setFeedbackMessage('تم إنشاء وتحميل ملف PDF بنجاح!');
     } catch (err) {
@@ -137,6 +164,26 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
           </div>
         </div>
 
+        {/* Font size control */}
+        <div className="px-4 py-2 bg-slate-800 border-t border-slate-700 flex items-center gap-1.5 print:hidden" role="group" aria-label="حجم خط التقرير">
+          <span className="text-[11px] font-bold text-slate-300 whitespace-nowrap">حجم الخط والمسافات:</span>
+          {FONT_SCALES.map(f => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => changeFontScale(f.value)}
+              aria-pressed={fontScale === f.value}
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-colors ${
+                fontScale === f.value
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-700 text-slate-200 hover:bg-slate-600'
+              }`}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
         {/* Feedback Alert if present */}
         {feedbackMessage && (
           <div className="px-4 py-2 bg-emerald-500/10 border-b border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-xs font-medium flex items-center gap-2 print:hidden">
@@ -152,6 +199,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             className={`bg-white text-slate-900 p-8 rounded-2xl border border-slate-200/80 shadow-md w-full ${
               orientation === 'landscape' ? 'max-w-4xl' : 'max-w-2xl'
             } print:shadow-none print:border-none print:p-0 print:max-w-none`}
+            style={fontScale !== 1 ? { zoom: fontScale } : undefined}
           >
             {/* Official Arabic School Header */}
             <div className="border-b-2 border-emerald-600 pb-4 mb-6 flex items-center justify-between text-xs">
