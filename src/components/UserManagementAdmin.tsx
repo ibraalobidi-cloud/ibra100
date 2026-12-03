@@ -519,24 +519,16 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
           <div className="animate-spin w-6 h-6 border-2 border-indigo-500 border-t-transparent rounded-full" />
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs">
-          <table className="w-full text-sm text-right">
-            <thead className="bg-slate-50 dark:bg-slate-800/80 border-b border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
-              <tr>
-                <th className="px-4 py-3 font-bold">المستخدم</th>
-                <th className="px-4 py-3 font-bold">الدور ونوع الصلاحية</th>
-                <th className="px-4 py-3 font-bold">تاريخ الإضافة</th>
-                <th className="px-4 py-3 font-bold w-24 text-center">إجراءات</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-              {visibleUsers.map(user => {
-                const isOwnerAccount = user.isPrimaryAdmin || user.email.toLowerCase() === 'ibra.alobidi@gmail.com';
-                const isSelf = user.id === currentUid || user.email.toLowerCase() === currentEmail;
+        <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs divide-y divide-slate-100 dark:divide-slate-800">
+          {visibleUsers.map(user => {
+            const isOwnerAccount = user.isPrimaryAdmin || user.email.toLowerCase() === 'ibra.alobidi@gmail.com';
+            const isSelf = user.id === currentUid || user.email.toLowerCase() === currentEmail;
+            const canManage = isPrimaryAdmin || user.createdBy === currentUid || user.creatorEmail === currentEmail;
 
-                return (
-                  <tr key={user.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="px-4 py-3">
+            return (
+              <div key={user.id} className="p-3.5 space-y-2.5 hover:bg-slate-50/60 dark:hover:bg-slate-800/30 transition-colors">
+                {/* الاسم والبريد */}
+                <div className="min-w-0">
                       <div className="font-bold text-slate-800 dark:text-slate-100 flex items-center gap-2">
                         <User className="w-4 h-4 text-slate-400 shrink-0" />
                         <span>{user.name}</span>
@@ -547,15 +539,17 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
                         )}
                       </div>
                       <div className="text-xs text-slate-500 dark:text-slate-400 mt-0.5 flex flex-wrap items-center gap-x-2" dir="ltr">
-                        <span>{user.email}</span>
+                        <span className="break-all">{user.email}</span>
                         {isPrimaryAdmin && user.createdByName && (
                           <span className="text-[10px] text-slate-400 font-sans" dir="rtl">
                             • أضيف بواسطة: {user.createdByName}
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3">
+                </div>
+
+                {/* الصلاحية وتاريخ الإضافة */}
+                <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-col gap-1 items-start">
                         {isOwnerAccount ? (
                           <span className="px-2.5 py-1 rounded-lg text-[10px] font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300 border border-amber-300 dark:border-amber-800 flex items-center gap-1">
@@ -598,49 +592,52 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="px-4 py-3 text-xs text-slate-500 dark:text-slate-400">
-                      {user.createdAt}
-                    </td>
-                    <td className="px-4 py-3">
-                      <div className="flex items-center justify-center gap-1">
-                        <button
-                          onClick={() => handleResetUserPassword(user.email)}
-                          className="p-1.5 text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/50 rounded-lg transition-colors"
-                          title="إعادة تعيين كلمة المرور"
-                        >
-                          <KeyRound className="w-4 h-4" />
-                        </button>
-                        
-                        {/* Edit Role: Primary admin can edit anyone except cannot demote themselves; independent admin can edit users they created */}
-                        {(isPrimaryAdmin || user.createdBy === currentUid || user.creatorEmail === currentEmail) && (
-                          <button
-                            onClick={() => setEditingUser(user)}
-                            className="p-1.5 text-blue-500 hover:bg-blue-50 dark:hover:bg-blue-950/50 rounded-lg transition-colors"
-                            title="تعديل الصلاحيات والعزل"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
-                        )}
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
+                    أضيف في: {user.createdAt}
+                  </span>
+                </div>
 
-                        {/* Delete: cannot delete primary admin */}
-                        {!isOwnerAccount && (isPrimaryAdmin || user.createdBy === currentUid || user.creatorEmail === currentEmail) && (
-                          <button
-                            onClick={() => handleDeleteUser(user)}
-                            className="p-1.5 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded-lg transition-colors"
-                            title="حذف"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {visibleUsers.length === 0 && (
-                <tr>
-                  <td colSpan={4} className="px-4 py-10 text-center text-slate-500 dark:text-slate-400 text-sm">
+                {/* الإجراءات */}
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  <button
+                    type="button"
+                    onClick={() => handleResetUserPassword(user.email)}
+                    className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300 border border-amber-200 dark:border-amber-900/60 rounded-lg transition-colors"
+                    title="إرسال رابط إعادة تعيين كلمة المرور إلى بريد المستخدم"
+                  >
+                    <KeyRound className="w-3.5 h-3.5" />
+                    <span>كلمة المرور</span>
+                  </button>
+
+                  {canManage && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingUser(user)}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-900/60 rounded-lg transition-colors"
+                      title="تعديل الصلاحيات والعزل"
+                    >
+                      <Edit className="w-3.5 h-3.5" />
+                      <span>تغيير الصلاحية</span>
+                    </button>
+                  )}
+
+                  {!isOwnerAccount && canManage && (
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteUser(user)}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 border border-rose-200 dark:border-rose-900/60 rounded-lg transition-colors"
+                      title="حذف"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>حذف</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+          {visibleUsers.length === 0 && (
+            <div className="px-4 py-10 text-center text-slate-500 dark:text-slate-400 text-sm">
                     {!isPrimaryAdmin ? (
                       <div className="space-y-2">
                         <p className="font-bold text-slate-700 dark:text-slate-300">لا يوجد مستخدمين مضافين بواسطتك حتى الآن</p>
@@ -651,11 +648,8 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
                     ) : (
                       'لا يوجد مستخدمين مطابقين لخيارات التصفية'
                     )}
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+            </div>
+          )}
         </div>
       )}
     </div>
