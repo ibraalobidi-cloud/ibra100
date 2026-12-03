@@ -4,7 +4,8 @@ import {
   CalendarRange, Award, Timer, ChevronLeft, CheckCheck, AlertCircle, X, Check,
   Upload, Wand2, FileText, Download, ShieldAlert, Printer, Sparkles, ShieldCheck
 } from 'lucide-react';
-import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings } from '../types';
+import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings, IssuedNotice, IssuedNoticeType, ISSUED_NOTICE_LABELS } from '../types';
+import { useSharedState } from '../hooks/useSharedState';
 import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
 import { parseNoorData, getNoorSampleCSV, NoorImportResult } from '../utils/noorImporter';
 import { triggerPrint } from '../utils/printService';
@@ -42,6 +43,18 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [selectedEmployeeDetail, setSelectedEmployeeDetail] = useState<Employee | null>(null);
+
+  // عدد الخطابات الصادرة لكل موظف (لفت نظر / حسم / عدم انصراف)
+  const [issuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
+  const noticesByEmployee = useMemo(() => {
+    const map: Record<string, IssuedNotice[]> = {};
+    (Array.isArray(issuedNotices) ? issuedNotices : []).forEach(n => {
+      (map[n.employeeId] = map[n.employeeId] || []).push(n);
+    });
+    return map;
+  }, [issuedNotices]);
+  const countNotices = (list: IssuedNotice[] | undefined, type: IssuedNoticeType) =>
+    (list || []).filter(n => n.type === type).length;
   const [isEmployeePrintModalOpen, setIsEmployeePrintModalOpen] = useState(false);
 
   // Noor Import Modal State
@@ -616,6 +629,23 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                 </div>
               </div>
 
+              {/* Issued notices summary */}
+              {(() => {
+                const list = noticesByEmployee[employee.id];
+                if (!list || list.length === 0) return null;
+                const warnings = countNotices(list, 'warning') + countNotices(list, 'general');
+                const deductions = countNotices(list, 'deduction');
+                const noCheckout = countNotices(list, 'no_checkout');
+                return (
+                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                    <span className="text-slate-500 font-medium">الخطابات الصادرة:</span>
+                    {warnings > 0 && <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">لفت نظر ×{warnings}</span>}
+                    {noCheckout > 0 && <span className="px-2 py-0.5 rounded-full bg-purple-50 text-purple-800 border border-purple-200">عدم انصراف ×{noCheckout}</span>}
+                    {deductions > 0 && <span className="px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200">حسم ×{deductions}</span>}
+                  </div>
+                );
+              })()}
+
               {/* Card Footer Actions */}
               <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between">
                 <button
@@ -997,6 +1027,58 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                 </div>
               </div>
             </div>
+
+            {/* Issued Notices History */}
+            {(() => {
+              const list = noticesByEmployee[selectedEmployeeDetail.id] || [];
+              const types: IssuedNoticeType[] = ['warning', 'no_checkout', 'deduction', 'general'];
+              return (
+                <div>
+                  <h4 className="font-bold text-slate-800 text-xs flex items-center gap-1.5 mb-2">
+                    <FileText className="w-4 h-4 text-emerald-600" />
+                    <span>الخطابات الصادرة للموظف ({list.length})</span>
+                  </h4>
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-2">
+                    {types.map(t => (
+                      <div key={t} className={`p-2 rounded-xl border text-center ${t === 'deduction' ? 'bg-rose-50 border-rose-200' : t === 'no_checkout' ? 'bg-purple-50 border-purple-200' : 'bg-amber-50 border-amber-200'}`}>
+                        <p className="text-lg font-bold text-slate-900 tabular-nums">{countNotices(list, t)}</p>
+                        <p className="text-[10px] text-slate-600 font-medium">{ISSUED_NOTICE_LABELS[t]}</p>
+                      </div>
+                    ))}
+                  </div>
+                  {list.length === 0 ? (
+                    <p className="text-[11px] text-slate-500 bg-slate-50 border border-slate-100 rounded-xl p-3 text-center">
+                      لم يصدر لهذا الموظف أي خطاب منذ تفعيل سجل الخطابات.
+                    </p>
+                  ) : (
+                    <div className="border border-slate-200 rounded-xl overflow-x-auto">
+                      <table className="w-full text-right text-[11px]">
+                        <thead className="bg-slate-50 text-slate-500">
+                          <tr>
+                            <th className="p-2 font-bold">تاريخ الخطاب</th>
+                            <th className="p-2 font-bold">النوع</th>
+                            <th className="p-2 font-bold">رقم القيد</th>
+                            <th className="p-2 font-bold">الفترة</th>
+                            <th className="p-2 font-bold">الإرسال</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {list.map(n => (
+                            <tr key={n.id}>
+                              <td className="p-2 tabular-nums whitespace-nowrap">{n.issueDate}</td>
+                              <td className="p-2 font-bold whitespace-nowrap">{ISSUED_NOTICE_LABELS[n.type]}</td>
+                              <td className="p-2 tabular-nums whitespace-nowrap" dir="ltr">{n.referenceNumber}</td>
+                              <td className="p-2 whitespace-nowrap">{n.period}{n.totalLateMinutes !== undefined ? ` (${formatMinutes(n.totalLateMinutes)})` : ''}</td>
+                              <td className="p-2 whitespace-nowrap">{n.channel === 'print' ? 'طباعة' : 'واتساب'}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
 
             {/* Attendance History */}
             <div>

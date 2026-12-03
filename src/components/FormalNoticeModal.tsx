@@ -3,7 +3,9 @@ import {
   Printer, Copy, Check, MessageSquare, AlertTriangle, AlertCircle, 
   X, FileText, Calendar, Clock, ShieldCheck, Share2, Edit3, Send
 } from 'lucide-react';
-import { Employee, SchoolSettings, MorningAttendanceRecord } from '../types';
+import { Employee, SchoolSettings, MorningAttendanceRecord, IssuedNotice } from '../types';
+import { useSharedState } from '../hooks/useSharedState';
+import { auth } from '../lib/firebase';
 import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS } from '../utils/helpers';
 
 interface FormalNoticeModalProps {
@@ -107,8 +109,11 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   const handleEmployeeChange = (empId: string) => {
     setSelectedEmployeeId(empId);
     if (noticeType !== 'no_checkout') {
+      // نفس الفترة المستخدمة في أرقام الخطاب (الشهر المختار أو كامل السجل)
       const late = attendanceRecords
         .filter(r => r.employeeId === empId)
+        .filter(r => r.delayMinutes > 0 || r.status === 'late')
+        .filter(r => !(periodFilter === 'month' && selectedMonth) || r.date.startsWith(selectedMonth))
         .reduce((sum, r) => sum + r.delayMinutes, 0);
       if (late >= 420) {
         setNoticeType('deduction');
@@ -126,6 +131,9 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   const [issueDate, setIssueDate] = useState(new Date().toISOString().substring(0, 10));
   const [customDirective, setCustomDirective] = useState('');
   const [showTableDetails, setShowTableDetails] = useState(true);
+
+  // سجل الخطابات الصادرة: يُحفظ عند الطباعة أو الإرسال عبر واتساب
+  const [, setIssuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
 
   // حجم خط الخطاب (يُطبَّق على المعاينة والطباعة، ويُحفظ لهذا الجهاز)
   const FONT_SCALES = [
@@ -185,6 +193,12 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   const isGeneral = noticeType === 'general';
   const isNoCheckout = noticeType === 'no_checkout';
 
+  // منع إصدار خطاب حسم/لفت نظر بأرقام لا تبلغ الحد النظامي في الفترة المختارة
+  const thresholdMinutes = isDeduction ? 420 : noticeType === 'warning' ? 180 : 0;
+  const isBelowThreshold = thresholdMinutes > 0 && totalLateMinutes < thresholdMinutes;
+  const periodLabel = periodFilter === 'month' && selectedMonth ? `شهر ${selectedMonth}` : 'كامل السجل';
+  const canSwitchToWarning = isDeduction && totalLateMinutes >= 180;
+
   const defaultDirectiveText = isDeduction
     ? 'عليه، نود إحاطتكم بأنه سيتم استكمال الإجراءات النظامية بالرفع بالحسم المباشر من الراتب وفقاً للائحة الانضباط الوظيفي لوزارة التعليم، ونأمل منكم التقيد التام بمواعيد الحضور والانصراف مستقبلاً تفادياً للإجراءات الأشد.'
     : isNoCheckout
@@ -229,13 +243,40 @@ ${finalDirective}
 *مدير/ة المدرسة:* ${settings.principalName || 'إدارة المدرسة'}`;
   };
 
+  const recordIssuedNotice = (channel: IssuedNotice['channel']) => {
+    if (!selectedEmployee) return;
+    const key = `${selectedEmployee.id}|${noticeType}|${referenceNumber.trim()}|${issueDate}`;
+    setIssuedNotices(prev => {
+      const list = Array.isArray(prev) ? prev : [];
+      // نفس الخطاب (نفس الموظف والنوع ورقم القيد والتاريخ) لا يُسجَّل مرتين
+      if (list.some(n => `${n.employeeId}|${n.type}|${n.referenceNumber.trim()}|${n.issueDate}` === key)) return list;
+      const entry: IssuedNotice = {
+        id: `notice-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        employeeId: selectedEmployee.id,
+        employeeName: selectedEmployee.name,
+        type: noticeType,
+        referenceNumber: referenceNumber.trim(),
+        issueDate,
+        period: specificDate ? `يوم ${specificDate}` : periodLabel,
+        totalLateMinutes: noticeType === 'warning' || noticeType === 'deduction' ? totalLateMinutes : undefined,
+        channel,
+        issuedAt: new Date().toISOString(),
+        issuedBy: auth.currentUser?.email || undefined,
+      };
+      return [entry, ...list];
+    });
+  };
+
   const handleCopy = () => {
+    if (isBelowThreshold) return;
     navigator.clipboard.writeText(generatePlainText());
     setCopied(true);
     setTimeout(() => setCopied(false), 2500);
   };
 
   const handleWhatsApp = () => {
+    if (isBelowThreshold) return;
+    recordIssuedNotice('whatsapp');
     const text = encodeURIComponent(generatePlainText());
     const phone = selectedEmployee?.phone ? selectedEmployee.phone.replace(/[^0-9]/g, '') : '';
     // Format Saudi phone number if needed (e.g. 05xxxxxxxx -> 9665xxxxxxxx)
@@ -252,6 +293,8 @@ ${finalDirective}
   };
 
   const handlePrint = () => {
+    if (isBelowThreshold) return;
+    recordIssuedNotice('print');
     const printContent = document.getElementById('formal-notice-printable-area');
     if (!printContent) return;
 
@@ -344,7 +387,8 @@ ${finalDirective}
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 shadow-sm"
+              disabled={isBelowThreshold}
+              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-bold transition-all border border-slate-700 shadow-sm"
               title="نسخ نص الإشعار"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
@@ -353,7 +397,8 @@ ${finalDirective}
 
             <button
               onClick={handleWhatsApp}
-              className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-emerald-900/30"
+              disabled={isBelowThreshold}
+              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-emerald-900/30"
               title="إرسال عبر واتساب"
             >
               <Send className="w-4 h-4" />
@@ -362,7 +407,8 @@ ${finalDirective}
 
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-blue-900/30"
+              disabled={isBelowThreshold}
+              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-black transition-all shadow-md shadow-blue-900/30"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة فورية / PDF</span>
@@ -507,6 +553,38 @@ ${finalDirective}
             </div>
           </div>
         </div>
+
+        {isBelowThreshold && (
+          <div role="alert" className="mx-4 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+              <span>
+                <span className="font-bold">لا يمكن إصدار هذا الخطاب: </span>
+                مجموع تأخير الموظف في ({periodLabel}) هو {formatMinutes(totalLateMinutes)}، وهو أقل من حد {isDeduction ? 'الحسم (7 ساعات)' : 'لفت النظر (3 ساعات)'}.
+              </span>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {periodFilter === 'month' && selectedMonth && (
+                <button
+                  type="button"
+                  onClick={() => setPeriodFilter('all')}
+                  className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold hover:bg-rose-100"
+                >
+                  عرض كامل السجل
+                </button>
+              )}
+              {canSwitchToWarning && (
+                <button
+                  type="button"
+                  onClick={() => setNoticeType('warning')}
+                  className="px-2.5 py-1.5 rounded-lg bg-white border border-rose-300 text-rose-800 font-bold hover:bg-rose-100"
+                >
+                  تحويل إلى لفت نظر
+                </button>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Notice Preview Body (Scrollable) */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70 dark:bg-slate-950 flex justify-center">
@@ -781,7 +859,8 @@ ${finalDirective}
           <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
             <button
               onClick={handlePrint}
-              className="flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black shadow-md transition-colors"
+              disabled={isBelowThreshold}
+              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-black shadow-md transition-colors"
             >
               <Printer className="w-4 h-4" />
               <span>طباعة فورية</span>

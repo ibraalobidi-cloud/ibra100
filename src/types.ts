@@ -53,6 +53,30 @@ export interface TimetableSlot {
   room?: string;
 }
 
+// سجل الخطابات الرسمية الصادرة (لفت نظر / حسم / عدم انصراف / عام)
+export type IssuedNoticeType = 'warning' | 'deduction' | 'no_checkout' | 'general';
+
+export interface IssuedNotice {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  type: IssuedNoticeType;
+  referenceNumber: string;
+  issueDate: string; // YYYY-MM-DD
+  period: string; // الفترة التي بُني عليها الخطاب، مثل "شهر 2026-11" أو "كامل السجل"
+  totalLateMinutes?: number;
+  channel: 'print' | 'whatsapp';
+  issuedAt: string; // ISO
+  issuedBy?: string;
+}
+
+export const ISSUED_NOTICE_LABELS: Record<IssuedNoticeType, string> = {
+  warning: 'لفت نظر (تأخير)',
+  deduction: 'حسم',
+  no_checkout: 'لفت نظر (عدم انصراف)',
+  general: 'لفت نظر عام',
+};
+
 export interface MorningAttendanceRecord {
   id: string;
   date: string; // YYYY-MM-DD
