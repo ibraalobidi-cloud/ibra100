@@ -29,6 +29,7 @@ interface SidebarProps {
   settings: SchoolSettings;
   userSession: UserSession;
   uncoveredCount: number;
+  pendingNoticesCount?: number;
   isDarkMode: boolean;
   onToggleDarkMode: () => void;
   onOpenSettings: () => void;
@@ -45,6 +46,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   settings,
   userSession,
   uncoveredCount,
+  pendingNoticesCount = 0,
   isDarkMode,
   onToggleDarkMode,
   onOpenSettings,
@@ -95,6 +97,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       id: 'attendance' as TabType, 
       label: 'الحضور والانصراف', 
       icon: Fingerprint, 
+      badge: pendingNoticesCount,
       role: ['admin', 'receptionist', 'staff'],
       description: 'رصد البصمة والتأخير والغياب'
     },

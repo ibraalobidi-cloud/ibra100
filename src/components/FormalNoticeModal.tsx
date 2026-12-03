@@ -18,6 +18,7 @@ interface FormalNoticeModalProps {
   defaultNoticeType?: 'warning' | 'deduction' | 'general' | 'no_checkout';
   defaultRecordDate?: string;
   selectedMonth?: string;
+  defaultPeriod?: 'month' | 'all'; // 'all' عند إصدار خطاب على التأخير التراكمي
 }
 
 export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
@@ -29,7 +30,8 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   defaultEmployeeId,
   defaultNoticeType,
   defaultRecordDate,
-  selectedMonth
+  selectedMonth,
+  defaultPeriod
 }) => {
   // Helper for unrecorded checkouts
   const isRecordNoCheckout = (r: MorningAttendanceRecord) => {
@@ -65,6 +67,13 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
 
   // Employee delays in selected month or all
   const [periodFilter, setPeriodFilter] = useState<'month' | 'all'>(selectedMonth ? 'month' : 'all');
+
+  // عند كل فتح للنافذة: اعتماد الفترة المطلوبة (كامل السجل للتأخير التراكمي، أو الشهر المختار)
+  React.useEffect(() => {
+    if (isOpen) {
+      setPeriodFilter(defaultPeriod ?? (selectedMonth ? 'month' : 'all'));
+    }
+  }, [isOpen, defaultPeriod, selectedMonth]);
 
   // Specific violation date if issued for a single day
   const [specificDate, setSpecificDate] = useState<string | undefined>(defaultRecordDate);

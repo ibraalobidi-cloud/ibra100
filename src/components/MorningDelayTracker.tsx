@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
@@ -13,8 +13,11 @@ import {
   TimetableSlot,
   SubstituteAssignment,
   SupervisionDuty,
-  DayOfWeek
+  DayOfWeek,
+  IssuedNotice
 } from '../types';
+import { useSharedState } from '../hooks/useSharedState';
+import { getPendingNotices } from '../utils/lateness';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP } from '../utils/helpers';
 import { triggerPrint } from '../utils/printService';
 import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
@@ -73,10 +76,21 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const [isFormalNoticeOpen, setIsFormalNoticeOpen] = useState(false);
   const [formalNoticeEmployeeId, setFormalNoticeEmployeeId] = useState<string | undefined>(undefined);
   const [formalNoticeType, setFormalNoticeType] = useState<'warning' | 'deduction' | 'general' | 'no_checkout' | undefined>(undefined);
+  const [formalNoticePeriod, setFormalNoticePeriod] = useState<'month' | 'all' | undefined>(undefined);
 
-  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general' | 'no_checkout') => {
+  // الموظفون الذين تجاوزوا 3 ساعات (لفت نظر) أو 7 ساعات (حسم) ولم يصدر لهم الخطاب بعد
+  const [issuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
+  const pendingNotices = useMemo(
+    () => getPendingNotices(employees, attendanceRecords, issuedNotices),
+    [employees, attendanceRecords, issuedNotices]
+  );
+  const [showAllPending, setShowAllPending] = useState(false);
+
+  // period: 'all' عندما يُبنى الخطاب على التأخير التراكمي (كامل السجل)
+  const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general' | 'no_checkout', period?: 'month' | 'all') => {
     setFormalNoticeEmployeeId(empId);
     setFormalNoticeType(type);
+    setFormalNoticePeriod(period);
     setIsFormalNoticeOpen(true);
   };
 
@@ -524,6 +538,57 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             </button>
           </div>
         </div>
+
+        {/* تنبيه تجاوز حدود التأخير التراكمي */}
+        {pendingNotices.length > 0 && (() => {
+          const deductions = pendingNotices.filter(p => p.type === 'deduction').length;
+          const warnings = pendingNotices.length - deductions;
+          const visible = showAllPending ? pendingNotices : pendingNotices.slice(0, 4);
+          return (
+            <div
+              role="alert"
+              className={`rounded-2xl border p-3.5 space-y-2.5 ${deductions > 0 ? 'bg-rose-50 border-rose-200 dark:bg-rose-950/30 dark:border-rose-900' : 'bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900'}`}
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertTriangle className={`w-5 h-5 shrink-0 mt-0.5 ${deductions > 0 ? 'text-rose-600' : 'text-amber-600'}`} />
+                <div className="text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+                  <p className="font-bold text-sm">تنبيه: موظفون تجاوزوا حد التأخير ولم يصدر لهم خطاب</p>
+                  <p className="mt-0.5">
+                    {deductions > 0 && <span className="font-bold text-rose-700 dark:text-rose-300">{deductions} يستحقون الحسم (7 ساعات فأكثر)</span>}
+                    {deductions > 0 && warnings > 0 && <span> · </span>}
+                    {warnings > 0 && <span className="font-bold text-amber-800 dark:text-amber-300">{warnings} يستحقون لفت النظر (3 ساعات فأكثر)</span>}
+                  </p>
+                </div>
+              </div>
+              <div className="divide-y divide-black/5 dark:divide-white/10 rounded-xl bg-white/70 dark:bg-slate-900/60 border border-black/5 dark:border-white/10">
+                {visible.map(p => (
+                  <div key={p.employee.id} className="flex flex-wrap items-center justify-between gap-2 px-3 py-2">
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-900 dark:text-slate-100 truncate">{p.employee.name}</p>
+                      <p className="text-[11px] text-slate-500">مجموع التأخير: {formatMinutes(p.totalMinutes)}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => openFormalNotice(p.employee.id, p.type, 'all')}
+                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold text-white transition-colors ${p.type === 'deduction' ? 'bg-rose-600 hover:bg-rose-700' : 'bg-amber-600 hover:bg-amber-700'}`}
+                    >
+                      {p.type === 'deduction' ? 'إصدار خطاب حسم' : 'إصدار لفت نظر'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {pendingNotices.length > 4 && (
+                <button
+                  type="button"
+                  onClick={() => setShowAllPending(v => !v)}
+                  className="text-[11px] font-bold text-slate-600 dark:text-slate-300 hover:underline"
+                >
+                  {showAllPending ? 'عرض أقل' : `عرض الكل (${pendingNotices.length})`}
+                </button>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Analytics Mini Cards - Unified Emerald Icon Palette */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
@@ -1077,7 +1142,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <span className="font-bold text-slate-900">{record.employeeName}</span>
                         {isDeduction && (
                           <button
-                            onClick={() => openFormalNotice(record.employeeId, 'deduction')}
+                            onClick={() => openFormalNotice(record.employeeId, 'deduction', 'all')}
                             className="flex items-center gap-1 px-2 py-1 bg-rose-100 text-rose-700 hover:bg-rose-200 rounded-lg text-xs font-bold transition-colors"
                             title={`تجاوز التأخير 7 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار إشعار حسم`}
                           >
@@ -1087,7 +1152,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         )}
                         {isNotice && (
                           <button
-                            onClick={() => openFormalNotice(record.employeeId, 'warning')}
+                            onClick={() => openFormalNotice(record.employeeId, 'warning', 'all')}
                             className="flex items-center gap-1 px-2 py-1 bg-amber-100 text-amber-700 hover:bg-amber-200 rounded-lg text-xs font-bold transition-colors"
                             title={`تجاوز التأخير 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} س و ${totalDelay % 60} د) - انقر لإصدار لفت نظر`}
                           >
@@ -1134,7 +1199,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                     <td className="p-3 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <button
-                          onClick={() => canTakeAction && openFormalNotice(record.employeeId, totalDelay >= 420 ? 'deduction' : 'warning')}
+                          onClick={() => canTakeAction && openFormalNotice(record.employeeId, totalDelay >= 420 ? 'deduction' : 'warning', 'all')}
                           className={`p-1 rounded ${totalDelay >= 420 ? 'hover:bg-rose-100 text-rose-600' : totalDelay >= 180 ? 'hover:bg-amber-100 text-amber-600' : 'text-slate-300 cursor-not-allowed'}`}
                           title={totalDelay >= 420 ? "إصدار إشعار حسم (تجاوز 7 ساعات)" : totalDelay >= 180 ? "إصدار إشعار لفت نظر (تجاوز 3 ساعات)" : `إجمالي التأخير لم يبلغ 3 ساعات (الإجمالي: ${Math.floor(totalDelay / 60)} ساعة و ${totalDelay % 60} دقيقة)`}
                           disabled={!canTakeAction}
@@ -1731,6 +1796,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         defaultEmployeeId={formalNoticeEmployeeId}
         defaultNoticeType={formalNoticeType}
         selectedMonth={selectedDate.substring(0, 7)}
+        defaultPeriod={formalNoticePeriod}
       />
 
       {/* Instant Smart Substitute Prompt Modal on Absence/Late */}

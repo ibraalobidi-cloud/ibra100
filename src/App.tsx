@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Header } from './components/Header';
 import { Sidebar } from './components/Sidebar';
@@ -24,7 +24,8 @@ import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 
-import { Employee, Classroom, TimetableSlot, MorningAttendanceRecord, SchoolSettings, SubstituteAssignment, SupervisionDuty, DailySupervisionLog, UserSession, AcademicEvent, VacantEmailAlert } from './types';
+import { Employee, Classroom, TimetableSlot, MorningAttendanceRecord, SchoolSettings, SubstituteAssignment, SupervisionDuty, DailySupervisionLog, UserSession, AcademicEvent, VacantEmailAlert, IssuedNotice } from './types';
+import { getLateTotalsByEmployee, getPendingNotices, WARNING_THRESHOLD_MINUTES, DEDUCTION_THRESHOLD_MINUTES } from './utils/lateness';
 import { 
   initialEmployees, 
   initialClassrooms, 
@@ -289,6 +290,50 @@ export default function App() {
   const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => initialSupervisionDuties);
   const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => initialDailySupervisionLogs);
   const [academicEvents, setAcademicEvents] = useSharedState<AcademicEvent[]>('academicEvents', () => initialAcademicEvents);
+  const [issuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
+
+  // ===== تنبيه تجاوز حدود التأخير (3 ساعات لفت نظر / 7 ساعات حسم) =====
+  const canManageAttendance = !!userSession && userSession.role !== 'teacher';
+  const pendingNoticesCount = useMemo(
+    () => (canManageAttendance ? getPendingNotices(employees, attendanceRecords, issuedNotices).length : 0),
+    [canManageAttendance, employees, attendanceRecords, issuedNotices]
+  );
+
+  const lateTotalsRef = useRef<{ owner: string | null; count: number; totals: Record<string, number> } | null>(null);
+  useEffect(() => {
+    const owner = userSession ? (userSession.dataOwnerId || userSession.userId || null) : null;
+    const totals = getLateTotalsByEmployee(attendanceRecords);
+    const prev = lateTotalsRef.current;
+    lateTotalsRef.current = { owner, count: attendanceRecords.length, totals };
+
+    // لا تنبيه عند أول تحميل للبيانات أو تبديل الحساب، ولا للمعلمين
+    if (!prev || prev.owner !== owner || !canManageAttendance) return;
+    if (Math.abs(attendanceRecords.length - prev.count) > 3) return;
+
+    const crossed: { name: string; total: number; type: 'warning' | 'deduction' }[] = [];
+    for (const emp of employees) {
+      const before = prev.totals[emp.id] || 0;
+      const after = totals[emp.id] || 0;
+      if (before < DEDUCTION_THRESHOLD_MINUTES && after >= DEDUCTION_THRESHOLD_MINUTES) {
+        crossed.push({ name: emp.name, total: after, type: 'deduction' });
+      } else if (before < WARNING_THRESHOLD_MINUTES && after >= WARNING_THRESHOLD_MINUTES) {
+        crossed.push({ name: emp.name, total: after, type: 'warning' });
+      }
+    }
+    if (crossed.length === 0) return;
+
+    const timeStr = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
+    crossed.forEach((c, i) => {
+      const hours = Math.floor(c.total / 60);
+      const mins = c.total % 60;
+      const title = c.type === 'deduction' ? 'تجاوز حد الحسم (7 ساعات)' : 'تجاوز حد لفت النظر (3 ساعات)';
+      const body = `${c.name}: مجموع التأخير ${hours} ساعة و ${mins} دقيقة. ${c.type === 'deduction' ? 'يستحق خطاب حسم' : 'يستحق خطاب لفت نظر'} من صفحة الحضور والانصراف.`;
+      const id = `late-threshold-${Date.now()}-${i}`;
+      setActiveToasts(prevToasts => [{ id, title, body, type: 'system' as const, time: timeStr }, ...prevToasts].slice(0, 3));
+      setNotificationHistory(prevHist => [{ id: `hist-${id}`, title, body, time: timeStr, type: 'system' as const }, ...prevHist]);
+      sendNotification(title, body, undefined, settings.enableSoundNotifications !== false);
+    });
+  }, [attendanceRecords]);
 
   // Handlers for Academic Calendar Events
   const handleAddAcademicEvent = (newEventData: Omit<AcademicEvent, 'id'>) => {
@@ -1237,6 +1282,7 @@ export default function App() {
         settings={settings}
         userSession={userSession}
         uncoveredCount={uncoveredAlerts.length}
+        pendingNoticesCount={pendingNoticesCount}
         isDarkMode={isDarkMode}
         onToggleDarkMode={() => setIsDarkMode(prev => !prev)}
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -1286,6 +1332,7 @@ export default function App() {
           userSession={userSession}
           onLogout={handleLogout}
           uncoveredCount={uncoveredAlerts.length}
+        pendingNoticesCount={pendingNoticesCount}
           onToggleMobileSidebar={() => setIsMobileSidebarOpen(true)}
           stats={{
             totalEmployees: employees.length,
