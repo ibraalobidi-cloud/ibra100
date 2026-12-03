@@ -21,6 +21,34 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Cairo:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Readex+Pro:wght@400;500;600;700&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet">
+    <script>
+      // إذا فُتح التطبيق لحظة نشر تحديث وطلبت الصفحة القديمة ملفاً حُذف من الخادم،
+      // تظهر شاشة بيضاء. هنا نكتشف ذلك ونحدّث التطبيق تلقائياً (مرة واحدة كل دقيقة كحد أقصى).
+      (function () {
+        var KEY = 'school_asset_reload_at';
+        function recover() {
+          try {
+            var last = Number(sessionStorage.getItem(KEY) || 0);
+            if (Date.now() - last < 60000) return;
+            sessionStorage.setItem(KEY, String(Date.now()));
+          } catch (e) {}
+          var reload = function () { window.location.reload(); };
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations()
+              .then(function (regs) { return Promise.all(regs.map(function (r) { return r.update().catch(function () {}); })); })
+              .then(function () { setTimeout(reload, 300); }, reload);
+          } else {
+            reload();
+          }
+        }
+        window.addEventListener('error', function (e) {
+          var t = e && e.target;
+          if (!t || t === window) return;
+          var url = t.src || t.href || '';
+          if ((t.tagName === 'SCRIPT' || t.tagName === 'LINK') && url.indexOf('/assets/') !== -1) recover();
+        }, true);
+      })();
+    </script>
   </head>
   <body class="bg-slate-50 dark:bg-[#0b0f19] text-slate-800 dark:text-slate-100 font-['Cairo','Readex_Pro',sans-serif] antialiased selection:bg-emerald-500/20 selection:text-emerald-900 dark:selection:text-emerald-200">
     <div id="root"></div>
