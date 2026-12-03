@@ -126,6 +126,31 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   const [issueDate, setIssueDate] = useState(new Date().toISOString().substring(0, 10));
   const [customDirective, setCustomDirective] = useState('');
   const [showTableDetails, setShowTableDetails] = useState(true);
+
+  // حجم خط الخطاب (يُطبَّق على المعاينة والطباعة، ويُحفظ لهذا الجهاز)
+  const FONT_SCALES = [
+    { value: 0.8, label: 'صغير جداً' },
+    { value: 0.88, label: 'صغير' },
+    { value: 0.94, label: 'متوسط' },
+    { value: 1, label: 'كبير' },
+  ];
+  const [fontScale, setFontScale] = useState<number>(() => {
+    try {
+      const saved = Number(localStorage.getItem('school_notice_font_scale'));
+      if (FONT_SCALES.some(f => f.value === saved)) return saved;
+    } catch {
+      // ignore
+    }
+    return 0.94;
+  });
+  const changeFontScale = (value: number) => {
+    setFontScale(value);
+    try {
+      localStorage.setItem('school_notice_font_scale', String(value));
+    } catch {
+      // ignore
+    }
+  };
   const [copied, setCopied] = useState(false);
 
   // Sync state if props change
@@ -248,6 +273,9 @@ ${finalDirective}
             @page {
               size: A4 portrait;
               margin: 1.2cm 1.5cm;
+            }
+            html {
+              font-size: ${16 * fontScale}px;
             }
             body {
               font-family: 'Cairo', sans-serif !important;
@@ -459,6 +487,24 @@ ${finalDirective}
                 <span className="font-bold">إرفاق جدول الأيام</span>
               </label>
             </div>
+            <div className="flex items-center gap-1.5 mt-2" role="group" aria-label="حجم خط الخطاب">
+              <span className="font-bold text-slate-700 dark:text-slate-300 text-[11px] whitespace-nowrap">حجم الخط:</span>
+              {FONT_SCALES.map(f => (
+                <button
+                  key={f.value}
+                  type="button"
+                  onClick={() => changeFontScale(f.value)}
+                  aria-pressed={fontScale === f.value}
+                  className={`px-2 py-1 rounded-lg border text-[11px] font-bold transition-colors ${
+                    fontScale === f.value
+                      ? 'bg-emerald-700 border-emerald-700 text-white'
+                      : 'bg-white border-slate-300 text-slate-600 hover:bg-slate-50 dark:bg-slate-900 dark:border-slate-700 dark:text-slate-300'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -469,6 +515,7 @@ ${finalDirective}
           <div 
             id="formal-notice-printable-area" 
             className="w-full max-w-3xl bg-white text-slate-900 p-8 sm:p-12 rounded-2xl shadow-xl border border-slate-300 space-y-7 relative font-sans"
+            style={{ zoom: fontScale }}
           >
             {/* Official Header */}
             <div className="flex justify-between items-start border-b-2 border-slate-900 pb-5">
