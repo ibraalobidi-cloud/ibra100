@@ -57,32 +57,97 @@ service cloud.firestore {
         && (
             !('isPrimaryAdmin' in data.keys()) || data.isPrimaryAdmin is bool
         )
+        && (
+            !('parentOwnerId' in data.keys()) || data.parentOwnerId == null || (data.parentOwnerId is string && data.parentOwnerId.size() <= 128)
+        )
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }
 
+    // ===== صاحب البيانات =====
+    // المدير الرئيسي والمسؤول المستقل وأي حساب بلا منشئ: بياناته خاصة به.
+    // غير ذلك: يعمل على بيانات صاحب البيانات الذي أضافه (parentOwnerId، أو createdBy للحسابات القديمة).
+    function isPrimary() {
+      return isSignedIn() && request.auth.token.email != null && request.auth.token.email == 'ibra.alobidi@gmail.com';
+    }
+
+    function hasMyDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function myDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function isSelfOwned(u) {
+      return u.get('createdBy', null) == null
+        || u.get('isPrimaryAdmin', false) == true
+        || (u.role == 'admin' && u.get('isIndependentAdmin', true) == true);
+    }
+
+    function ownerOf(u, uid) {
+      return isSelfOwned(u) ? uid : u.get('parentOwnerId', u.createdBy);
+    }
+
+    function myOwnerId() {
+      return hasMyDoc() ? ownerOf(myDoc(), request.auth.uid) : request.auth.uid;
+    }
+
+    function isMemberOf(ownerId) {
+      return isSignedIn() && hasMyDoc() && !isSelfOwned(myDoc())
+        && myDoc().get('parentOwnerId', myDoc().createdBy) == ownerId;
+    }
+
     match /users/{userId} {
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin());
-      allow list: if isAdmin();
+      // المدير الرئيسي يرى الجميع، والمدير يرى فقط من أضافهم
+      allow get: if isSignedIn() && (request.auth.uid == userId || isPrimary()
+        || (isAdmin() && resource.data.createdBy == request.auth.uid));
+      allow list: if isPrimary() || (isAdmin() && resource.data.createdBy == request.auth.uid);
 
-      allow create: if isAdmin() || (isSignedIn()
-        && request.auth.uid == userId
-        && isValidUser(incoming())
-        && incoming().get('isPrimaryAdmin', false) == false
-        && incoming().createdAt == request.time
-        && incoming().updatedAt == request.time);
+      allow create: if isPrimary()
+        // مدير يضيف مستخدماً: يُسجَّل باسمه، ويعمل المستخدم على نفس بيانات المدير
+        || (isAdmin()
+          && request.auth.uid != userId
+          && isValidUser(incoming())
+          && incoming().createdBy == request.auth.uid
+          && incoming().get('parentOwnerId', '') == myOwnerId()
+          && incoming().get('isPrimaryAdmin', false) == false)
+        // إنشاء الحساب لوثيقته بنفسه عند أول دخول: بلا منشئ (بيانات خاصة به)
+        || (isSignedIn()
+          && request.auth.uid == userId
+          && isValidUser(incoming())
+          && incoming().get('createdBy', null) == null
+          && incoming().get('parentOwnerId', null) == null
+          && incoming().get('isPrimaryAdmin', false) == false
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time);
 
-      allow update: if isAdmin() || (isSignedIn()
-        && request.auth.uid == userId
-        && isValidUser(incoming())
-        && incoming().createdAt == existing().createdAt
-        && incoming().updatedAt == request.time
-        && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']));
-        
-      allow delete: if isAdmin() && request.auth.uid != userId && (!exists(/databases/$(database)/documents/users/$(userId)) || resource.data.email != 'ibra.alobidi@gmail.com');
+      allow update: if isPrimary()
+        // المدير يعدّل فقط من أضافهم، دون تغيير المنشئ أو صاحب البيانات
+        || (isAdmin()
+          && request.auth.uid != userId
+          && resource.data.createdBy == request.auth.uid
+          && incoming().createdBy == resource.data.createdBy
+          && incoming().get('parentOwnerId', null) == resource.data.get('parentOwnerId', null)
+          && incoming().get('isPrimaryAdmin', false) == false
+          && incoming().role in ['admin', 'staff', 'receptionist', 'teacher'])
+        // المستخدم يعدّل اسمه فقط
+        || (isSignedIn()
+          && request.auth.uid == userId
+          && isValidUser(incoming())
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'updatedAt']));
 
+      allow delete: if request.auth.uid != userId && (
+        (isPrimary() && (!exists(/databases/$(database)/documents/users/$(userId)) || resource.data.email != 'ibra.alobidi@gmail.com'))
+        || (isAdmin() && resource.data.createdBy == request.auth.uid));
+
+      // بيانات المدرسة: لصاحبها، ولمن أضافهم (المعلم اطلاع فقط)
       match /school_data/{docId} {
-        allow read, write: if isSignedIn() && request.auth.uid == userId;
+        allow read: if isSignedIn() && (request.auth.uid == userId || isMemberOf(userId));
+        allow write: if isSignedIn() && (request.auth.uid == userId
+          || (isMemberOf(userId) && myDoc().role in ['admin', 'staff', 'receptionist']));
       }
     }
 
