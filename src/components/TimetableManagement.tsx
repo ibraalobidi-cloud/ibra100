@@ -764,7 +764,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print:shadow-none print:border-none">
           {/* Printable Header */}
           <div className="hidden print:block p-6 text-center border-b border-slate-300">
-            <h1 className="text-xl font-bold">مدرسة الأمل النموذجية - جدول الحصص الأسبوعي</h1>
+            <h1 className="text-xl font-bold">{settings?.schoolName || 'المدرسة'} - جدول الحصص الأسبوعي</h1>
             <p className="text-sm text-slate-600 mt-1">
               {viewMode === 'class'
                 ? `جدول: ${classrooms.find(c => c.id === selectedClassId)?.name}`

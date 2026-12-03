@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
+import { HelpGuideModal } from './HelpGuideModal';
 import { 
+  CircleHelp,
   Menu, 
   BellRing, 
   MailCheck, 
@@ -71,6 +74,7 @@ export const Header: React.FC<HeaderProps> = ({
     calendar: { title: 'التقويم الأكاديمي والفعاليات', subtitle: 'مواعيد الاختبارات، الإجازات، والاجتماعات', icon: CalendarDays },
   };
 
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
   const currentTabInfo = TAB_TITLES[activeTab] || TAB_TITLES.manager;
   const TabIcon = currentTabInfo.icon;
 
@@ -145,6 +149,17 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
+            {/* Help Guide (شرح طريقة الاستخدام للصفحة الحالية) */}
+            <button
+              onClick={() => setIsHelpOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-2 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl transition-colors border border-emerald-200/70 dark:border-emerald-800/70 text-xs font-semibold"
+              title="شرح طريقة الاستخدام لهذه الصفحة"
+              aria-label="شرح طريقة الاستخدام لهذه الصفحة"
+            >
+              <CircleHelp className="w-4 h-4" strokeWidth={1.75} />
+              <span className="hidden sm:inline">شرح</span>
+            </button>
+
             {/* Notifications Bell */}
             <button
               onClick={onOpenNotifications}
@@ -198,6 +213,10 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
       </div>
+      {isHelpOpen && createPortal(
+        <HelpGuideModal activeTab={activeTab} onClose={() => setIsHelpOpen(false)} />,
+        document.body
+      )}
     </header>
   );
 };
