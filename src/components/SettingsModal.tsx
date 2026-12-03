@@ -1,5 +1,7 @@
 import React, { useState } from 'react';
-import { X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { HelpGuideModal } from './HelpGuideModal';
+import { CircleHelp, X, Save, RefreshCw, School, Clock, ShieldAlert, Volume2, VolumeX, Play, Upload, Image as ImageIcon, Download, Database, CheckCircle2, Bell, Smartphone } from 'lucide-react';
 import { SchoolSettings, Employee, UserSession } from '../types';
 import { UserManagementAdmin } from './UserManagementAdmin';
 import { playAlertChime } from '../utils/notificationService';
@@ -31,6 +33,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [restoreSuccessMsg, setRestoreSuccessMsg] = useState<string | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
   const [restoreConfirmData, setRestoreConfirmData] = useState<{parsed: any, msg: string} | null>(null);
+  const [isHelpOpen, setIsHelpOpen] = useState(false);
 
   // تصغير صورة شعار التطبيق قبل حفظها حتى لا تكبر بيانات الإعدادات
   const handleAppLogoUpload = (file: File) => {
@@ -101,12 +104,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <School className="w-5 h-5 text-emerald-600" />
             <span>إعدادات النظام والمدرسة</span>
           </h3>
-          <button
-            onClick={onClose}
-            className="p-1 hover:bg-slate-100 rounded-lg text-slate-500"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsHelpOpen(true)}
+              className="flex items-center gap-1.5 px-2.5 py-1.5 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-xl border border-emerald-200/70 text-xs font-semibold transition-colors"
+              aria-label="شرح الإعدادات"
+            >
+              <CircleHelp className="w-4 h-4" strokeWidth={1.75} />
+              <span>شرح</span>
+            </button>
+            <button
+              onClick={onClose}
+              aria-label="إغلاق"
+              className="p-1 hover:bg-slate-100 rounded-lg text-slate-500"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
@@ -532,6 +547,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
         </div>
       </div>
+    )}
+    {isHelpOpen && createPortal(
+      <HelpGuideModal activeTab="settings" onClose={() => setIsHelpOpen(false)} />,
+      document.body
     )}
     </>
   );
