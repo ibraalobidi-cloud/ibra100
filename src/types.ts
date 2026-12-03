@@ -205,6 +205,7 @@ export interface UserSession {
   email?: string;
   isIndependentAdmin?: boolean; // مسؤول نظام مستقل (معزول الصلاحيات في إدارة المستخدمين)
   isPrimaryAdmin?: boolean; // المدير الرئيسي المالك للنظام
+  dataOwnerId?: string; // صاحب البيانات التي يعمل عليها الحساب (نفسه أو الحساب الذي أضافه)
 }
 
 

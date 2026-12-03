@@ -234,10 +234,10 @@ export const UserRoleModal: React.FC<UserRoleModalProps> = ({
                             />
                             <div>
                               <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">
-                                مسؤول نظام مستقل (معزول الصلاحيات)
+                                مسؤول نظام مستقل (مدرسة مستقلة)
                               </span>
                               <span className="text-[11px] text-purple-700 dark:text-purple-300 leading-snug block mt-0.5">
-                                عند التفعيل: لا يطلع هذا المسؤول على مستخدمي النظام الآخرين أو حساب المدير الرئيسي، ويدير فقط المستخدمين الذين يقوم هو بإضافتهم.
+                                عند التفعيل: يعمل هذا المسؤول على بيانات خاصة به منفصلة، ويدير فقط المستخدمين الذين يضيفهم، ويعملون على بياناته. عند الإلغاء: يعمل على بيانات الحساب الذي أضافه.
                               </span>
                             </div>
                           </label>

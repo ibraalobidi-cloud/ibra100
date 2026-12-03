@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { User, Plus, Trash2, Shield, AlertCircle, Eye, EyeOff, Edit, KeyRound, CheckCircle2, UserCheck, Lock, Unlock, Filter } from 'lucide-react';
 import { UserRoleModal } from './UserRoleModal';
 import { db, auth } from '../lib/firebase';
-import { collection, query, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
+import { collection, query, where, getDocs, doc, setDoc, updateDoc, deleteDoc, serverTimestamp } from 'firebase/firestore';
 import { initializeApp, deleteApp, getApps } from 'firebase/app';
 import { getAuth, createUserWithEmailAndPassword, sendPasswordResetEmail } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
@@ -49,7 +49,10 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
     setIsLoading(true);
     setError('');
     try {
-      const q = query(collection(db, 'users'));
+      // المدير الرئيسي يرى كل الحسابات، وغيره يرى فقط الحسابات التي أضافها
+      const q = isPrimaryAdmin
+        ? query(collection(db, 'users'))
+        : query(collection(db, 'users'), where('createdBy', '==', currentUid));
       const snapshot = await getDocs(q);
       const fetchedUsers: SystemAccount[] = [];
       snapshot.forEach(docSnap => {
@@ -114,7 +117,10 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
         createdBy: currentUid,
         creatorEmail: currentEmail,
         createdByName: adminCreatorName,
-        isIndependentAdmin: newRole === 'admin' ? (isPrimaryAdmin ? newIsIndependentAdmin : true) : false,
+        // صاحب البيانات الذي يعمل عليه المستخدم الجديد = صاحب بيانات من أضافه
+        parentOwnerId: currentUserSession?.dataOwnerId || currentUid,
+        // المدير الذي يضيفه المدير الرئيسي يمكن أن يكون مستقلاً؛ ومن يضيفه مسؤول مستقل يعمل على بيانات مدرسته
+        isIndependentAdmin: newRole === 'admin' ? (isPrimaryAdmin ? newIsIndependentAdmin : false) : false,
         isPrimaryAdmin: false,
       };
       
@@ -172,7 +178,7 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
         isIndependentAdmin: nextState,
         updatedAt: serverTimestamp(),
       });
-      setSuccessMessage(`تم ${nextState ? 'عزل صلاحيات المستخدم كمسؤول مستقل (يرى فقط مستخدميه)' : 'إلغاء العزل (منح حق رؤية مستخدمي النظام)'} بنجاح.`);
+      setSuccessMessage(`تم ${nextState ? 'تحويل المستخدم إلى مسؤول مستقل ببيانات خاصة به' : 'إلغاء الاستقلال: صار يعمل على بيانات الحساب الذي أضافه'} بنجاح.`);
       setTimeout(() => setSuccessMessage(''), 4000);
       await fetchUsers();
     } catch (err: any) {
@@ -218,7 +224,7 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
       }
     }
 
-    if (userToDelete.role === 'admin' && users.filter(u => u.role === 'admin').length <= 1) {
+    if (isPrimaryAdmin && userToDelete.role === 'admin' && users.filter(u => u.role === 'admin').length <= 1) {
       setError('لا يمكن حذف حساب المدير الوحيد');
       return;
     }
@@ -322,7 +328,7 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
           <Lock className="w-5 h-5 text-purple-600 dark:text-purple-400 shrink-0 mt-0.5" />
           <div className="text-xs leading-relaxed text-purple-900 dark:text-purple-200">
             <span className="font-bold block mb-0.5">وضع الصلاحية المعزولة مفعل لحسابك:</span>
-            أنت مسجل كـ <strong>مسؤول نظام مستقل</strong>. حفاظاً على الخصوصية، تظهر وتدار في جدولك هنا فقط الحسابات التي تقوم بإضافتها بنفسك، ولا يمكنك الاطلاع على حسابات المدير الرئيسي أو المسؤولين الآخرين ومستخدميهم.
+            أنت مسجل كـ <strong>مسؤول نظام مستقل</strong>. تظهر هنا فقط الحسابات التي تضيفها بنفسك، وكل من تضيفه يعمل على بيانات مدرستك حسب الصلاحية التي تختارها له: المدير والإداري والاستقبال يعدّلون، والمعلم يطّلع فقط.
           </div>
         </div>
       )}
@@ -465,10 +471,10 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
                   />
                   <div>
                     <span className="text-xs font-bold text-purple-900 dark:text-purple-200 block">
-                      مسؤول نظام مستقل (عزل المستخدمين - يرى فقط من يضيفهم)
+                      مسؤول نظام مستقل (مدرسة مستقلة ببياناتها)
                     </span>
                     <span className="text-[11px] text-purple-700 dark:text-purple-300 leading-snug block mt-0.5">
-                      لن يتمكن هذا المسؤول من رؤية باقي المستخدمين المسجلين في النظام أو حساب المدير الرئيسي، وسيرى ويدير فقط المستخدمين الذين يقوم هو بإضافتهم بنفسه.
+                      يعمل على بيانات خاصة به منفصلة عن بياناتك، ويدير فقط المستخدمين الذين يضيفهم، وهؤلاء يعملون على بيانات مدرسته حسب صلاحياتهم. بدون هذا الخيار يعمل المسؤول على بياناتك أنت.
                     </span>
                   </div>
                 </label>

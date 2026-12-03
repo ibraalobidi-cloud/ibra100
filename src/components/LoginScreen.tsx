@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { LogIn, AlertCircle, HelpCircle, X, User, Lock } from 'lucide-react';
 import { UserSession, Employee } from '../types';
 import { auth, db } from '../lib/firebase';
+import { resolveDataOwnerId } from '../lib/dataOwner';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { ForgotPasswordModal } from './ForgotPasswordModal';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -42,6 +43,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
             email: user.email || '',
             isIndependentAdmin: isPrimary ? false : (data.isIndependentAdmin ?? true),
             isPrimaryAdmin: isPrimary,
+            dataOwnerId: resolveDataOwnerId(user.uid, data, user.email),
           });
         } else {
           const isPrimary = (user.email?.toLowerCase() === 'ibra.alobidi@gmail.com');

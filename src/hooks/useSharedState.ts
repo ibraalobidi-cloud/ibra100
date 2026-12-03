@@ -3,10 +3,18 @@ import { doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { ref, onValue, set as rtdbSet, off } from 'firebase/database';
 import { db, auth, rtdb } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
+import { useDataOwnerId, getDataOwnerId } from '../lib/dataOwner';
 
-export function useSharedState<T>(key: string, getInitialValue: () => T) {
+/**
+ * scope 'owner' (الافتراضي): بيانات المدرسة المشتركة لصاحب البيانات.
+ * scope 'user': بيانات شخصية لكل حساب (مثل سجل الإشعارات).
+ */
+export function useSharedState<T>(key: string, getInitialValue: () => T, scope: 'owner' | 'user' = 'owner') {
+  const ownerId = useDataOwnerId();
+  const storageIdFor = (uid: string) => (scope === 'owner' ? (getDataOwnerId() || uid) : uid);
+
   const [state, setState] = useState<T>(() => {
-    const currentUid = auth.currentUser?.uid;
+    const currentUid = auth.currentUser ? storageIdFor(auth.currentUser.uid) : undefined;
     if (currentUid) {
       try {
         const cached = localStorage.getItem(`school_${key}_${currentUid}`);
@@ -44,7 +52,7 @@ export function useSharedState<T>(key: string, getInitialValue: () => T) {
       }
 
       if (user) {
-        const userId = user.uid;
+        const userId = storageIdFor(user.uid);
         activeUserIdRef.current = userId;
 
         // Restore this specific user's cached data or initialize clean defaults
@@ -133,7 +141,7 @@ export function useSharedState<T>(key: string, getInitialValue: () => T) {
         }
       }
     };
-  }, [key]);
+  }, [key, scope === 'owner' ? ownerId : null]);
 
   const setSharedState = (newValue: T | ((prev: T) => T)) => {
     setState((prev) => {
@@ -141,7 +149,7 @@ export function useSharedState<T>(key: string, getInitialValue: () => T) {
       const currentUser = auth.currentUser;
 
       if (currentUser) {
-        const userId = currentUser.uid;
+        const userId = storageIdFor(currentUser.uid);
         isInternalUpdate.current = true;
         const cleanData = JSON.parse(JSON.stringify(updated));
 

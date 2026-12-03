@@ -19,6 +19,7 @@ import { LoginScreen } from './components/LoginScreen';
 import { SchoolCalendar } from './components/SchoolCalendar';
 import { VacantEmailAlertsModal } from './components/VacantEmailAlertsModal';
 import { useSharedState } from './hooks/useSharedState';
+import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -53,7 +54,18 @@ export default function App() {
   });
 
   // User Role Session State
-  const [userSession, setUserSession] = useState<UserSession | null>(null);
+  const [userSession, setUserSessionState] = useState<UserSession | null>(null);
+  // تحديد صاحب البيانات قبل عرض الجلسة، حتى تُقرأ بيانات المدرسة الصحيحة من البداية
+  const setUserSession = (session: UserSession | null) => {
+    if (!session) {
+      setDataOwnerId(null);
+    } else if (session.dataOwnerId) {
+      setDataOwnerId(session.dataOwnerId);
+    } else if (session.userId) {
+      setDataOwnerId(session.userId);
+    }
+    setUserSessionState(session);
+  };
   const [isAuthLoading, setIsAuthLoading] = useState(true);
   // يظهر عند تعذّر التحقق من صلاحيات المستخدم (انقطاع أو بطء الاتصال) بدلاً من منحه صلاحية المدير
   const [sessionError, setSessionError] = useState(false);
@@ -78,6 +90,7 @@ export default function App() {
               email: user.email || '',
               isIndependentAdmin: isPrimary ? false : (data.isIndependentAdmin ?? true),
               isPrimaryAdmin: isPrimary,
+              dataOwnerId: resolveDataOwnerId(user.uid, data, user.email),
             };
             setUserSession(session);
             setSessionError(false);
@@ -217,7 +230,7 @@ export default function App() {
     return localStorage.getItem('school_enable_substitute_browser_notify') !== 'false';
   });
 
-  const [vacantEmailAlerts, setVacantEmailAlerts] = useSharedState<VacantEmailAlert[]>('vacantEmailAlerts', () => []);
+  const [vacantEmailAlerts, setVacantEmailAlerts] = useSharedState<VacantEmailAlert[]>('vacantEmailAlerts', () => [], 'user');
 
   const [isVacantEmailAlertsModalOpen, setIsVacantEmailAlertsModalOpen] = useState(false);
 
@@ -233,7 +246,7 @@ export default function App() {
     localStorage.setItem('school_notify_30min_duty_advance', String(enable30MinDutyAlert));
   }, [enable30MinDutyAlert]);
 
-  const [notificationHistory, setNotificationHistory] = useSharedState<{ id: string; title: string; body: string; time: string; type: 'period' | 'duty' | 'system' }[]>('notificationHistory', () => []);
+  const [notificationHistory, setNotificationHistory] = useSharedState<{ id: string; title: string; body: string; time: string; type: 'period' | 'duty' | 'system' }[]>('notificationHistory', () => [], 'user');
 
   const [activeToasts, setActiveToasts] = useState<ToastItem[]>([]);
   const notifiedKeysRef = useRef<Set<string>>(new Set());
