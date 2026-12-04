@@ -246,11 +246,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           )}
         </div>
 
-        {/* اختيار التصميم: رجالي / نسائي */}
+        {/* اختيار التصميم: تصميم 1 (أخضر) / تصميم 2 (توتي) */}
         {onChangeUiTheme && !isCollapsed && (
           <div className="flex items-center gap-1 p-1 rounded-lg bg-white/5 border border-white/10" role="group" aria-label="تصميم الواجهة">
-            <span className="text-[10px] text-emerald-200/70 px-1.5 whitespace-nowrap">التصميم</span>
-            {([['male', 'رجالي'], ['female', 'نسائي']] as const).map(([value, label]) => (
+            {([['male', 'تصميم 1'], ['female', 'تصميم 2']] as const).map(([value, label]) => (
               <button
                 key={value}
                 type="button"
