@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { Employee, SchoolSettings, MorningAttendanceRecord, IssuedNotice } from '../types';
 import { useSharedState } from '../hooks/useSharedState';
+import { getDeductedRecordIds } from '../utils/lateness';
 import { auth } from '../lib/firebase';
 import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS } from '../utils/helpers';
 
@@ -91,7 +92,26 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   // Specific violation date if issued for a single day
   const [specificDate, setSpecificDate] = useState<string | undefined>(defaultRecordDate);
 
-  const employeeRecords = useMemo(() => {
+  // سجل الخطابات الصادرة: يُحفظ عند الطباعة أو الإرسال عبر واتساب
+  const [issuedNotices, setIssuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
+
+  const [referenceNumber, setReferenceNumber] = useState(() => {
+    const prefix = defaultNoticeType === 'no_checkout' ? 'ل-ن-ص' : 'ل-ن';
+    return `${prefix}/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
+  });
+  const [issueDate, setIssueDate] = useState(new Date().toISOString().substring(0, 10));
+
+  // أيام التأخير التي سبق حسمها في إشعارات حسم سابقة (لا تُكرَّر في إشعار حسم جديد).
+  // الإشعار المفتوح حالياً نفسه لا يُستبعد، حتى تبقى أيامه ظاهرة بعد طباعته أو إعادة طباعته.
+  const deductedRecordIds = useMemo(() => {
+    const currentKey = `${selectedEmployeeId}|deduction|${referenceNumber.trim()}|${issueDate}`;
+    const others = (Array.isArray(issuedNotices) ? issuedNotices : []).filter(
+      n => `${n.employeeId}|${n.type}|${(n.referenceNumber || '').trim()}|${n.issueDate}` !== currentKey
+    );
+    return getDeductedRecordIds(others, attendanceRecords);
+  }, [issuedNotices, attendanceRecords, selectedEmployeeId, referenceNumber, issueDate]);
+
+  const allLateRecords = useMemo(() => {
     if (!selectedEmployeeId) return [];
     return attendanceRecords.filter(r => {
       if (r.employeeId !== selectedEmployeeId) return false;
@@ -102,6 +122,11 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
       return true;
     }).sort((a, b) => b.date.localeCompare(a.date));
   }, [attendanceRecords, selectedEmployeeId, periodFilter, selectedMonth]);
+
+  const undeductedLateRecords = useMemo(
+    () => allLateRecords.filter(r => !deductedRecordIds.has(r.id)),
+    [allLateRecords, deductedRecordIds]
+  );
 
   // Unrecorded checkout records for selected employee
   const employeeNoCheckoutRecords = useMemo(() => {
@@ -116,16 +141,20 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
     }).sort((a, b) => b.date.localeCompare(a.date));
   }, [attendanceRecords, selectedEmployeeId, periodFilter, selectedMonth]);
 
-  const totalLateMinutes = useMemo(() => {
-    return employeeRecords.reduce((sum, r) => sum + r.delayMinutes, 0);
-  }, [employeeRecords]);
-
   // Notice Type: 'warning' (3h), 'deduction' (7h), 'no_checkout', 'general'
   const [noticeType, setNoticeType] = useState<'warning' | 'deduction' | 'general' | 'no_checkout'>(() => {
     if (defaultNoticeType) return defaultNoticeType;
-    if (totalLateMinutes >= 420) return 'deduction';
+    if (undeductedLateRecords.reduce((sum, r) => sum + r.delayMinutes, 0) >= 420) return 'deduction';
     return 'warning';
   });
+
+  // إشعار الحسم يشمل فقط الأيام التي لم يسبق حسمها؛ بقية الخطابات تعرض كل أيام الفترة
+  const employeeRecords = noticeType === 'deduction' ? undeductedLateRecords : allLateRecords;
+  const excludedDeductedCount = noticeType === 'deduction' ? allLateRecords.length - undeductedLateRecords.length : 0;
+
+  const totalLateMinutes = useMemo(() => {
+    return employeeRecords.reduce((sum, r) => sum + r.delayMinutes, 0);
+  }, [employeeRecords]);
 
   // Auto-switch notice type when employee changes if not explicitly set to no_checkout
   const handleEmployeeChange = (empId: string) => {
@@ -136,6 +165,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
         .filter(r => r.employeeId === empId)
         .filter(r => r.delayMinutes > 0 || r.status === 'late')
         .filter(r => !(periodFilter === 'month' && selectedMonth) || inPeriod(r.date))
+        .filter(r => !deductedRecordIds.has(r.id))
         .reduce((sum, r) => sum + r.delayMinutes, 0);
       if (late >= 420) {
         setNoticeType('deduction');
@@ -146,16 +176,9 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   };
 
   // Editable fields
-  const [referenceNumber, setReferenceNumber] = useState(() => {
-    const prefix = defaultNoticeType === 'no_checkout' ? 'ل-ن-ص' : 'ل-ن';
-    return `${prefix}/${new Date().getFullYear()}/${Math.floor(100 + Math.random() * 900)}`;
-  });
-  const [issueDate, setIssueDate] = useState(new Date().toISOString().substring(0, 10));
   const [customDirective, setCustomDirective] = useState('');
   const [showTableDetails, setShowTableDetails] = useState(true);
 
-  // سجل الخطابات الصادرة: يُحفظ عند الطباعة أو الإرسال عبر واتساب
-  const [, setIssuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
 
   // حجم خط الخطاب (يُطبَّق على المعاينة والطباعة، ويُحفظ لهذا الجهاز)
   const FONT_SCALES = [
@@ -281,6 +304,7 @@ ${finalDirective}
         issueDate,
         period: specificDate ? `يوم ${specificDate}` : periodLabel,
         totalLateMinutes: noticeType === 'warning' || noticeType === 'deduction' ? totalLateMinutes : undefined,
+        recordIds: noticeType === 'deduction' ? employeeRecords.map(r => r.id) : undefined,
         channel,
         issuedAt: new Date().toISOString(),
         issuedBy: auth.currentUser?.email || undefined,
@@ -575,6 +599,12 @@ ${finalDirective}
             </div>
           </div>
         </div>
+
+        {excludedDeductedCount > 0 && (
+          <div className="mx-4 mt-3 p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs leading-relaxed print:hidden">
+            تم استبعاد (<span className="font-bold">{excludedDeductedCount}</span>) يوم تأخير سبق حسمها في إشعارات حسم سابقة، ويشمل هذا الإشعار الأيام الجديدة فقط.
+          </div>
+        )}
 
         {isBelowThreshold && (
           <div role="alert" className="mx-4 mt-3 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs leading-relaxed flex flex-col sm:flex-row sm:items-center justify-between gap-2">

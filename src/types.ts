@@ -65,6 +65,8 @@ export interface IssuedNotice {
   issueDate: string; // YYYY-MM-DD
   period: string; // الفترة التي بُني عليها الخطاب، مثل "شهر 2026-11" أو "كامل السجل"
   totalLateMinutes?: number;
+  /** أيام التأخير (معرّفات السجلات) التي شملها الخطاب؛ تُستخدم لاستبعاد الأيام المحسومة من إشعارات الحسم اللاحقة */
+  recordIds?: string[];
   channel: 'print' | 'whatsapp';
   issuedAt: string; // ISO
   issuedBy?: string;
