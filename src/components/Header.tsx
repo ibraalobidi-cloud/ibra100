@@ -22,7 +22,10 @@ import {
 } from 'lucide-react';
 import { SchoolSettings, UserSession } from '../types';
 import { getDualDateString } from '../utils/helpers';
+import { useDateMode, cycleDateMode, DATE_MODE_LABELS, DateMode } from '../lib/dateMode';
 import { PWAInstallButton } from './PWAInstallButton';
+
+const NEXT_DATE_MODE: Record<DateMode, DateMode> = { both: 'hijri', hijri: 'gregorian', gregorian: 'both' };
 
 export type TabType = 'employees' | 'timetable' | 'substitutes' | 'supervision' | 'attendance' | 'calendar' | 'reports' | 'tasks' | 'manager';
 
@@ -62,6 +65,7 @@ export const Header: React.FC<HeaderProps> = ({
   onToggleMobileSidebar,
   stats,
 }) => {
+  const dateMode = useDateMode();
   const TAB_TITLES: Record<TabType, { title: string; subtitle: string; icon: React.ElementType }> = {
     manager: { title: 'لوحة المدير والقيادة المدرسية', subtitle: 'مؤشرات الانضباط ومتابعة اليوم الدراسي', icon: LayoutDashboard },
     employees: { title: 'إدارة الكادر التعليمي والإداري', subtitle: 'بيانات المعلمين، التخصصات، وأرقام التواصل', icon: UsersRound },
@@ -111,10 +115,19 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Zone 2 (Center in RTL): Date Badge */}
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300">
+          <button
+            type="button"
+            onClick={cycleDateMode}
+            title={`طريقة عرض التاريخ: ${DATE_MODE_LABELS[dateMode]} — اضغط للتبديل إلى ${DATE_MODE_LABELS[NEXT_DATE_MODE[dateMode]]}`}
+            className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-slate-50 dark:bg-slate-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 border border-slate-200/60 dark:border-slate-700/60 hover:border-emerald-300 dark:hover:border-emerald-800 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-300 transition-colors cursor-pointer"
+          >
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
             <span>{getDualDateString(new Date())}</span>
-          </div>
+            <span className="flex items-center gap-1 ps-2 ms-1 border-s border-slate-200 dark:border-slate-700 text-[10px] text-emerald-700 dark:text-emerald-400">
+              <ArrowLeftRight className="w-3 h-3" />
+              {DATE_MODE_LABELS[dateMode]}
+            </span>
+          </button>
 
           {/* Zone 3 (Left in RTL): Stats, Alerts, Controls */}
           <div className="flex items-center gap-2">

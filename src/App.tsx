@@ -21,6 +21,7 @@ import { VacantEmailAlertsModal } from './components/VacantEmailAlertsModal';
 import { useSharedState } from './hooks/useSharedState';
 import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
 import { UiTheme, getStoredUiTheme, applyUiTheme } from './lib/uiTheme';
+import { useDateMode } from './lib/dateMode';
 import { auth, db } from './lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
@@ -43,6 +44,8 @@ import { getPeriodStartTime, getDutyStartTime, sendNotification, notifySuperviso
 import { SHIFT_LABELS } from './utils/helpers';
 
 export default function App() {
+  // يعيد رسم الواجهة كاملة عند تبديل عرض التاريخ (هجري/ميلادي)
+  useDateMode();
   const [activeTab, setActiveTab] = useState<'employees' | 'timetable' | 'substitutes' | 'supervision' | 'attendance' | 'calendar' | 'reports' | 'tasks' | 'manager'>('employees');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isNotificationModalOpen, setIsNotificationModalOpen] = useState(false);

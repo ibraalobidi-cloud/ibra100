@@ -1,3 +1,4 @@
+import { useDateMode } from '../lib/dateMode';
 import React, { useState } from 'react';
 import { 
   Calendar as CalendarIcon, Plus, ChevronRight, ChevronLeft, Bell, Clock, MapPin, 
@@ -123,6 +124,23 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
 
   const firstDayOfMonth = new Date(year, month, 1).getDay(); // 0 = Sun
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const dateMode = useDateMode();
+  // الأشهر الهجرية التي يغطيها هذا الشهر الميلادي، مثل: «جمادى الآخرة - رجب 1448 هـ»
+  const hijriMonthRange = (() => {
+    try {
+      const fmt = (d: Date) => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { month: 'long', year: 'numeric', numberingSystem: 'latn' } as Intl.DateTimeFormatOptions).formatToParts(d);
+      const a = fmt(new Date(year, month, 1, 12));
+      const b = fmt(new Date(year, month, daysInMonth, 12));
+      const mA = a.find(p => p.type === 'month')?.value, yA = a.find(p => p.type === 'year')?.value;
+      const mB = b.find(p => p.type === 'month')?.value, yB = b.find(p => p.type === 'year')?.value;
+      if (!mA || !yA) return '';
+      if (mA === mB) return `${mA} ${yA} هـ`;
+      return yA === yB ? `${mA} - ${mB} ${yB} هـ` : `${mA} ${yA} - ${mB} ${yB} هـ`;
+    } catch {
+      return '';
+    }
+  })();
 
   const handlePrevMonth = () => {
     setCurrentDate(new Date(year, month - 1, 1));
@@ -461,8 +479,11 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
           <div className="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
             <div className="flex items-center gap-3">
               <h3 className="font-extrabold text-slate-900 dark:text-slate-100 text-base font-mono">
-                {monthNames[month]} {year}
+                {dateMode === 'hijri' ? hijriMonthRange : `${monthNames[month]} ${year}`}
               </h3>
+              {dateMode === 'both' && (
+                <span className="text-[11px] text-slate-500 font-bold">{hijriMonthRange}</span>
+              )}
               <button
                 onClick={handleToday}
                 className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-emerald-700 dark:text-emerald-400 text-[11px] font-bold rounded-lg border border-slate-200 dark:border-slate-700 transition-colors"
@@ -519,7 +540,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
                 return false;
               });
 
-              const hijriDayStr = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric' }).format(new Date(year, month, dayNum));
+              const hijriDayStr = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', numberingSystem: 'latn' } as Intl.DateTimeFormatOptions).format(new Date(year, month, dayNum));
 
               return (
                 <div
@@ -538,9 +559,11 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
                             : 'text-slate-700 dark:text-slate-300'
                         }`}
                       >
-                        {dayNum}
+                        {dateMode === 'hijri' ? hijriDayStr : dayNum}
                       </span>
-                      <span className="text-[9px] text-slate-400 font-bold">{hijriDayStr}</span>
+                      {dateMode !== 'gregorian' && (
+                        <span className="text-[9px] text-slate-400 font-bold">{dateMode === 'hijri' ? dayNum : hijriDayStr}</span>
+                      )}
                     </div>
                     {userSession.role === 'admin' && (
                       <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold opacity-0 group-hover:opacity-100 transition-opacity">

@@ -1,3 +1,4 @@
+import { getDateMode } from '../lib/dateMode';
 import { TimetableSlot, MorningAttendanceRecord, AttendanceStatus, DelayReasonCategory, EmployeeRole } from '../types';
 
 export const DAYS_MAP: Record<string, { ar: string; short: string }> = {
@@ -222,6 +223,9 @@ export const getDualDateString = (date: Date | string | number): string => {
   const gregorian = getGregorianDateNumeric(date);
   if (!hijri && !gregorian) return '';
   if (!hijri) return `${gregorian} م`;
+  const mode = getDateMode();
+  if (mode === 'hijri') return `${hijri} هـ`;
+  if (mode === 'gregorian') return `${gregorian} م`;
   return `${hijri} هـ - ${gregorian} م`;
 };
 

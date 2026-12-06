@@ -22,6 +22,7 @@ import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exp
 import { triggerPrint } from '../utils/printService';
 import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
+import { DualDateInput } from './DualDateInput';
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
 import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
@@ -485,12 +486,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
               <CalendarRange className="w-4 h-4 text-emerald-600" />
               <span className="font-bold text-slate-700">تاريخ التسجيل:</span>
-              <input
-                type="date"
-                value={selectedDate}
-                onChange={e => setSelectedDate(e.target.value)}
-                className="bg-transparent font-bold text-emerald-800 focus:outline-none"
-              />
+              <DualDateInput compact value={selectedDate} onChange={setSelectedDate} />
             </div>
 
             <button
@@ -1382,12 +1378,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block font-medium text-slate-700 mb-1">التاريخ *</label>
-                  <input
-                    type="date"
+                  <DualDateInput
                     required
                     value={formData.date}
-                    onChange={e => setFormData({ ...formData, date: e.target.value })}
-                    className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold"
+                    onChange={date => setFormData({ ...formData, date })}
                   />
                 </div>
 

@@ -6,6 +6,8 @@ import { SchoolSettings, Employee, UserSession } from '../types';
 import { UserManagementAdmin } from './UserManagementAdmin';
 import { playAlertChime } from '../utils/notificationService';
 import { PWAInstallButton } from './PWAInstallButton';
+import { useDateMode, setDateMode, DATE_MODE_LABELS, DateMode } from '../lib/dateMode';
+import { getDualDateString } from '../utils/helpers';
 
 interface SettingsModalProps {
   settings: SchoolSettings;
@@ -29,6 +31,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onRestoreBackup,
   onClose,
 }) => {
+  const dateMode = useDateMode();
   const [formData, setFormData] = useState<SchoolSettings>({ ...settings });
   const [restoreSuccessMsg, setRestoreSuccessMsg] = useState<string | null>(null);
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
@@ -125,6 +128,30 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+          {/* Date display mode (Hijri / Gregorian) — saved on this device only, applies immediately */}
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl space-y-2">
+            <div>
+              <label className="font-bold text-slate-800 text-xs block">طريقة عرض التاريخ</label>
+              <span className="text-[11px] text-slate-500 block">تُطبّق فوراً على الشاشات والتقارير المطبوعة (مثال اليوم: {getDualDateString(new Date())})</span>
+            </div>
+            <div className="grid grid-cols-3 gap-1.5">
+              {(['both', 'hijri', 'gregorian'] as DateMode[]).map(m => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setDateMode(m)}
+                  className={`py-2 rounded-xl border text-[11px] font-bold transition-colors ${
+                    dateMode === m
+                      ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                      : 'bg-white border-slate-200 text-slate-700 hover:bg-emerald-50'
+                  }`}
+                >
+                  {DATE_MODE_LABELS[m]}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {/* Logo Upload Section */}
           <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
