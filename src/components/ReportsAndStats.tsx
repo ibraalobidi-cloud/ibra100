@@ -5,7 +5,9 @@ import {
   LogOut, UserX, Calendar, Search, Filter, AlertTriangle, ChevronDown
 } from 'lucide-react';
 import { Employee, TimetableSlot, MorningAttendanceRecord, SchoolSettings, SupervisionDuty } from '../types';
-import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV, isTeacherRole, DAY_LABELS } from '../utils/helpers';
+import { ROLE_LABELS, REASON_LABELS, formatMinutes, exportToCSV, isTeacherRole, DAY_LABELS, getDualDateString } from '../utils/helpers';
+import { DualDateInput } from './DualDateInput';
+import { getDateMode } from '../lib/dateMode';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { FormalNoticeModal } from './FormalNoticeModal';
@@ -81,6 +83,26 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   settings,
 }) => {
   const [selectedMonth, setSelectedMonth] = useState<string>(new Date().toISOString().substring(0, 7));
+  // فترة التقرير: شهر كامل أو فترة مخصصة (من - إلى)
+  const [periodMode, setPeriodMode] = useState<'month' | 'range'>('month');
+  const [rangeFrom, setRangeFrom] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-01`;
+  });
+  const [rangeTo, setRangeTo] = useState<string>(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  });
+  const [rangeCalendar, setRangeCalendar] = useState<'hijri' | 'gregorian'>(() => getDateMode() === 'hijri' ? 'hijri' : 'gregorian');
+  // ترتيب «من» و«إلى» تلقائياً لو أُدخلا بالعكس
+  const periodFrom = rangeFrom <= rangeTo ? rangeFrom : rangeTo;
+  const periodTo = rangeFrom <= rangeTo ? rangeTo : rangeFrom;
+  const isInPeriod = (date: string) =>
+    periodMode === 'range' ? (date >= periodFrom && date <= periodTo) : date.startsWith(selectedMonth);
+  const periodTitle = periodMode === 'range'
+    ? `الفترة من ${getDualDateString(periodFrom)} إلى ${getDualDateString(periodTo)}`
+    : `شهر ${selectedMonth}`;
+  const periodFileTag = periodMode === 'range' ? `${periodFrom}_${periodTo}` : selectedMonth;
   const [activeTab, setActiveTab] = useState<'dashboard' | 'monthly_report' | 'no_checkout_report'>('dashboard');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'warning' | 'within_limit'>('all');
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
@@ -162,7 +184,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     setWidgets(DEFAULT_WIDGETS);
   };
 
-  const filteredRecords = attendanceRecords.filter(r => r.date.startsWith(selectedMonth));
+  const filteredRecords = attendanceRecords.filter(r => isInPeriod(r.date));
 
   // Employee delay aggregates for selected month
   const allEmployeeDelayStats = employees.map(emp => {
@@ -204,7 +226,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       'عدد أيام التأخير': stat.totalLateDays,
       'مجموع دقائق التأخير': stat.totalLateMinutes,
     }));
-    exportToCSV(`تقرير_التأخير_الشهري_${selectedMonth}.csv`, rows);
+    exportToCSV(`تقرير_التأخير_${periodFileTag}.csv`, rows);
   };
 
   const handlePrint = (type: 'delays' | 'no_checkout' = 'delays') => {
@@ -320,7 +342,41 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         'ملاحظات وتفاصيل': r.reasonDetails || 'عدم تسجيل بصمة أو توقيع الانصراف بنهاية الدوام الرسمي',
       };
     });
-    exportToCSV(`تقرير_عدم_تسجيل_الانصراف_${selectedMonth}.csv`, rows);
+    exportToCSV(`تقرير_عدم_تسجيل_الانصراف_${periodFileTag}.csv`, rows);
+  };
+
+  // اختيار فترة التقرير: شهر كامل أو من تاريخ إلى تاريخ (هجري أو ميلادي)
+  const renderPeriodPicker = () => {
+    const tabCls = (active: boolean) =>
+      `px-2 py-0.5 font-bold transition-colors ${active ? 'bg-emerald-600 text-white' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-slate-700'}`;
+    return (
+      <div className="flex flex-wrap items-center gap-2 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
+        <span className="font-bold text-slate-700 dark:text-slate-300">فترة التقرير:</span>
+        <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[11px]">
+          <button type="button" onClick={() => setPeriodMode('month')} className={tabCls(periodMode === 'month')}>شهر</button>
+          <button type="button" onClick={() => setPeriodMode('range')} className={tabCls(periodMode === 'range')}>من - إلى</button>
+        </div>
+        {periodMode === 'month' ? (
+          <input
+            type="month"
+            value={selectedMonth}
+            onChange={e => setSelectedMonth(e.target.value)}
+            className="bg-transparent font-bold text-emerald-800 dark:text-emerald-400 focus:outline-none"
+          />
+        ) : (
+          <>
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 overflow-hidden text-[10px]">
+              <button type="button" onClick={() => setRangeCalendar('hijri')} className={tabCls(rangeCalendar === 'hijri')}>هجري</button>
+              <button type="button" onClick={() => setRangeCalendar('gregorian')} className={tabCls(rangeCalendar === 'gregorian')}>ميلادي</button>
+            </div>
+            <span className="font-bold text-slate-600 dark:text-slate-400">من</span>
+            <DualDateInput compact hideToggle hideEquivalent calendar={rangeCalendar} value={rangeFrom} onChange={setRangeFrom} />
+            <span className="font-bold text-slate-600 dark:text-slate-400">إلى</span>
+            <DualDateInput compact hideToggle hideEquivalent calendar={rangeCalendar} value={rangeTo} onChange={setRangeTo} />
+          </>
+        )}
+      </div>
+    );
   };
 
   // Render individual widget component based on ID
@@ -428,7 +484,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             <div className="p-4 bg-slate-50 dark:bg-slate-950 border-b border-slate-200 dark:border-slate-800 flex justify-between items-center">
               <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm flex items-center gap-2">
                 <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>تقرير التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
+                <span>تقرير التأخير الصباحي التراكمي ({periodTitle})</span>
               </h3>
             </div>
 
@@ -532,7 +588,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <div>
                   <div className="flex items-center gap-2">
                     <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">
-                      تقرير عدم تسجيل انصراف لشهر ({selectedMonth})
+                      تقرير عدم تسجيل انصراف ({periodTitle})
                     </h3>
                     {allNoCheckoutRecords.length > 0 && (
                       <span className="bg-emerald-100 dark:bg-emerald-900/60 text-emerald-800 dark:text-emerald-300 text-[10px] font-bold px-2 py-0.5 rounded-full border border-emerald-200 dark:border-emerald-800">
@@ -682,7 +738,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <h3 className="font-bold text-sm text-emerald-100 print:text-slate-900">لوحة التميز والانضباط الصباحي</h3>
               </div>
               <span className="text-[11px] bg-emerald-500/20 text-emerald-300 print:bg-slate-100 print:text-slate-700 px-3 py-1 rounded-full border border-emerald-500/30 print:border-slate-300 font-semibold">
-                شهر: {selectedMonth}
+                {periodTitle}
               </span>
             </div>
 
@@ -776,15 +832,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 print:hidden">
-          <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-            <span className="font-bold text-slate-700 dark:text-slate-300">شهر التقرير:</span>
-            <input
-              type="month"
-              value={selectedMonth}
-              onChange={e => setSelectedMonth(e.target.value)}
-              className="bg-transparent font-bold text-emerald-800 dark:text-emerald-400 focus:outline-none"
-            />
-          </div>
+          {renderPeriodPicker()}
 
           <button
             onClick={() => openFormalNotice()}
@@ -993,12 +1041,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">يستعرض دقائق التأخير والموظفين المتجاوزين لـ 7 ساعات.</p>
             </div>
             <div className="flex items-center gap-3">
-              <input
-                type="month"
-                value={selectedMonth}
-                onChange={e => setSelectedMonth(e.target.value)}
-                className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
-              />
+              {renderPeriodPicker()}
               <button
                 onClick={() => openFormalNotice()}
                 className="px-4 py-2 bg-amber-600 hover:bg-amber-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 transition-colors shadow-sm"
@@ -1186,15 +1229,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 self-stretch sm:self-auto justify-end">
-              <div className="flex items-center gap-1.5 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs">
-                <span className="font-bold text-slate-600 dark:text-slate-400">الشهر:</span>
-                <input
-                  type="month"
-                  value={selectedMonth}
-                  onChange={e => setSelectedMonth(e.target.value)}
-                  className="bg-transparent font-mono font-bold text-slate-800 dark:text-slate-200 focus:outline-none"
-                />
-              </div>
+              {renderPeriodPicker()}
 
               <button
                 onClick={handleExportNoCheckoutReport}
@@ -1555,7 +1590,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                   لا توجد حالات عدم تسجيل انصراف مسجلة
                 </h3>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto">
-                  جميع الموظفين وثقوا أوقات انصرافهم لشهر ({selectedMonth}) وفق معايير التصفية المحددة.
+                  جميع الموظفين وثقوا أوقات انصرافهم في ({periodTitle}) وفق معايير التصفية المحددة.
                 </p>
               </div>
             )}
@@ -1568,7 +1603,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         isOpen={isPrintModalOpen}
         onClose={() => setIsPrintModalOpen(false)}
         title={printType === 'no_checkout' ? "تقرير عدم تسجيل انصراف الكادر التعليمي والإداري" : "التقرير الإحصائي الشامل للجاهزية والانضباط"}
-        subtitle={`سجل شهر: ${selectedMonth}`}
+        subtitle={`سجل ${periodTitle}`}
         settings={settings}
         orientation="landscape"
       >
@@ -1594,7 +1629,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               <div className="space-y-4 pt-4">
                 <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-3 border-b-2 border-purple-800 pb-2">
                   <span className="w-7 h-7 rounded-lg bg-purple-900 text-white flex items-center justify-center text-sm shadow-sm">1</span>
-                  <span>كشف تفصيلي بحالات عدم إثبات الانصراف لشهر ({selectedMonth})</span>
+                  <span>كشف تفصيلي بحالات عدم إثبات الانصراف ({periodTitle})</span>
                 </h3>
                 <div className="rounded-xl border border-slate-300 overflow-hidden">
                   <table className="w-full text-right border-collapse text-xs">
@@ -1652,7 +1687,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               <div className="space-y-4 pt-4">
                 <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-3 border-b-2 border-slate-800 pb-2">
                   <span className="w-7 h-7 rounded-lg bg-slate-900 text-white flex items-center justify-center text-sm shadow-sm">1</span>
-                  <span>سجل التأخير الصباحي التراكمي لشهر ({selectedMonth})</span>
+                  <span>سجل التأخير الصباحي التراكمي ({periodTitle})</span>
                 </h3>
                 <div className="rounded-xl border border-slate-300 overflow-hidden">
                   <table className="w-full text-right border-collapse text-xs">
@@ -1713,6 +1748,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
         defaultNoticeType={noticeTargetType}
         defaultRecordDate={noticeTargetDate}
         selectedMonth={selectedMonth}
+        periodFrom={periodMode === 'range' ? periodFrom : undefined}
+        periodTo={periodMode === 'range' ? periodTo : undefined}
       />
     </div>
   );

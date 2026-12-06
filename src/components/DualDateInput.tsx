@@ -76,12 +76,17 @@ interface DualDateInputProps {
   required?: boolean;
   /** نسخة مختصرة للشريط العلوي */
   compact?: boolean;
+  /** تحديد التقويم من الخارج (مثلاً حقلا «من» و«إلى» يتبعان مفتاحاً واحداً) */
+  calendar?: 'hijri' | 'gregorian';
+  hideToggle?: boolean;
+  hideEquivalent?: boolean;
 }
 
-export const DualDateInput: React.FC<DualDateInputProps> = ({ value, onChange, required, compact }) => {
-  const [calendar, setCalendar] = useState<'hijri' | 'gregorian'>(() =>
+export const DualDateInput: React.FC<DualDateInputProps> = ({ value, onChange, required, compact, calendar: calendarProp, hideToggle, hideEquivalent }) => {
+  const [calendarState, setCalendar] = useState<'hijri' | 'gregorian'>(() =>
     getDateMode() === 'hijri' ? 'hijri' : 'gregorian'
   );
+  const calendar = calendarProp ?? calendarState;
 
   const current = ymdToDate(value) || new Date();
   const hijri = toHijriParts(current);
@@ -160,14 +165,14 @@ export const DualDateInput: React.FC<DualDateInputProps> = ({ value, onChange, r
     />
   );
 
-  const equivalent = calendar === 'hijri'
+  const equivalent = hideEquivalent ? '' : calendar === 'hijri'
     ? formatGregorian(current)
     : (hijri ? formatHijri(hijri) : '');
 
   if (compact) {
     return (
       <div className="flex items-center gap-1.5 flex-wrap">
-        {toggle}
+        {!hideToggle && toggle}
         {inputs}
         {equivalent && <span className="text-[10px] text-slate-500 font-medium">({equivalent})</span>}
       </div>
@@ -176,7 +181,7 @@ export const DualDateInput: React.FC<DualDateInputProps> = ({ value, onChange, r
 
   return (
     <div className="space-y-1.5">
-      {toggle}
+      {!hideToggle && toggle}
       {inputs}
       {equivalent && (
         <span className="block text-[10px] text-slate-500 font-medium">الموافق: {equivalent}</span>

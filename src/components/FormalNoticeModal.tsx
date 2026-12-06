@@ -18,6 +18,9 @@ interface FormalNoticeModalProps {
   defaultNoticeType?: 'warning' | 'deduction' | 'general' | 'no_checkout';
   defaultRecordDate?: string;
   selectedMonth?: string;
+  /** فترة مخصصة من التقارير (YYYY-MM-DD)؛ إن وُجدت تُستخدم بدل الشهر */
+  periodFrom?: string;
+  periodTo?: string;
   defaultPeriod?: 'month' | 'all'; // 'all' عند إصدار خطاب على التأخير التراكمي
 }
 
@@ -30,9 +33,19 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   defaultEmployeeId,
   defaultNoticeType,
   defaultRecordDate,
-  selectedMonth,
+  selectedMonth: selectedMonthProp,
+  periodFrom,
+  periodTo,
   defaultPeriod
 }) => {
+  const hasRange = !!(periodFrom && periodTo);
+  // «selectedMonth» هنا يعني: هل توجد فترة محددة (شهر أو من - إلى)
+  const selectedMonth = hasRange ? `${periodFrom}_${periodTo}` : selectedMonthProp;
+  const inPeriod = (date: string) =>
+    hasRange ? (date >= periodFrom! && date <= periodTo!) : (selectedMonthProp ? date.startsWith(selectedMonthProp) : true);
+  const periodName = hasRange
+    ? `الفترة من ${getDualDateString(periodFrom!)} إلى ${getDualDateString(periodTo!)}`
+    : `شهر ${selectedMonthProp}`;
   // Helper for unrecorded checkouts
   const isRecordNoCheckout = (r: MorningAttendanceRecord) => {
     if (r.status === 'no_checkout' || (r as any).hasNoCheckout) return true;
@@ -84,7 +97,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
       if (r.employeeId !== selectedEmployeeId) return false;
       if (r.delayMinutes <= 0 && r.status !== 'late') return false;
       if (periodFilter === 'month' && selectedMonth) {
-        return r.date.startsWith(selectedMonth);
+        return inPeriod(r.date);
       }
       return true;
     }).sort((a, b) => b.date.localeCompare(a.date));
@@ -97,7 +110,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
       if (r.employeeId !== selectedEmployeeId) return false;
       if (!isRecordNoCheckout(r)) return false;
       if (periodFilter === 'month' && selectedMonth) {
-        return r.date.startsWith(selectedMonth);
+        return inPeriod(r.date);
       }
       return true;
     }).sort((a, b) => b.date.localeCompare(a.date));
@@ -122,7 +135,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
       const late = attendanceRecords
         .filter(r => r.employeeId === empId)
         .filter(r => r.delayMinutes > 0 || r.status === 'late')
-        .filter(r => !(periodFilter === 'month' && selectedMonth) || r.date.startsWith(selectedMonth))
+        .filter(r => !(periodFilter === 'month' && selectedMonth) || inPeriod(r.date))
         .reduce((sum, r) => sum + r.delayMinutes, 0);
       if (late >= 420) {
         setNoticeType('deduction');
@@ -205,7 +218,7 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
   // منع إصدار خطاب حسم/لفت نظر بأرقام لا تبلغ الحد النظامي في الفترة المختارة
   const thresholdMinutes = isDeduction ? 420 : noticeType === 'warning' ? 180 : 0;
   const isBelowThreshold = thresholdMinutes > 0 && totalLateMinutes < thresholdMinutes;
-  const periodLabel = periodFilter === 'month' && selectedMonth ? `شهر ${selectedMonth}` : 'كامل السجل';
+  const periodLabel = periodFilter === 'month' && selectedMonth ? periodName : 'كامل السجل';
   const canSwitchToWarning = isDeduction && totalLateMinutes >= 180;
 
   const defaultDirectiveText = isDeduction
@@ -229,9 +242,9 @@ export const FormalNoticeModal: React.FC<FormalNoticeModalProps> = ({
       : 'إشعار لفت نظر لتجاوز ساعات التأخير (3 ساعات)';
 
     const bodyReason = isNoCheckout
-      ? `نظراً لعدم قيامكم بتوثيق وإثبات وقت الانصراف في نظام البصمة / سجل الدوام الرسمي${specificDate ? ` بتاريخ (${specificDate})` : ` لعدد (${employeeNoCheckoutRecords.length || 1} مرات)`}${selectedMonth ? ` لشهر ${selectedMonth}` : ''}، وحيث إن عدم إثبات الانصراف يُعد مخالفة للتعليمات المنظمة لضبط الدوام الرسمي.`
+      ? `نظراً لعدم قيامكم بتوثيق وإثبات وقت الانصراف في نظام البصمة / سجل الدوام الرسمي${specificDate ? ` بتاريخ (${specificDate})` : ` لعدد (${employeeNoCheckoutRecords.length || 1} مرات)`}${periodFilter === 'month' && selectedMonth ? (hasRange ? ` خلال ${periodName}` : ` لشهر ${selectedMonthProp}`) : ''}، وحيث إن عدم إثبات الانصراف يُعد مخالفة للتعليمات المنظمة لضبط الدوام الرسمي.`
       : !isGeneral 
-      ? `نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي (${hours} ساعة و ${minutes} دقيقة) موزعة على (${employeeRecords.length}) يوماً${selectedMonth ? ` لشهر ${selectedMonth}` : ''}.` 
+      ? `نظراً لتجاوزكم الحد المسموح به للتأخير الصباحي وبلوغ مجموع ساعات التأخير التراكمي (${hours} ساعة و ${minutes} دقيقة) موزعة على (${employeeRecords.length}) يوماً${periodFilter === 'month' && selectedMonth ? (hasRange ? ` خلال ${periodName}` : ` لشهر ${selectedMonthProp}`) : ''}.` 
       : 'بشأن انتظام العمل والتقيد بالواجبات الوظيفية المقررة.';
 
     return `*المملكة العربية السعودية - وزارة التعليم*
@@ -529,7 +542,7 @@ ${finalDirective}
                   onClick={() => setPeriodFilter(prev => prev === 'month' ? 'all' : 'month')}
                   className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-bold ${periodFilter === 'month' ? 'bg-blue-50 border-blue-300 text-blue-800 dark:bg-blue-900/30 dark:border-blue-700 dark:text-blue-300' : 'bg-white border-slate-300 text-slate-600 dark:bg-slate-900 dark:border-slate-700'}`}
                 >
-                  {periodFilter === 'month' ? `شهر ${selectedMonth}` : 'كامل السجل'}
+                  {periodFilter === 'month' ? periodName : 'كامل السجل'}
                 </button>
               )}
               <label className="flex items-center gap-1.5 cursor-pointer text-slate-700 dark:text-slate-300 select-none">
@@ -690,7 +703,7 @@ ${finalDirective}
                   ) : (
                     <span> لعدد (<strong className="font-mono text-purple-950 font-black">{employeeNoCheckoutRecords.length || 1}</strong>) مرات</span>
                   )}
-                  {selectedMonth ? ` خلال شهر (${selectedMonth})` : ''}،
+                  {periodFilter === 'month' && selectedMonth ? (hasRange ? ` خلال ${periodName}` : ` خلال شهر (${selectedMonthProp})`) : ''}،
                   <strong className="text-purple-950 font-black"> وحيث إن عدم إثبات وتوثيق الانصراف في نهاية اليوم الدراسي دون إذن مسبق أو عذر مقبول يُعد مخالفة صريحة للتعليمات المنظمة لسير العمل المدرسي، ويترتب عليه مساءلة إدارية واعتبار الانصراف غير موثق نظاماً أو انصرافاً مبكراً.</strong>
                 </p>
               ) : !isGeneral ? (
@@ -700,7 +713,7 @@ ${finalDirective}
                   حيث بلغ مجموع دقائق التأخير الصباحي التراكمي المقيدة بحقكم 
                   (<span className="font-black text-slate-950 px-1 font-mono text-base">{hours} ساعة و {minutes} دقيقة</span>) 
                   موزعة على (<span className="font-black font-mono px-1">{employeeRecords.length}</span>) يوماً 
-                  {selectedMonth ? ` خلال شهر (${selectedMonth})` : ''}،
+                  {periodFilter === 'month' && selectedMonth ? (hasRange ? ` خلال ${periodName}` : ` خلال شهر (${selectedMonthProp})`) : ''}،
                   {isDeduction ? (
                     <strong className="text-rose-950 font-black"> وهو ما يتجاوز الحد النظامي (7 ساعات فأكثر) الموجب للحسم النظامي.</strong>
                   ) : (
