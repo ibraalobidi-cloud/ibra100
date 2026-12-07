@@ -8,6 +8,7 @@ import { useSharedState } from '../hooks/useSharedState';
 import { getDeductedRecordIds } from '../utils/lateness';
 import { auth } from '../lib/firebase';
 import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS } from '../utils/helpers';
+import { openStyledPrintWindow } from '../utils/printService';
 
 interface FormalNoticeModalProps {
   isOpen: boolean;
@@ -344,55 +345,18 @@ ${finalDirective}
     const printContent = document.getElementById('formal-notice-printable-area');
     if (!printContent) return;
 
-    const printWindow = window.open('', '_blank', 'width=850,height=1000,left=150,top=50');
+    const printWindow = openStyledPrintWindow({
+      title: `${isDeduction ? 'إشعار حسم' : isNoCheckout ? 'لفت نظر عدم تسجيل انصراف' : isGeneral ? 'خطاب لفت نظر إداري' : 'إشعار لفت نظر'} - ${selectedEmployee?.name || ''}`,
+      bodyHtml: printContent.innerHTML,
+      rootFontSizePx: 16 * fontScale,
+      pageCss: '@page { size: A4 portrait; margin: 1.2cm 1.5cm; }',
+      width: 850,
+      height: 1000,
+    });
     if (!printWindow) {
       alert('يرجى السماح بالنوافذ المنبثقة (Pop-ups) للطباعة.');
       return;
     }
-
-    printWindow.document.write(`
-      <!DOCTYPE html>
-      <html dir="rtl" lang="ar">
-        <head>
-          <title>${isDeduction ? 'إشعار حسم' : isNoCheckout ? 'لفت نظر عدم تسجيل انصراف' : isGeneral ? 'خطاب لفت نظر إداري' : 'إشعار لفت نظر'} - ${selectedEmployee?.name || ''}</title>
-          <meta charset="utf-8">
-          <script src="https://cdn.tailwindcss.com"></script>
-          <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
-          <style>
-            @page {
-              size: A4 portrait;
-              margin: 1.2cm 1.5cm;
-            }
-            html {
-              font-size: ${16 * fontScale}px;
-            }
-            body {
-              font-family: 'Cairo', sans-serif !important;
-              background-color: white !important;
-              color: #0f172a !important;
-              -webkit-print-color-adjust: exact !important;
-              print-color-adjust: exact !important;
-            }
-          </style>
-        </head>
-        <body class="p-4">
-          ${printContent.innerHTML}
-          <script>
-            window.onload = function() {
-              setTimeout(function() {
-                window.focus();
-                window.print();
-                window.onafterprint = function() {
-                  window.close();
-                };
-                setTimeout(function() { window.close(); }, 40000);
-              }, 800);
-            };
-          </script>
-        </body>
-      </html>
-    `);
-    printWindow.document.close();
   };
 
   return (

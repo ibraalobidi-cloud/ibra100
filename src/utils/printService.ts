@@ -186,9 +186,13 @@ export function triggerPrint(options: PrintOptions): void {
   printWrapper.innerHTML = fullPrintHtml;
   document.body.classList.add('is-printing-active');
   const restoreFont = applyRootFontScale(options.fontScale);
+  // الطباعة دائماً بألوان الوضع الفاتح حتى لو كان التطبيق في الوضع الداكن
+  const wasDark = document.documentElement.classList.contains('dark');
+  if (wasDark) document.documentElement.classList.remove('dark');
 
   const cleanup = () => {
     restoreFont();
+    if (wasDark) document.documentElement.classList.add('dark');
     document.body.classList.remove('is-printing-active');
     if (printWrapper && document.body.contains(printWrapper)) {
       printWrapper.innerHTML = '';
@@ -222,3 +226,72 @@ export function triggerPrint(options: PrintOptions): void {
   }, 200);
 }
 
+
+/**
+ * يفتح نافذة طباعة مستقلة تحمل نفس ملفات التنسيق (CSS) والهوية اللونية للتطبيق،
+ * حتى تُطبع الألوان كما تظهر على الشاشة تماماً.
+ */
+export function openStyledPrintWindow(opts: {
+  title: string;
+  bodyHtml: string;
+  pageCss?: string;
+  rootFontSizePx?: number;
+  width?: number;
+  height?: number;
+}): Window | null {
+  const { title, bodyHtml, pageCss = '', rootFontSizePx = 16, width = 850, height = 1000 } = opts;
+  const printWindow = window.open('', '_blank', `width=${width},height=${height},left=150,top=50`);
+  if (!printWindow) return null;
+
+  // نسخ تنسيقات التطبيق نفسها (بدلاً من مكتبة Tailwind الخارجية ذات الألوان المختلفة)
+  const styles = Array.from(document.querySelectorAll('link[rel="stylesheet"], style'))
+    .map((node) => {
+      if (node instanceof HTMLLinkElement) {
+        return `<link rel="stylesheet" href="${node.href}">`;
+      }
+      return node.outerHTML;
+    })
+    .join('\n');
+
+  const theme = document.documentElement.getAttribute('data-theme');
+  const themeAttr = theme ? ` data-theme="${theme}"` : '';
+
+  printWindow.document.write(`<!DOCTYPE html>
+<html dir="rtl" lang="ar"${themeAttr}>
+  <head>
+    <meta charset="utf-8">
+    <title>${title}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    ${styles}
+    <style>
+      ${rootFontSizePx ? `html { font-size: ${rootFontSizePx}px !important; }` : ''}
+      html, body { background: #ffffff !important; margin: 0; }
+      body { font-family: 'Cairo', sans-serif; color: #0f172a; }
+      *, *::before, *::after {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+        color-adjust: exact !important;
+      }
+      ${pageCss}
+    </style>
+  </head>
+  <body class="p-4">
+    ${bodyHtml}
+    <script>
+      window.onload = function () {
+        var go = function () {
+          setTimeout(function () {
+            window.focus();
+            window.print();
+            window.onafterprint = function () { window.close(); };
+            setTimeout(function () { window.close(); }, 40000);
+          }, 300);
+        };
+        if (document.fonts && document.fonts.ready) { document.fonts.ready.then(go, go); } else { go(); }
+      };
+    </script>
+  </body>
+</html>`);
+  printWindow.document.close();
+  return printWindow;
+}

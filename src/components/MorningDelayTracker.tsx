@@ -19,7 +19,7 @@ import {
 import { useSharedState } from '../hooks/useSharedState';
 import { getPendingNotices } from '../utils/lateness';
 import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP } from '../utils/helpers';
-import { triggerPrint } from '../utils/printService';
+import { triggerPrint, openStyledPrintWindow } from '../utils/printService';
 import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { DualDateInput } from './DualDateInput';
@@ -1637,53 +1637,17 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   onClick={() => {
                     const printContent = document.getElementById('warning-notice-modal-content');
                     if (printContent) {
-                      const printWindow = window.open('', '_blank', 'width=800,height=900,left=200,top=100');
+                      const printWindow = openStyledPrintWindow({
+                        title: isDeduction ? 'إشعار حسم لتجاوز ساعات التأخير' : 'إشعار لفت نظر لتجاوز ساعات التأخير',
+                        bodyHtml: printContent.innerHTML,
+                        pageCss: '@page { size: A4 portrait; margin: 1cm; }',
+                        width: 800,
+                        height: 900,
+                      });
                       if (!printWindow) {
                         alert('الرجاء السماح بالنوافذ المنبثقة (Pop-ups) لطباعة الإشعار.');
                         return;
                       }
-
-                      printWindow.document.write(`
-                        <html dir="rtl" lang="ar">
-                          <head>
-                            <title>${isDeduction ? 'إشعار حسم لتجاوز ساعات التأخير' : 'إشعار لفت نظر لتجاوز ساعات التأخير'}</title>
-                            <meta charset="utf-8">
-                            <script src="https://cdn.tailwindcss.com"></script>
-                            <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-                            <style>
-                              body {
-                                font-family: 'Cairo', sans-serif !important;
-                                background-color: white;
-                                color: #0f172a;
-                                margin: 0;
-                              }
-                              @media print {
-                                @page {
-                                  size: A4 portrait;
-                                  margin: 1cm;
-                                }
-                              }
-                            </style>
-                          </head>
-                          <body class="p-8">
-                            ${printContent.innerHTML}
-                            <script>
-                              window.onload = function() {
-                                setTimeout(function() {
-                                  window.focus();
-                                  window.print();
-                                  window.onafterprint = function() {
-                                    window.close();
-                                  };
-                                  // Fallback close just in case afterprint doesn't fire
-                                  setTimeout(function() { window.close(); }, 30000);
-                                }, 1000);
-                              };
-                            </script>
-                          </body>
-                        </html>
-                      `);
-                      printWindow.document.close();
                     }
                   }}
                   className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-sm font-bold flex items-center gap-2 transition-colors"

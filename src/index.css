@@ -309,18 +309,7 @@ textarea:focus-visible {
     display: none !important;
   }
 
-  table {
-    border: 1px solid #e2e8f0 !important;
-  }
-  th {
-    background-color: #f8fafc !important;
-    border-bottom: 2px solid #cbd5e1 !important;
-    color: #0f172a !important;
-  }
-  td {
-    border-bottom: 1px solid #e2e8f0 !important;
-    color: #1e293b !important;
-  }
+  /* لا نفرض ألواناً على الجداول عند الطباعة: تُطبع بألوانها كما تظهر على الشاشة */
 }
 
 /* أيقونات المربعات الملوّنة بمظهر ثلاثي الأبعاد (إضاءة علوية، حافة سفلية، وظل) */
