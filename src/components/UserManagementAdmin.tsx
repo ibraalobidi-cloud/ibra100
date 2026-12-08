@@ -367,7 +367,7 @@ export const UserManagementAdmin: React.FC<UserManagementAdminProps> = ({ employ
             onClick={() => setActiveFilter('independent')}
             className={`px-3 py-1.5 rounded-lg font-bold transition-colors ${
               activeFilter === 'independent'
-                ? 'bg-purple-600 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-xs'
                 : 'bg-slate-100 hover:bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
             }`}
           >

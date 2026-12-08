@@ -930,7 +930,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
 
             return (
               <div key={day} className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                <div className="bg-slate-900 text-white px-5 py-3 flex items-center justify-between">
+                <div className="bg-emerald-700 text-white px-5 py-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <CalendarRange className="w-4 h-4 text-emerald-400" />
                     <h3 className="font-bold text-sm">{DAYS_MAP[day].ar}</h3>

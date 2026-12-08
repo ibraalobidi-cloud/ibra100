@@ -541,7 +541,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
             <button
               onClick={() => setIsPrintModalOpen(true)}
-              className="h-9 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm"
+              className="h-9 px-3 bg-emerald-700 hover:bg-emerald-800 dark:bg-emerald-700 dark:hover:bg-emerald-600 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm"
             >
               <Printer className="w-4 h-4 text-amber-300" />
               <span>طباعة السجل (PDF)</span>
@@ -1036,7 +1036,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         }}
                         className={`px-2.5 py-1 rounded-xl text-xs font-bold flex items-center gap-1 border transition-colors ${
                           record?.status === 'no_checkout'
-                            ? 'bg-purple-600 text-white border-purple-700 shadow-xs'
+                            ? 'bg-emerald-700 text-white border-emerald-700 shadow-xs'
                             : 'bg-purple-50 hover:bg-purple-100 text-purple-700 border-purple-200'
                         }`}
                         title={record?.status === 'no_checkout' ? 'إلغاء حالة عدم تسجيل الانصراف' : 'تسجيل حالة عدم تسجيل انصراف اليوم (مع وقت تلقائي 01:00 م)'}

@@ -533,7 +533,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                     {alert.absentTeacherId && (
                       <button
                         onClick={() => setSelectedAbsentTeacherId(alert.absentTeacherId!)}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-emerald-600 text-white text-[11px] font-bold rounded-lg shrink-0 transition-all shadow-2xs"
+                        className="px-3 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white text-[11px] font-bold rounded-lg shrink-0 transition-all shadow-2xs"
                       >
                         معاينة وإسناد
                       </button>
@@ -832,7 +832,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                                         className={`w-full py-1.5 font-bold rounded-lg text-xs transition-all flex items-center justify-center gap-1.5 ${
                                           isTop
                                             ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs'
-                                            : 'bg-slate-900 hover:bg-emerald-600 text-white'
+                                            : 'bg-emerald-700 hover:bg-emerald-800 text-white'
                                         }`}
                                       >
                                         <UserRoundPlus className="w-3.5 h-3.5" />

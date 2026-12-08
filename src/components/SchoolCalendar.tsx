@@ -427,7 +427,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
 
           <button
             onClick={handlePrintCalendar}
-            className="px-3.5 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white rounded-xl font-medium text-xs flex items-center gap-1.5 shadow-xs transition-colors"
+            className="px-3.5 py-2 bg-emerald-700 dark:bg-emerald-700 hover:bg-emerald-800 dark:hover:bg-emerald-600 text-white rounded-xl font-medium text-xs flex items-center gap-1.5 shadow-xs transition-colors"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>طباعة التقويم</span>

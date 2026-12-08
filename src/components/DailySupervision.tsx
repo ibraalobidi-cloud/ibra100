@@ -256,7 +256,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
           {onSimulate30MinDutyAlert && (
             <button
               onClick={onSimulate30MinDutyAlert}
-              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+              className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
               title="تجربة إرسال إشعار تذكير مخصص للمعلم قبل مناوبته بـ 30 دقيقة"
               id="simulate-30m-duty-alert-btn"
             >

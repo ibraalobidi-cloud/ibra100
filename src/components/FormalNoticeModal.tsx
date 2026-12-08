@@ -471,7 +471,7 @@ ${finalDirective}
               <button
                 type="button"
                 onClick={() => setNoticeType('warning')}
-                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'warning' ? 'bg-amber-500 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'warning' ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               >
                 لفت نظر (3 س)
               </button>
@@ -485,7 +485,7 @@ ${finalDirective}
               <button
                 type="button"
                 onClick={() => setNoticeType('no_checkout')}
-                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'no_checkout' ? 'bg-purple-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'no_checkout' ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 title="إشعار لفت نظر للموظف لعدم تسجيل الانصراف"
               >
                 عدم انصراف
@@ -493,7 +493,7 @@ ${finalDirective}
               <button
                 type="button"
                 onClick={() => setNoticeType('general')}
-                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'general' ? 'bg-slate-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                className={`py-1 rounded-lg font-bold text-[10px] transition-colors ${noticeType === 'general' ? 'bg-emerald-700 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
               >
                 عام
               </button>

@@ -208,7 +208,7 @@ export const NotificationCenterModal = ({
 
               <button
                 onClick={handleTestNotification}
-                className="px-3 py-2 bg-slate-900 dark:bg-slate-100 hover:bg-slate-800 dark:hover:bg-white text-white dark:text-slate-900 rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs"
+                className="px-3 py-2 bg-emerald-700 dark:bg-emerald-700 hover:bg-emerald-800 dark:hover:bg-emerald-600 text-white dark:text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-all shadow-xs"
                 id="test-notification-btn"
               >
                 <Play className="w-3.5 h-3.5" />
@@ -321,7 +321,7 @@ export const NotificationCenterModal = ({
                 {onSimulate30MinDutyAlert && (
                   <button
                     onClick={onSimulate30MinDutyAlert}
-                    className="px-2.5 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-bold text-[11px] rounded-xl flex items-center gap-1 transition-colors shadow-2xs"
+                    className="px-2.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold text-[11px] rounded-xl flex items-center gap-1 transition-colors shadow-2xs"
                     title="تجربة إرسال تذكير المناوبة المخصص بـ 30 دقيقة"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -520,7 +520,7 @@ export const NotificationCenterModal = ({
           </p>
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-slate-900 dark:bg-slate-100 text-white dark:text-slate-900 font-bold text-xs rounded-xl hover:opacity-90 transition-opacity"
+            className="px-5 py-2 bg-emerald-700 dark:bg-emerald-700 text-white dark:text-white font-bold text-xs rounded-xl hover:opacity-90 transition-opacity"
           >
             إغلاق
           </button>

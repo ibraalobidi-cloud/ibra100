@@ -410,7 +410,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
           <button
             id="print-employees-btn"
             onClick={handlePrintEmployees}
-            className="px-3.5 py-1.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-medium text-[11px] flex items-center gap-1.5 transition-colors shadow-xs"
+            className="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-medium text-[11px] flex items-center gap-1.5 transition-colors shadow-xs"
           >
             <Printer className="w-3.5 h-3.5" />
             <span>طباعة القائمة</span>
@@ -1156,7 +1156,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             <div className="pt-3 border-t border-slate-100 flex justify-end">
               <button
                 onClick={() => setSelectedEmployeeDetail(null)}
-                className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold"
+                className="px-5 py-2 bg-emerald-700 text-white rounded-xl text-xs font-semibold"
               >
                 إغلاق
               </button>
