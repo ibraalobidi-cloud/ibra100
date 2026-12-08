@@ -19,5 +19,5 @@ export const applyUiTheme = (theme: UiTheme) => {
     // ignore
   }
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', theme === 'female' ? '#7a2e57' : '#059669');
+  if (meta) meta.setAttribute('content', theme === 'female' ? '#7a2e57' : '#236d99');
 };

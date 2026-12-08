@@ -3,70 +3,75 @@
 /* الوضع الداكن يتبع زر التبديل داخل التطبيق (وليس إعداد الجهاز فقط) */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* الهوية البصرية: أخضر النخيل، رمادي مائل للأخضر، وذهبي زعفراني للتنبيه */
+/* ===== الهوية البصرية «حِبر وذهب» =====
+   أزرق حبري رسمي للهوية، رمادي رملي دافئ للخلفيات والنصوص، وذهبي هادئ للتأخير والتنبيهات.
+   ملاحظة: أسماء الألوان (emerald / slate / amber) بقيت كما هي في الكود حتى لا يتغيّر أي مكوّن،
+   وتغيّرت قيمها فقط هنا. */
 @theme {
-  /* لوحة الألوان: أخضر النخيل للهوية، ورمادي مائل للأخضر للخلفيات والنصوص */
-  --font-sans: 'IBM Plex Sans Arabic', 'Cairo', system-ui, sans-serif;
+  --font-sans: 'IBM Plex Sans Arabic', 'Readex Pro', system-ui, sans-serif;
+  --font-display: 'Readex Pro', 'IBM Plex Sans Arabic', system-ui, sans-serif;
 
-  --color-slate-50: oklch(0.977 0.004 165);
-  --color-slate-100: oklch(0.955 0.006 165);
-  --color-slate-200: oklch(0.912 0.009 165);
-  --color-slate-300: oklch(0.858 0.012 165);
-  --color-slate-400: oklch(0.705 0.016 165);
-  --color-slate-500: oklch(0.555 0.018 165);
-  --color-slate-600: oklch(0.455 0.019 165);
-  --color-slate-700: oklch(0.375 0.019 165);
-  --color-slate-800: oklch(0.285 0.017 165);
-  --color-slate-900: oklch(0.218 0.014 165);
-  --color-slate-950: oklch(0.165 0.011 165);
+  /* رمادي رملي دافئ */
+  --color-slate-50: oklch(0.979 0.004 75);
+  --color-slate-100: oklch(0.958 0.006 75);
+  --color-slate-200: oklch(0.918 0.008 75);
+  --color-slate-300: oklch(0.865 0.01 75);
+  --color-slate-400: oklch(0.71 0.013 75);
+  --color-slate-500: oklch(0.56 0.015 75);
+  --color-slate-600: oklch(0.46 0.016 75);
+  --color-slate-700: oklch(0.38 0.017 75);
+  --color-slate-800: oklch(0.29 0.017 75);
+  --color-slate-900: oklch(0.22 0.016 75);
+  --color-slate-950: oklch(0.165 0.014 75);
 
-  --color-emerald-50: oklch(0.972 0.018 168);
-  --color-emerald-100: oklch(0.938 0.038 168);
-  --color-emerald-200: oklch(0.875 0.066 168);
-  --color-emerald-300: oklch(0.795 0.095 168);
-  --color-emerald-400: oklch(0.69 0.115 168);
-  --color-emerald-500: oklch(0.585 0.118 168);
-  --color-emerald-600: oklch(0.49 0.104 168);
-  --color-emerald-700: oklch(0.42 0.088 168);
-  --color-emerald-800: oklch(0.35 0.072 168);
-  --color-emerald-900: oklch(0.29 0.058 168);
-  --color-emerald-950: oklch(0.21 0.042 168);
+  /* أزرق حبري: لون الهوية */
+  --color-emerald-50: oklch(0.975 0.012 240);
+  --color-emerald-100: oklch(0.94 0.028 240);
+  --color-emerald-200: oklch(0.88 0.052 240);
+  --color-emerald-300: oklch(0.8 0.078 240);
+  --color-emerald-400: oklch(0.7 0.1 240);
+  --color-emerald-500: oklch(0.6 0.11 240);
+  --color-emerald-600: oklch(0.51 0.1 240);
+  --color-emerald-700: oklch(0.44 0.088 240);
+  --color-emerald-800: oklch(0.37 0.074 240);
+  --color-emerald-900: oklch(0.3 0.06 240);
+  --color-emerald-950: oklch(0.22 0.045 240);
 
-  --color-teal-50: oklch(0.972 0.018 168);
-  --color-teal-100: oklch(0.938 0.038 168);
-  --color-teal-200: oklch(0.875 0.066 168);
-  --color-teal-300: oklch(0.795 0.095 168);
-  --color-teal-400: oklch(0.69 0.115 168);
-  --color-teal-500: oklch(0.585 0.118 168);
-  --color-teal-600: oklch(0.49 0.104 168);
-  --color-teal-700: oklch(0.42 0.088 168);
-  --color-teal-800: oklch(0.35 0.072 168);
-  --color-teal-900: oklch(0.29 0.058 168);
-  --color-teal-950: oklch(0.21 0.042 168);
+  --color-teal-50: oklch(0.975 0.012 240);
+  --color-teal-100: oklch(0.94 0.028 240);
+  --color-teal-200: oklch(0.88 0.052 240);
+  --color-teal-300: oklch(0.8 0.078 240);
+  --color-teal-400: oklch(0.7 0.1 240);
+  --color-teal-500: oklch(0.6 0.11 240);
+  --color-teal-600: oklch(0.51 0.1 240);
+  --color-teal-700: oklch(0.44 0.088 240);
+  --color-teal-800: oklch(0.37 0.074 240);
+  --color-teal-900: oklch(0.3 0.06 240);
+  --color-teal-950: oklch(0.22 0.045 240);
 
-  /* الذهبي الزعفراني للتأخير والتنبيهات */
-  --color-amber-50: oklch(0.982 0.022 85);
-  --color-amber-100: oklch(0.953 0.055 85);
-  --color-amber-200: oklch(0.905 0.098 84);
-  --color-amber-300: oklch(0.85 0.135 80);
-  --color-amber-400: oklch(0.79 0.155 75);
-  --color-amber-500: oklch(0.72 0.155 68);
-  --color-amber-600: oklch(0.62 0.145 60);
-  --color-amber-700: oklch(0.52 0.125 55);
-  --color-amber-800: oklch(0.44 0.1 52);
-  --color-amber-900: oklch(0.38 0.08 52);
-  --color-amber-950: oklch(0.27 0.06 52);
+  /* ذهبي هادئ للتأخير والتنبيهات */
+  --color-amber-50: oklch(0.983 0.02 88);
+  --color-amber-100: oklch(0.955 0.05 86);
+  --color-amber-200: oklch(0.91 0.09 84);
+  --color-amber-300: oklch(0.86 0.12 80);
+  --color-amber-400: oklch(0.8 0.14 76);
+  --color-amber-500: oklch(0.73 0.145 70);
+  --color-amber-600: oklch(0.63 0.135 62);
+  --color-amber-700: oklch(0.53 0.115 56);
+  --color-amber-800: oklch(0.45 0.095 54);
+  --color-amber-900: oklch(0.38 0.075 54);
+  --color-amber-950: oklch(0.27 0.055 54);
 
-  /* زوايا أهدأ وظلال خفيفة مائلة للون الهوية */
+  /* زوايا ناعمة وظلال خفيفة مائلة للون الهوية */
   --radius-lg: 0.5rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
-  --radius-3xl: 1.125rem;
-  --shadow-2xs: 0 1px 0 0 oklch(0.3 0.03 168 / 0.04);
-  --shadow-xs: 0 1px 2px 0 oklch(0.3 0.03 168 / 0.06);
-  --shadow-sm: 0 1px 2px 0 oklch(0.3 0.03 168 / 0.06), 0 1px 3px 0 oklch(0.3 0.03 168 / 0.05);
-  --shadow-md: 0 2px 4px -1px oklch(0.3 0.03 168 / 0.07), 0 4px 10px -2px oklch(0.3 0.03 168 / 0.07);
-  --shadow-lg: 0 4px 8px -2px oklch(0.3 0.03 168 / 0.08), 0 12px 24px -6px oklch(0.3 0.03 168 / 0.1);
+  --radius-xl: 0.75rem;
+  --radius-2xl: 1rem;
+  --radius-3xl: 1.25rem;
+  --shadow-2xs: 0 1px 0 0 oklch(0.3 0.03 240 / 0.04);
+  --shadow-xs: 0 1px 2px 0 oklch(0.3 0.03 240 / 0.06);
+  --shadow-sm: 0 1px 2px 0 oklch(0.3 0.03 240 / 0.05), 0 2px 6px -1px oklch(0.3 0.03 240 / 0.06);
+  --shadow-md: 0 2px 4px -1px oklch(0.3 0.03 240 / 0.06), 0 8px 16px -4px oklch(0.3 0.03 240 / 0.08);
+  --shadow-lg: 0 4px 8px -2px oklch(0.3 0.03 240 / 0.07), 0 16px 32px -8px oklch(0.3 0.03 240 / 0.12);
 
   --font-mono: 'IBM Plex Sans Arabic', ui-monospace, SFMono-Regular, monospace;
 }
@@ -75,15 +80,15 @@
   /* Canvas & Backgrounds (60% Palette) */
   --app-bg: var(--color-slate-50);
   --app-surface: #ffffff;
-  --app-surface-subtle: #f1f5f9; /* Slate 100 */
-  --app-surface-hover: #e2e8f0; /* Slate 200 */
-  --app-border: #e2e8f0;
-  --app-border-subtle: rgba(226, 232, 240, 0.7);
+  --app-surface-subtle: var(--color-slate-100);
+  --app-surface-hover: var(--color-slate-200);
+  --app-border: var(--color-slate-200);
+  --app-border-subtle: oklch(0.918 0.008 75 / 0.7);
 
   /* Typography & Contrast */
-  --app-text-primary: #0f172a; /* Slate 900 - Contrast 16.0:1 on #f8fafc (WCAG AAA) */
-  --app-text-secondary: #334155; /* Slate 700 - Contrast 8.5:1 (WCAG AAA) */
-  --app-text-muted: #64748b; /* Slate 500 - Contrast 4.6:1 (WCAG AA) */
+  --app-text-primary: var(--color-slate-900);
+  --app-text-secondary: var(--color-slate-700);
+  --app-text-muted: var(--color-slate-500);
   --app-text-on-dark: #f8fafc;
 
   /* Primary Brand (10% Accent Budget) */
@@ -97,9 +102,9 @@
   --app-secondary-hover: #1e293b;
 
   /* Status Colors (WCAG AA Compliant) */
-  --app-state-success: #059669;
-  --app-state-success-bg: #ecfdf5;
-  --app-state-success-text: #065f46;
+  --app-state-success: var(--color-emerald-600);
+  --app-state-success-bg: var(--color-emerald-50);
+  --app-state-success-text: var(--color-emerald-800);
 
   --app-state-warning: #d97706; /* Amber 600 */
   --app-state-warning-bg: #fffbeb;
@@ -117,11 +122,11 @@
 .dark {
   /* Dark Mode Canvas & Backgrounds */
   --app-bg: var(--color-slate-950);
-  --app-surface: #111827; /* Gray 900 */
-  --app-surface-subtle: #1a2234;
-  --app-surface-hover: #222d44;
-  --app-border: #1f293d;
-  --app-border-subtle: rgba(31, 41, 61, 0.7);
+  --app-surface: var(--color-slate-900);
+  --app-surface-subtle: var(--color-slate-800);
+  --app-surface-hover: oklch(0.32 0.017 75);
+  --app-border: var(--color-slate-800);
+  --app-border-subtle: oklch(0.29 0.017 75 / 0.7);
 
   /* Typography & Contrast */
   --app-text-primary: #f8fafc; /* Slate 50 - Contrast 17.5:1 on #090d16 (WCAG AAA) */
@@ -129,10 +134,10 @@
   --app-text-muted: #94a3b8; /* Slate 400 - Contrast 6.5:1 (WCAG AA) */
 
   /* Primary Brand (Emerald/Teal for Dark) */
-  --app-primary: #10b981; /* Emerald 500 */
-  --app-primary-hover: #34d399; /* Emerald 400 */
-  --app-primary-subtle: rgba(16, 185, 129, 0.12);
-  --app-primary-border: rgba(16, 185, 129, 0.3);
+  --app-primary: var(--color-emerald-400);
+  --app-primary-hover: var(--color-emerald-300);
+  --app-primary-subtle: oklch(0.6 0.11 240 / 0.14);
+  --app-primary-border: oklch(0.6 0.11 240 / 0.35);
 
   /* Secondary & Structure */
   --app-secondary: #f8fafc;
@@ -154,6 +159,66 @@
   --app-state-info: #60a5fa;
   --app-state-info-bg: rgba(37, 99, 235, 0.15);
   --app-state-info-text: #bfdbfe;
+}
+
+/* ===== لمسات عامة على كل الصفحات (طبقة base حتى تبقى أصناف المكوّنات هي الأعلى أولوية) ===== */
+@layer base {
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: 0;
+  }
+
+  /* الجداول: رأس واضح، صفوف مريحة، وتمييز الصف عند المرور */
+  table {
+    border-collapse: collapse;
+  }
+  thead th {
+    font-weight: 700;
+    color: var(--color-slate-600);
+    white-space: nowrap;
+  }
+  .dark thead th {
+    color: var(--color-slate-300);
+  }
+  tbody tr {
+    transition: background-color 0.12s ease;
+  }
+  tbody tr:hover {
+    background-color: oklch(0.975 0.012 240 / 0.7);
+  }
+  .dark tbody tr:hover {
+    background-color: oklch(0.6 0.11 240 / 0.08);
+  }
+
+  /* الحقول والقوائم */
+  input, select, textarea {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  }
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-emerald-400);
+    box-shadow: 0 0 0 3px oklch(0.6 0.11 240 / 0.16);
+  }
+  input::placeholder, textarea::placeholder {
+    color: var(--color-slate-400);
+  }
+
+  /* الأزرار: انتقال ناعم وضغطة خفيفة */
+  button {
+    transition-property: color, background-color, border-color, box-shadow, transform, opacity;
+    transition-duration: 0.15s;
+  }
+  button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  ::selection {
+    background: oklch(0.6 0.11 240 / 0.2);
+  }
 }
 
 /* Base Body Smoothing */
@@ -322,8 +387,8 @@ div:is(.w-8, .w-9, .w-10, .w-11, .w-12):is(.rounded-lg, .rounded-xl, .rounded-2x
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 0.35),
     inset 0 -2px 0 rgb(0 0 0 / 0.2),
-    0 2px 3px -1px var(--tile-shadow-near, oklch(0.3 0.05 168 / 0.35)),
-    0 8px 14px -8px var(--tile-shadow-far, oklch(0.3 0.05 168 / 0.55));
+    0 2px 3px -1px var(--tile-shadow-near, oklch(0.3 0.06 240 / 0.35)),
+    0 8px 14px -8px var(--tile-shadow-far, oklch(0.3 0.06 240 / 0.55));
 }
 div:is(.w-8, .w-9, .w-10, .w-11, .w-12):is(.rounded-lg, .rounded-xl, .rounded-2xl):is(
   .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-emerald-950,

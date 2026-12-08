@@ -17,7 +17,7 @@ export default defineConfig(() => {
           name: 'نظام إدارة المدرسة الذكي',
           short_name: 'المدرسة',
           description: 'تطبيق شامل لإدارة الموظفين والمعلمين، جدول الحصص الأسبوعي، ومتابعة وتوثيق التأخير الصباحي والمناوبة والتقارير.',
-          theme_color: '#059669',
+          theme_color: '#236d99',
           background_color: '#ffffff',
           display: 'standalone',
           start_url: '/',

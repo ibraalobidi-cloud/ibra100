@@ -471,44 +471,39 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Banner & Stats Overview */}
-      <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-          <div>
-            <h2 className="text-[12px] leading-[20px] font-bold text-slate-900 flex items-center gap-2">
-              سجل ومتابعة الحضور والتأخير والانصراف
-            </h2>
-            <p className="text-xs text-slate-500 mt-1">
-              توثيق وقت الحضور الفعلي والانصراف، تسجيل حالات عدم تسجيل الانصراف، واحتساب دقائق التأخير والغياب.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="flex items-center gap-1.5 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-              <CalendarRange className="w-4 h-4 text-emerald-600" />
-              <span className="font-bold text-slate-700">تاريخ التسجيل:</span>
-              <DualDateInput compact value={selectedDate} onChange={setSelectedDate} />
+      <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200/80 dark:border-slate-800 shadow-sm overflow-hidden">
+        {/* شريط العنوان */}
+        <div className="relative px-5 sm:px-6 pt-5 pb-4 bg-gradient-to-l from-emerald-50/80 via-white to-white dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+            <div className="flex items-start gap-3.5">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-700 text-amber-300 flex items-center justify-center shrink-0 shadow-md">
+                <Timer className="w-6 h-6" />
+              </div>
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
+                  سجل ومتابعة الحضور والتأخير والانصراف
+                </h2>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-xl leading-relaxed">
+                  توثيق وقت الحضور الفعلي والانصراف، تسجيل حالات عدم تسجيل الانصراف، واحتساب دقائق التأخير والغياب.
+                </p>
+              </div>
             </div>
 
-            <button
-              onClick={handleExportCSV}
-              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors border border-slate-200"
-            >
-              <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
-              <span>تصدير Excel</span>
-            </button>
+            <div className="flex items-center gap-2 bg-white dark:bg-slate-800 px-3 py-2 rounded-2xl border border-slate-200 dark:border-slate-700 text-xs shadow-2xs">
+              <CalendarRange className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span className="font-bold text-slate-700 dark:text-slate-200">تاريخ التسجيل:</span>
+              <DualDateInput compact value={selectedDate} onChange={setSelectedDate} />
+            </div>
+          </div>
+        </div>
 
-            <button
-              onClick={() => setIsPrintModalOpen(true)}
-              className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-sm"
-            >
-              <Printer className="w-4 h-4 text-emerald-400" />
-              <span>طباعة السجل (PDF)</span>
-            </button>
-
+        {/* شريط الإجراءات: الأساسية يميناً، والتصدير والطباعة يساراً */}
+        <div className="px-5 sm:px-6 py-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               id="add-delay-record-btn"
               onClick={handleOpenAddModal}
-              className="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              className="h-10 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-amber-600/20"
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>تسجيل حالة تأخير</span>
@@ -517,24 +512,43 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-no-checkout-record-btn"
               onClick={handleOpenAddNoCheckoutModal}
-              className="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              className="h-10 px-4 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-purple-700/20"
             >
               <LogOut className="w-4 h-4 text-white" />
               <span>تسجيل عدم انصراف</span>
             </button>
+          </div>
 
+          <div className="flex flex-wrap items-center gap-1.5">
             <button
               id="sms-late-today-btn"
               onClick={handleSmsLateOnSelectedDate}
-              className="px-4 py-2 bg-white hover:bg-amber-50 text-amber-800 border border-amber-300 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors shadow-xs"
+              className="h-9 px-3 bg-white dark:bg-slate-800 hover:bg-amber-50 dark:hover:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-900 rounded-xl font-semibold text-xs flex items-center gap-1.5"
               title="فتح رسالة نصية للموظفين المسجل عليهم تأخير في التاريخ المختار"
             >
               <PhoneCall className="w-4 h-4" />
               <span>SMS للمتأخرين</span>
             </button>
+
+            <button
+              onClick={handleExportCSV}
+              className="h-9 px-3 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-xs flex items-center gap-1.5 border border-slate-200 dark:border-slate-700"
+            >
+              <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <span>تصدير Excel</span>
+            </button>
+
+            <button
+              onClick={() => setIsPrintModalOpen(true)}
+              className="h-9 px-3 bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white rounded-xl font-semibold text-xs flex items-center gap-1.5 shadow-sm"
+            >
+              <Printer className="w-4 h-4 text-amber-300" />
+              <span>طباعة السجل (PDF)</span>
+            </button>
           </div>
         </div>
 
+        <div className="p-5 sm:p-6 space-y-4">
         {/* تنبيه تجاوز حدود التأخير التراكمي */}
         {pendingNotices.length > 0 && (() => {
           const deductions = pendingNotices.filter(p => p.type === 'deduction').length;
@@ -586,59 +600,47 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           );
         })()}
 
-        {/* Analytics Mini Cards - Unified Emerald Icon Palette */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-2">
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-              <Timer className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">حالات التأخير بتاريخ ({getDualDateString(selectedDate)})</p>
-              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{lateTodayCount} موظفين</p>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-              <CheckCheck className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">الحضور المنضبط اليوم</p>
-              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{onTimeTodayCount} موظف</p>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-              <LogOut className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">عدم تسجيل الانصراف اليوم</p>
-              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{noCheckoutTodayCount} موظف</p>
-            </div>
-          </div>
-
-          <div className="bg-white dark:bg-slate-900 p-3.5 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-bold shrink-0 shadow-xs">
-              <ShieldAlert className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">مجموع دقائق التأخير هذا الشهر</p>
-              <p className="text-lg font-extrabold text-slate-900 dark:text-slate-100 font-mono">{formatMinutes(monthlyLateMinutes)}</p>
-            </div>
-          </div>
+        {/* بطاقات المؤشرات */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          {[
+            { label: `حالات التأخير بتاريخ (${getDualDateString(selectedDate)})`, value: `${lateTodayCount} موظفين`, Icon: Timer, tone: 'amber' },
+            { label: 'الحضور المنضبط اليوم', value: `${onTimeTodayCount} موظف`, Icon: CheckCheck, tone: 'emerald' },
+            { label: 'عدم تسجيل الانصراف اليوم', value: `${noCheckoutTodayCount} موظف`, Icon: LogOut, tone: 'purple' },
+            { label: 'مجموع دقائق التأخير هذا الشهر', value: formatMinutes(monthlyLateMinutes), Icon: ShieldAlert, tone: 'rose' },
+          ].map(({ label, value, Icon, tone }) => {
+            const toneCls: Record<string, { bar: string; icon: string }> = {
+              amber: { bar: 'bg-amber-400', icon: 'bg-amber-50 text-amber-600 ring-amber-200/70 dark:bg-amber-950/50 dark:text-amber-300 dark:ring-amber-900' },
+              emerald: { bar: 'bg-emerald-500', icon: 'bg-emerald-50 text-emerald-700 ring-emerald-200/70 dark:bg-emerald-950/50 dark:text-emerald-300 dark:ring-emerald-900' },
+              purple: { bar: 'bg-purple-500', icon: 'bg-purple-50 text-purple-600 ring-purple-200/70 dark:bg-purple-950/50 dark:text-purple-300 dark:ring-purple-900' },
+              rose: { bar: 'bg-rose-500', icon: 'bg-rose-50 text-rose-600 ring-rose-200/70 dark:bg-rose-950/50 dark:text-rose-300 dark:ring-rose-900' },
+            };
+            const t = toneCls[tone];
+            return (
+              <div key={label} className="relative bg-slate-50/70 dark:bg-slate-800/50 p-3.5 sm:p-4 rounded-2xl border border-slate-200/70 dark:border-slate-700/70 overflow-hidden">
+                <span className={`absolute top-0 right-0 h-1 w-full ${t.bar} opacity-80`} aria-hidden="true" />
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 font-medium leading-snug">{label}</p>
+                  <span className={`w-9 h-9 rounded-xl ring-1 flex items-center justify-center shrink-0 ${t.icon}`}>
+                    <Icon className="w-[18px] h-[18px]" />
+                  </span>
+                </div>
+                <p className="mt-2 text-lg sm:text-xl font-bold text-slate-900 dark:text-white font-mono">{value}</p>
+              </div>
+            );
+          })}
+        </div>
         </div>
       </div>
 
       {/* Tabs bar: Gate Entry Mode vs History Archive */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-1 overflow-x-auto whitespace-nowrap">
+      <div className="flex items-center gap-1 p-1 rounded-2xl bg-slate-100 dark:bg-slate-800/80 ring-1 ring-slate-200/70 dark:ring-slate-700 overflow-x-auto no-scrollbar whitespace-nowrap">
         <button
           id="gate-mode-tab"
           onClick={() => setActiveTab('gate_entry')}
-          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all ${
+          className={`px-4 py-2 font-bold text-xs rounded-xl whitespace-nowrap ${
             activeTab === 'gate_entry'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-white dark:bg-slate-700 text-emerald-800 dark:text-white shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-600'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           رصد البوابة الصباحي السريع (قائمة الموظفين)
@@ -647,10 +649,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <button
           id="history-archive-tab"
           onClick={() => setActiveTab('history')}
-          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all ${
+          className={`px-4 py-2 font-bold text-xs rounded-xl whitespace-nowrap ${
             activeTab === 'history'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-white dark:bg-slate-700 text-emerald-800 dark:text-white shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-600'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           أرشيف سجل التأخيرات الموثقة ({attendanceRecords.length})
@@ -659,10 +661,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         <button
           id="stats-tab"
           onClick={() => setActiveTab('stats')}
-          className={`px-4 py-2 font-bold text-xs rounded-xl transition-all ${
+          className={`px-4 py-2 font-bold text-xs rounded-xl whitespace-nowrap ${
             activeTab === 'stats'
-              ? 'bg-slate-900 text-white shadow-xs'
-              : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
+              ? 'bg-white dark:bg-slate-700 text-emerald-800 dark:text-white shadow-sm ring-1 ring-slate-200/80 dark:ring-slate-600'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           إحصائيات التأخير
@@ -670,7 +672,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
         <button
           onClick={() => openFormalNotice()}
-          className="mr-auto px-4 py-2 font-bold text-xs rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1.5 transition-colors shadow-xs"
+          className="mr-auto shrink-0 px-4 py-2 font-bold text-xs rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white flex items-center gap-1.5 shadow-sm"
           title="إصدار خطاب لفت نظر رسمي أو إشعار حسم معتمد وجاهز للطباعة"
         >
           <AlertTriangle className="w-4 h-4 text-white" />

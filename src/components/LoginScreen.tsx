@@ -83,9 +83,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLogin, employees }) 
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4" dir="rtl">
+    <div className="min-h-screen bg-gradient-to-b from-emerald-50 via-slate-50 to-slate-100 flex flex-col items-center justify-center p-4" dir="rtl">
       <div className="bg-white rounded-3xl w-full max-w-md border border-slate-200 shadow-xl overflow-hidden animate-fade-in">
-        <div className="p-8 bg-gradient-to-br from-emerald-600 to-teal-800 text-white flex flex-col items-center justify-center text-center">
+        <div className="p-8 bg-gradient-to-br from-emerald-700 to-emerald-950 text-white flex flex-col items-center justify-center text-center">
           <div className="w-24 h-24 bg-white/10 rounded-3xl flex items-center justify-center backdrop-blur-md mb-6 shadow-inner border border-white/20">
             <svg 
               xmlns="http://www.w3.org/2000/svg" 

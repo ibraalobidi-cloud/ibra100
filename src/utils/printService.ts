@@ -75,11 +75,11 @@ export function buildPrintableHtml(options: PrintOptions): string {
   return `
     <div class="direct-print-root" dir="rtl" style="font-family: 'Tajawal', system-ui, -apple-system, sans-serif; background: #ffffff; color: #0f172a; padding: 24px; box-sizing: border-box; width: 100%;">
       <!-- Official Header -->
-      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #059669; padding-bottom: 14px; margin-bottom: 20px;">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #236d99; padding-bottom: 14px; margin-bottom: 20px;">
         <div style="flex: 1; text-align: right;">
           <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px;">المملكة العربية السعودية</div>
           <div style="font-size: 11px; font-weight: 700; color: #475569; margin-bottom: 2px;">وزارة التعليم</div>
-          <div style="font-size: 15px; font-weight: 900; color: #065f46;">${schoolName}</div>
+          <div style="font-size: 15px; font-weight: 900; color: #19587e;">${schoolName}</div>
         </div>
         <div style="flex: 1; text-align: center;">
           ${schoolSettings?.logoUrl ? `<img src="${schoolSettings.logoUrl}" style="max-height: 56px; width: auto; margin: 0 auto 8px auto; display: block; border-radius: 6px;" alt="الشعار" />` : ''}
