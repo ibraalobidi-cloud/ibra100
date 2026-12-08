@@ -603,12 +603,12 @@ ${finalDirective}
         )}
 
         {/* Notice Preview Body (Scrollable) */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70 dark:bg-slate-950 flex justify-center">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-slate-100/70 dark:bg-slate-950 flex items-start justify-center">
           
           {/* Printable Formal Paper Container */}
           <div 
             id="formal-notice-printable-area" 
-            className="w-full max-w-3xl bg-white text-slate-900 p-8 sm:p-12 rounded-2xl shadow-xl border border-slate-300 space-y-7 relative font-sans"
+            className="w-full max-w-3xl h-fit shrink-0 bg-white text-slate-900 p-8 sm:p-12 rounded-2xl shadow-xl border border-slate-300 space-y-7 relative font-sans"
             style={{ zoom: fontScale }}
           >
             {/* Official Header */}
