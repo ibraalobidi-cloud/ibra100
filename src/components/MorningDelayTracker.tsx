@@ -504,7 +504,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-delay-record-btn"
               onClick={handleOpenAddModal}
-              className="h-10 px-4 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-amber-600/20"
+              className="h-10 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-emerald-900/20"
             >
               <PlusCircle className="w-4 h-4 text-white" />
               <span>تسجيل حالة تأخير</span>
@@ -513,7 +513,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
             <button
               id="add-no-checkout-record-btn"
               onClick={handleOpenAddNoCheckoutModal}
-              className="h-10 px-4 bg-purple-600 hover:bg-purple-700 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-purple-700/20"
+              className="h-10 px-4 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm shadow-emerald-900/20"
             >
               <LogOut className="w-4 h-4 text-white" />
               <span>تسجيل عدم انصراف</span>
