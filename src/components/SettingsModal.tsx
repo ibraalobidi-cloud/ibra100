@@ -21,6 +21,14 @@ interface SettingsModalProps {
   onClose: () => void;
 }
 
+// عرض الوقت بنظام 12 ساعة مع ص/م (مثل 13:15 ← 01:15 م)
+const to12h = (t: string) => {
+  const [hh, mm] = (t || '').split(':').map(Number);
+  if (isNaN(hh) || isNaN(mm)) return t;
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'م' : 'ص'}`;
+};
+
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   settings,
   employees,
@@ -285,7 +293,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 </p>
               </div>
               <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-bold font-mono text-sm rounded-lg border border-emerald-300/50">
-                {formData.morningStartTime || '07:00'}
+                {to12h(formData.morningStartTime || '07:00')}
               </span>
             </div>
 
@@ -324,7 +332,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           </div>
 
           {/* Section: Customizable Automatic Departure Time */}
-          <div className="bg-purple-50/60 dark:bg-purple-950/20 p-4 rounded-xl border border-purple-200/80 dark:border-purple-800/40 space-y-3">
+          <div className="bg-emerald-50/60 dark:bg-emerald-950/20 p-4 rounded-xl border border-emerald-200/80 dark:border-emerald-800/40 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <label className="block font-bold text-slate-900 dark:text-slate-100 text-sm">
@@ -334,8 +342,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   الوقت التلقائي المعتمد لاحتساب وتوثيق انصراف الموظفين الذين لم يوثقوا انصرافهم بنهاية الدوام (الافتراضي 01:00 م - 13:00، قابل للتعديل بحرية)
                 </p>
               </div>
-              <span className="px-2.5 py-1 bg-purple-100 dark:bg-purple-900/50 text-purple-800 dark:text-purple-300 font-bold font-mono text-sm rounded-lg border border-purple-300/50">
-                {formData.defaultDepartureTime || '13:00'} (01:00 م)
+              <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-bold font-mono text-sm rounded-lg border border-emerald-300/50">
+                {to12h(formData.defaultDepartureTime || '13:00')}
               </span>
             </div>
 
@@ -345,7 +353,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 required
                 value={formData.defaultDepartureTime || '13:00'}
                 onChange={e => setFormData({ ...formData, defaultDepartureTime: e.target.value })}
-                className="w-full sm:w-44 p-2.5 bg-white dark:bg-slate-900 font-mono font-bold text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20"
+                className="w-full sm:w-44 p-2.5 bg-white dark:bg-slate-900 font-mono font-bold text-slate-900 dark:text-slate-100 border border-slate-300 dark:border-slate-700 rounded-xl focus:outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20"
               />
               {/* Quick Preset Buttons */}
               <div className="flex items-center gap-1.5 flex-wrap">
@@ -363,7 +371,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                     onClick={() => setFormData({ ...formData, defaultDepartureTime: preset.val })}
                     className={`px-2.5 py-1 text-xs rounded-lg font-medium transition-colors border ${
                       (formData.defaultDepartureTime || '13:00') === preset.val
-                        ? 'bg-purple-600 text-white border-purple-600 shadow-xs'
+                        ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
                         : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                     }`}
                   >
@@ -373,15 +381,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
               </div>
             </div>
 
-            <div className="pt-1 border-t border-purple-100 dark:border-purple-900/30 flex items-center justify-between">
+            <div className="pt-1 border-t border-emerald-100 dark:border-emerald-900/30 flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer text-xs font-semibold text-slate-700 dark:text-slate-300">
                 <input
                   type="checkbox"
                   checked={formData.autoApplyDefaultDeparture !== false}
                   onChange={e => setFormData({ ...formData, autoApplyDefaultDeparture: e.target.checked })}
-                  className="rounded border-slate-300 text-purple-600 focus:ring-purple-500 w-4 h-4 cursor-pointer"
+                  className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
-                <span>تطبيق وقت الانصراف التلقائي (01:00 م) لمن لم يسجل انصراف مع إمكانية تعديله لكل موظف</span>
+                <span>تطبيق وقت الانصراف التلقائي ({to12h(formData.defaultDepartureTime || '13:00')}) لمن لم يسجل انصراف مع إمكانية تعديله لكل موظف</span>
               </label>
             </div>
           </div>
