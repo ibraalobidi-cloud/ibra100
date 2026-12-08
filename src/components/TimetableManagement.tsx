@@ -8,6 +8,41 @@ import { generateSmartTimetable, SmartDistributionResult } from '../utils/smartT
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 
+// ترتيب الفصول في مجموعات حسب الصف (الصف الأول: أ، ب، ج، د ...) لقوائم الاختيار
+const GRADE_NAMES = ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر'];
+const parseClassName = (name: string) => {
+  const m = (name || '').match(/(\d+)\s*\/\s*([^)\s]+)/);
+  return m ? { grade: parseInt(m[1], 10), section: m[2] } : null;
+};
+export const groupClassroomsByGrade = (list: Classroom[]) => {
+  const groups: { key: string; label: string; order: number; items: Classroom[] }[] = [];
+  for (const c of list) {
+    const parsed = parseClassName(c.name);
+    const label = (c.gradeLevel && c.gradeLevel.trim())
+      || (parsed ? `الصف ${GRADE_NAMES[parsed.grade - 1] || parsed.grade}${c.stage ? ` ${c.stage}` : ''}` : 'فصول أخرى');
+    const key = `${c.stage || ''}|${label}`;
+    let g = groups.find(x => x.key === key);
+    if (!g) {
+      const stageOrder = c.stage === 'ابتدائي' ? 0 : c.stage === 'متوسط' ? 1 : c.stage === 'ثانوي' ? 2 : 3;
+      g = { key, label, order: stageOrder * 100 + (parsed?.grade ?? 99), items: [] };
+      groups.push(g);
+    }
+    g.items.push(c);
+  }
+  groups.sort((a, b) => a.order - b.order);
+  groups.forEach(g => g.items.sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ar')));
+  return groups;
+};
+/** خيارات قائمة الفصول مجمّعة حسب الصف */
+const renderClassroomOptions = (list: Classroom[]) =>
+  groupClassroomsByGrade(list).map(g => (
+    <optgroup key={g.key} label={g.label}>
+      {g.items.map(c => (
+        <option key={c.id} value={c.id}>{c.name}</option>
+      ))}
+    </optgroup>
+  ));
+
 interface TimetableManagementProps {
   timetableSlots: TimetableSlot[];
   employees: Employee[];
@@ -495,11 +530,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                 onChange={e => setSelectedClassId(e.target.value)}
                 className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 w-full sm:w-64"
               >
-                {filteredClassrooms.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} {c.stage ? `[${c.stage}]` : ''}
-                  </option>
-                ))}
+                {renderClassroomOptions(filteredClassrooms)}
               </select>
             ) : (
               <select
@@ -624,9 +655,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
               className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             >
               <option value="all">كافة الفصول والصفوف</option>
-              {classrooms.map(c => (
-                <option key={c.id} value={c.id}>{c.name}</option>
-              ))}
+              {renderClassroomOptions(classrooms)}
             </select>
             {filterClassId !== 'all' && (
               <button
@@ -1062,9 +1091,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                   onChange={e => setSlotFormData({ ...slotFormData, classId: e.target.value })}
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500 font-bold"
                 >
-                  {classrooms.map(c => (
-                    <option key={c.id} value={c.id}>{c.name}</option>
-                  ))}
+                  {renderClassroomOptions(classrooms)}
                 </select>
               </div>
 
