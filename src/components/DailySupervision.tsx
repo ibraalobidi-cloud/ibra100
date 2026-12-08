@@ -240,14 +240,14 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
   return (
     <div className="space-y-6 pb-12">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-teal-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-l from-emerald-50/80 via-white to-white dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-1">
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-1">
             <Wand2 className="w-4 h-4" />
             <span>نظام ضبط جودة الإشراف المدرسي</span>
           </div>
-          <h2 className="text-[12px] leading-[20px] font-bold tracking-tight text-slate-900 flex items-center gap-2">جدول المناوبة والإشراف اليومي</h2>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1">
+          <h2 className="text-[12px] leading-[20px] font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">جدول المناوبة والإشراف اليومي</h2>
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
             متابعة مناوبة الموظفين في الطابور والفسحة والانصراف وتوزيع مناطق الإشراف المدرسية
           </p>
         </div>
@@ -256,7 +256,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
           {onSimulate30MinDutyAlert && (
             <button
               onClick={onSimulate30MinDutyAlert}
-              className="px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
+              className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm"
               title="تجربة إرسال إشعار تذكير مخصص للمعلم قبل مناوبته بـ 30 دقيقة"
               id="simulate-30m-duty-alert-btn"
             >
@@ -268,17 +268,17 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
           {onOpenNotifications && (
             <button
               onClick={onOpenNotifications}
-              className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/30 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors shadow-sm"
+              className="px-3.5 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
               title="ضبط إشعارات وتذكيرات المناوبة الإشرافية بـ 30 دقيقة"
             >
-              <Eye className="w-4 h-4 text-amber-400" />
+              <Eye className="w-4 h-4 text-amber-500" />
               <span>إشعارات 30د {enable30MinDutyAlert ? 'مفعلة' : 'معطلة'}</span>
             </button>
           )}
 
           <button
             onClick={handleOpenAddModal}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
+            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-sm"
             id="add-supervision-duty-btn"
           >
             <PlusCircle className="w-4 h-4" />
@@ -287,7 +287,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
 
           <button
             onClick={handlePrint}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
+            className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors"
             id="print-supervision-btn"
           >
             <Printer className="w-4 h-4" />
@@ -362,7 +362,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
             onClick={() => setActiveTab('daily_check')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
               activeTab === 'daily_check'
-                ? 'bg-slate-900 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
@@ -374,7 +374,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               onClick={() => setActiveTab('admin_supervision')}
               className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
                 activeTab === 'admin_supervision'
-                  ? 'bg-rose-600 text-white shadow-xs'
+                  ? 'bg-emerald-700 text-white shadow-sm'
                   : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
               }`}
             >
@@ -386,7 +386,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
             onClick={() => setActiveTab('weekly_matrix')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all ${
               activeTab === 'weekly_matrix'
-                ? 'bg-slate-900 text-white shadow-xs'
+                ? 'bg-emerald-700 text-white shadow-sm'
                 : 'bg-white text-slate-600 hover:bg-slate-100 border border-slate-200'
             }`}
           >
@@ -617,7 +617,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
       {/* Tab 2: Weekly Roster Matrix */}
       {activeTab === 'weekly_matrix' && (
         <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden print:shadow-none print:border-none">
-          <div className="p-4 bg-slate-900 text-white flex justify-between items-center">
+          <div className="p-4 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex justify-between items-center">
             <div>
               <h3 className="font-bold text-sm">جدول توزيع المناوبة والاشراف المالي الأسبوعي</h3>
               <p className="text-xs text-slate-400 mt-0.5">جدول شامل لتكليفات جميع أيام الأسبوع</p>
@@ -636,7 +636,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
               )}
               <button
                 onClick={handlePrint}
-                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold rounded-lg print:hidden"
+                className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-lg print:hidden"
               >
                 طباعة الجدول الأسبوعي
               </button>
@@ -903,7 +903,7 @@ export const DailySupervision: React.FC<DailySupervisionProps> = ({
                 <button
                   type="submit"
                   disabled={newSelectedEmployees.length === 0 || !newZone.trim()}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-bold rounded-xl"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded-xl"
                 >
                   حفظ التكليف
                 </button>

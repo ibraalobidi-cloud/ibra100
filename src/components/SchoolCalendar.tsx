@@ -441,7 +441,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
           onClick={() => setSelectedTypeFilter('all')}
           className={`px-3.5 py-1.5 rounded-xl font-bold border transition-colors shrink-0 ${
             selectedTypeFilter === 'all'
-              ? 'bg-slate-900 text-white border-slate-900 dark:bg-slate-100 dark:text-slate-900 dark:border-slate-100'
+              ? 'bg-emerald-700 text-white border-emerald-700'
               : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:bg-slate-50'
           }`}
         >
@@ -765,7 +765,7 @@ export const SchoolCalendar: React.FC<SchoolCalendarProps> = ({
               exit={{ opacity: 0, scale: 0.95 }}
               className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
             >
-              <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800">
+              <div className="p-5 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex items-center justify-between border-b border-emerald-900">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
                     <CalendarIcon className="w-4 h-4" />

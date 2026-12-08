@@ -108,7 +108,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/80 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in print:p-0 print:bg-white print:static">
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-5xl max-h-[92vh] flex flex-col overflow-hidden print:shadow-none print:border-none print:max-w-none print:max-h-none print:w-full">
         {/* Modal Top Action Bar */}
-        <div className="p-4 bg-slate-900 text-white flex items-center justify-between gap-4 shrink-0 print:hidden">
+        <div className="p-4 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex items-center justify-between gap-4 shrink-0 print:hidden">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-sm">
               <Printer className="w-5 h-5" />
@@ -123,7 +123,7 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
             <button
               onClick={handlePrintClick}
               disabled={isPrinting}
-              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-sm transition-all disabled:opacity-75 cursor-pointer"
+              className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl flex items-center gap-2 shadow-sm transition-all disabled:opacity-75 cursor-pointer"
               id="confirm-print-btn"
               title="طباعة التقرير"
             >

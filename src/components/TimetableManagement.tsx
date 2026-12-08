@@ -1398,7 +1398,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                   <button
                     type="button"
                     onClick={handleApplySmartDistribution}
-                    className="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-sm"
+                    className="px-6 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-sm"
                   >
                     <CheckCheck className="w-4 h-4" />
                     <span>تأكيد وتطبيق هذا التوزيع على الجدول</span>

@@ -364,7 +364,7 @@ ${finalDirective}
       <div className="bg-white dark:bg-slate-900 rounded-3xl w-full max-w-4xl max-h-[94vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
         
         {/* Top Modal Controls Header */}
-        <div className="p-4 sm:p-5 bg-slate-900 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800">
+        <div className="p-4 sm:p-5 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-800">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-2xl flex items-center justify-center shadow-lg ${
               isDeduction 
@@ -408,7 +408,7 @@ ${finalDirective}
             <button
               onClick={handleWhatsApp}
               disabled={isBelowThreshold}
-              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-emerald-900/30"
+              className="disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-sm shadow-emerald-900/30"
               title="إرسال عبر واتساب"
             >
               <Send className="w-4 h-4" />

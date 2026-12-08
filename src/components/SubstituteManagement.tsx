@@ -345,16 +345,16 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   return (
     <div className="space-y-6 pb-12">
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-6 shadow-md border border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div className="bg-gradient-to-l from-emerald-50/80 via-white to-white dark:from-slate-800/60 dark:via-slate-900 dark:to-slate-900 rounded-3xl p-5 sm:p-6 shadow-sm border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 text-emerald-400 text-xs font-semibold mb-1">
-            <Sparkles className="w-4 h-4 text-amber-400 animate-pulse" />
+          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-300 text-xs font-semibold mb-1">
+            <Sparkles className="w-4 h-4 text-amber-500 animate-pulse" />
             <span>نظام التوزيع الذكي للرصيد لحصص الانتظار (الاستبدال بنقرة واحدة)</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             إسناد حصص الانتظار والتوزيع المتساوي للرصيد
           </h2>
-          <p className="text-slate-300 text-xs sm:text-sm mt-1">
+          <p className="text-slate-500 dark:text-slate-400 text-xs sm:text-sm mt-1">
             اقتراح أفضل المعلمين الشاغرين استناداً إلى رصيد الاحتياط بالتساوي وإرسال إشعار فوري بنموذج T
           </p>
         </div>
@@ -363,7 +363,7 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           {onOpenEmailAlertsModal && (
             <button
               onClick={onOpenEmailAlertsModal}
-              className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-md relative"
+              className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-all shadow-sm relative"
               title="عرض سجل إشعارات البريد الإلكتروني للمدير (مرور 10 دقائق على الحصة الشاغرة)"
             >
               <MailCheck className="w-4 h-4 text-rose-100" />
@@ -379,17 +379,17 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           {onSimulate10MinAlert && (
             <button
               onClick={onSimulate10MinAlert}
-              className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 border border-slate-700 transition-colors"
+              className="px-3 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors"
               title="محاكاة إرسال تنبيه إيميل للمدير بمرور 10 دقائق على حصة شاغرة دون بديل"
             >
-              <Wand2 className="w-3.5 h-3.5 text-amber-400" />
+              <Wand2 className="w-3.5 h-3.5 text-amber-500" />
               <span>تجربة تنبيه 10د</span>
             </button>
           )}
 
           <button
             onClick={handlePrintDailyReport}
-            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-semibold flex items-center gap-2 transition-colors shadow-sm"
+            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl text-xs font-bold flex items-center gap-2 transition-colors shadow-sm"
           >
             <Printer className="w-4 h-4" />
             <span>طباعة كشف الانتظار</span>

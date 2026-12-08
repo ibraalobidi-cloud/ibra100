@@ -114,7 +114,7 @@ export const ForgotPasswordModal: React.FC<ForgotPasswordModalProps> = ({ isOpen
               <button
                 type="submit"
                 disabled={isResetting || !resetEmail}
-                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-70"
+                className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-xl shadow-md transition-all disabled:opacity-70"
               >
                 {isResetting ? 'جاري الإرسال...' : 'إرسال الرابط'}
               </button>

@@ -40,7 +40,7 @@ export const VacantEmailAlertsModal: React.FC<VacantEmailAlertsModalProps> = ({
         className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col h-[85vh] max-h-[750px]"
       >
         {/* Modal Header */}
-        <div className="p-4 sm:p-5 bg-gradient-to-r from-rose-900 via-slate-900 to-amber-950 text-white flex items-center justify-between border-b border-rose-800/40 shrink-0">
+        <div className="p-4 sm:p-5 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex items-center justify-between border-b border-rose-800/40 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-rose-500/20 text-rose-300 border border-rose-400/30 flex items-center justify-center shrink-0 shadow-xs">
               <Mail className="w-5 h-5 text-rose-300" />
@@ -243,7 +243,7 @@ export const VacantEmailAlertsModal: React.FC<VacantEmailAlertsModalProps> = ({
                       onClose();
                       onNavigateToSubstitutes(selectedAlert.periodNumber, selectedAlert.className);
                     }}
-                    className="px-5 py-2.5 bg-gradient-to-r from-rose-600 to-amber-600 hover:from-rose-700 hover:to-amber-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-md transition-all active:scale-95"
+                    className="px-5 py-2.5 bg-rose-600 hover:bg-rose-700 text-white font-bold rounded-xl text-xs flex items-center gap-2 shadow-md transition-all active:scale-95"
                   >
                     <UserX className="w-4 h-4" />
                     <span>الانتقال لإسناد معلم بديل فوراً</span>

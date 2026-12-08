@@ -82,7 +82,7 @@ export const Header: React.FC<HeaderProps> = ({
   const currentTabInfo = TAB_TITLES[activeTab] || TAB_TITLES.manager;
   const TabIcon = currentTabInfo.icon;
 
-  const iconBtn = 'relative w-9 h-9 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-emerald-700 dark:hover:text-white hover:shadow-xs';
+  const iconBtn = 'relative w-9 h-9 shrink-0 flex items-center justify-center rounded-xl text-slate-500 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-700 hover:text-emerald-700 dark:hover:text-white hover:shadow-xs';
 
   return (
     <header className="bg-white/85 dark:bg-slate-900/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-slate-800 sticky top-0 z-20 print:hidden w-full">
@@ -90,10 +90,10 @@ export const Header: React.FC<HeaderProps> = ({
         <div className="flex items-center justify-between h-[4.25rem] gap-3">
 
           {/* القسم الحالي */}
-          <div className="flex items-center gap-3 min-w-0">
+          <div className="flex items-center gap-3 min-w-0 flex-1">
             <button
               onClick={onToggleMobileSidebar}
-              className="lg:hidden w-10 h-10 flex items-center justify-center text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl"
+              className="lg:hidden w-10 h-10 shrink-0 flex items-center justify-center text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl"
               aria-label="فتح القائمة الجانبية"
             >
               <Menu className="w-5 h-5" />
@@ -122,7 +122,7 @@ export const Header: React.FC<HeaderProps> = ({
             type="button"
             onClick={cycleDateMode}
             title={`طريقة عرض التاريخ: ${DATE_MODE_LABELS[dateMode]} — اضغط للتبديل إلى ${DATE_MODE_LABELS[NEXT_DATE_MODE[dateMode]]}`}
-            className="hidden md:flex items-center gap-2.5 ps-1.5 pe-3 py-1.5 bg-white dark:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer"
+            className="hidden md:flex shrink-0 whitespace-nowrap items-center gap-2.5 ps-1.5 pe-3 py-1.5 bg-white dark:bg-slate-800 hover:border-emerald-300 dark:hover:border-emerald-700 border border-slate-200 dark:border-slate-700 rounded-full text-xs font-semibold text-slate-700 dark:text-slate-200 shadow-2xs cursor-pointer"
           >
             <span className="w-7 h-7 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <CalendarDays className="w-3.5 h-3.5" />
@@ -135,9 +135,9 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
 
           {/* الإحصاءات والأدوات */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             {userSession.role === 'admin' && (
-              <div className="hidden xl:flex items-center gap-1.5 text-xs">
+              <div className="hidden 2xl:flex items-center gap-1.5 text-xs whitespace-nowrap">
                 <span className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">
                   <UsersRound className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span className="text-slate-500 dark:text-slate-400">الكادر:</span>
@@ -155,12 +155,12 @@ export const Header: React.FC<HeaderProps> = ({
 
             <button
               onClick={() => setIsHelpOpen(true)}
-              className="flex items-center gap-1.5 h-9 px-3 text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl ring-1 ring-emerald-200/70 dark:ring-emerald-800/70 text-xs font-semibold"
+              className="flex shrink-0 items-center gap-1.5 h-9 px-2.5 text-emerald-800 dark:text-emerald-200 bg-emerald-50 dark:bg-emerald-950/50 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 rounded-xl ring-1 ring-emerald-200/70 dark:ring-emerald-800/70 text-xs font-semibold"
               title="شرح طريقة الاستخدام لهذه الصفحة"
               aria-label="شرح طريقة الاستخدام لهذه الصفحة"
             >
               <CircleHelp className="w-4 h-4" strokeWidth={1.8} />
-              <span className="hidden sm:inline">شرح</span>
+              <span className="hidden xl:inline">شرح</span>
             </button>
 
             {/* مجموعة الأيقونات */}
@@ -168,7 +168,7 @@ export const Header: React.FC<HeaderProps> = ({
               {onOpenEmailAlertsModal && userSession.role === 'admin' && (
                 <button
                   onClick={onOpenEmailAlertsModal}
-                  className={iconBtn}
+                  className={`${iconBtn} max-sm:hidden`}
                   title="تنبيهات البريد الإلكتروني العاجلة"
                 >
                   <MailCheck className="w-4 h-4" strokeWidth={1.8} />
@@ -191,7 +191,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               <button
                 onClick={onToggleDarkMode}
-                className={iconBtn}
+                className={`${iconBtn} max-sm:hidden`}
                 title={isDarkMode ? 'التحويل للوضع الفاتح' : 'التحويل للوضع الداكن'}
               >
                 {isDarkMode ? (
@@ -203,7 +203,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               <button
                 onClick={onOpenSettings}
-                className={iconBtn}
+                className={`${iconBtn} max-sm:hidden`}
                 title="إعدادات النظام والمنشأة"
               >
                 <SlidersHorizontal className="w-4 h-4" strokeWidth={1.8} />
@@ -213,7 +213,7 @@ export const Header: React.FC<HeaderProps> = ({
             {/* المستخدم / تسجيل الخروج */}
             <button
               onClick={onLogout}
-              className="group flex items-center gap-2 h-10 ps-1 pe-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold"
+              className="group hidden sm:flex items-center gap-2 h-10 ps-1 pe-2.5 rounded-2xl bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:border-rose-200 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-xs font-semibold"
               title="تسجيل الخروج"
             >
               <span className="w-8 h-8 rounded-xl bg-emerald-700 text-amber-300 flex items-center justify-center text-xs font-bold">

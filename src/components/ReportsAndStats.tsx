@@ -731,7 +731,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
       case 'honors_card':
         return (
-          <div key="honors_card" className="bg-gradient-to-br from-emerald-900 via-slate-900 to-emerald-950 print:bg-none print:bg-white print:text-slate-900 text-white p-6 rounded-2xl border border-emerald-800/50 print:border-slate-300 shadow-lg space-y-4">
+          <div key="honors_card" className="bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 print:bg-none print:bg-white print:text-slate-900 text-white p-6 rounded-2xl border border-emerald-800/50 print:border-slate-300 shadow-lg space-y-4">
             <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
               <div className="flex items-center gap-2">
                 <Sparkles className="w-5 h-5 text-amber-400" />
@@ -778,7 +778,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           onClick={() => setActiveTab('dashboard')}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all ${
             activeTab === 'dashboard'
-              ? 'bg-slate-900 text-white shadow-xs'
+              ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
@@ -788,7 +788,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           onClick={() => setActiveTab('monthly_report')}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 ${
             activeTab === 'monthly_report'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
@@ -800,7 +800,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
           onClick={() => setActiveTab('no_checkout_report')}
           className={`px-4 py-2 font-bold text-xs rounded-xl transition-all flex items-center gap-2 ${
             activeTab === 'no_checkout_report'
-              ? 'bg-emerald-600 text-white shadow-xs'
+              ? 'bg-emerald-700 text-white shadow-sm'
               : 'bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
           }`}
         >
@@ -917,7 +917,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]"
             >
               {/* Modal Header */}
-              <div className="p-5 bg-slate-900 text-white flex items-center justify-between border-b border-slate-800 shrink-0">
+              <div className="p-5 bg-gradient-to-l from-emerald-800 to-emerald-950 text-white flex items-center justify-between border-b border-emerald-900 shrink-0">
                 <div className="flex items-center gap-2.5">
                   <div className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 flex items-center justify-center">
                     <SlidersHorizontal className="w-4 h-4" />
@@ -1069,7 +1069,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
               <div className="flex bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg p-1">
                 <button
                   onClick={() => setDelayFilter('all')}
-                  className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${delayFilter === 'all' ? 'bg-slate-800 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
+                  className={`px-4 py-1.5 text-xs font-bold rounded-md transition-all ${delayFilter === 'all' ? 'bg-emerald-700 text-white shadow-sm' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'}`}
                 >
                   الكل
                 </button>
@@ -1390,7 +1390,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 onClick={() => setNoCheckoutViewMode('records')}
                 className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                   noCheckoutViewMode === 'records'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-700 text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >
@@ -1403,7 +1403,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 onClick={() => setNoCheckoutViewMode('summary')}
                 className={`px-3 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer ${
                   noCheckoutViewMode === 'summary'
-                    ? 'bg-emerald-600 text-white shadow-xs'
+                    ? 'bg-emerald-700 text-white shadow-sm'
                     : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
                 }`}
               >

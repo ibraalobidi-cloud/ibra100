@@ -24,7 +24,7 @@ export const VacantPeriodsAlertBanner: React.FC<VacantPeriodsAlertBannerProps> =
   const highSeverityCount = alerts.filter(a => a.severity === 'high').length;
 
   return (
-    <div className="bg-gradient-to-r from-amber-600 via-rose-600 to-amber-700 dark:from-amber-700 dark:via-rose-800 dark:to-amber-800 text-white rounded-2xl shadow-lg border border-rose-400/30 overflow-hidden transition-all duration-300 print:hidden">
+    <div className="bg-gradient-to-l from-amber-500 to-amber-600 dark:from-amber-700 dark:to-amber-800 text-white rounded-2xl shadow-lg border border-rose-400/30 overflow-hidden transition-all duration-300 print:hidden">
       {/* Main Alert Strip */}
       <div className="p-3.5 px-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -127,7 +127,7 @@ export const VacantPeriodsAlertBanner: React.FC<VacantPeriodsAlertBannerProps> =
 
                 <button
                   onClick={() => onNavigateToSubstitutes(item)}
-                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold rounded-lg shrink-0 transition-colors shadow-2xs"
+                  className="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold rounded-lg shrink-0 transition-colors shadow-2xs"
                 >
                   تكليف
                 </button>

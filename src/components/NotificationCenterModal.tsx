@@ -139,7 +139,7 @@ export const NotificationCenterModal = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 overflow-y-auto animate-fade-in print:hidden">
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl w-full max-w-2xl overflow-hidden text-right">
         {/* Header */}
-        <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-slate-900 p-6 text-white relative">
+        <div className="bg-gradient-to-l from-emerald-800 to-emerald-950 p-6 text-white relative">
           <button
             onClick={onClose}
             className="absolute left-5 top-5 p-2 rounded-xl bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white transition-colors"
@@ -198,7 +198,7 @@ export const NotificationCenterModal = ({
               {permissionState !== 'granted' && (
                 <button
                   onClick={handleEnablePermission}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md transition-all active:scale-95"
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 shadow-md transition-all active:scale-95"
                   id="enable-browser-notifications-btn"
                 >
                   <Bell className="w-4 h-4" />
