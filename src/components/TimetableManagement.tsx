@@ -680,23 +680,10 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
               className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             >
               <option value="all">كافة المواد الدراسية</option>
-              {(() => {
-                const { teaching, admin } = splitSubjectsByRole(availableSubjects, employees, timetableSlots.map(sl => sl.subject));
-                return (
-                  <>
-                    {teaching.length > 0 && (
-                      <optgroup label="مواد المعلمين">
-                        {teaching.map(sub => <option key={sub} value={sub}>{sub}</option>)}
-                      </optgroup>
-                    )}
-                    {admin.length > 0 && (
-                      <optgroup label="تخصصات الإداريين">
-                        {admin.map(sub => <option key={sub} value={sub}>{sub}</option>)}
-                      </optgroup>
-                    )}
-                  </>
-                );
-              })()}
+              {/* الجدول الدراسي يخص المعلمين فقط: تظهر مواد المعلمين دون تخصصات الإداريين */}
+              {splitSubjectsByRole(availableSubjects, employees, timetableSlots.map(sl => sl.subject)).teaching.map(sub => (
+                <option key={sub} value={sub}>{sub}</option>
+              ))}
             </select>
           </div>
 
