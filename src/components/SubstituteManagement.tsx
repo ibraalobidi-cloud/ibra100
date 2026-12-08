@@ -885,15 +885,15 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
               <div className="overflow-x-auto">
                 <table className="w-full border-collapse text-right text-xs">
                   <thead>
-                    <tr className="bg-slate-900 text-white">
-                      <th className="p-3 rounded-r-xl border-b border-slate-800">الحصة</th>
-                      <th className="p-3 border-b border-slate-800">الفصل الدراسي</th>
-                      <th className="p-3 border-b border-slate-800">المعلم الغائب</th>
-                      <th className="p-3 border-b border-slate-800">المعلم البديل (المكلف)</th>
-                      <th className="p-3 border-b border-slate-800">المادة</th>
-                      <th className="p-3 border-b border-slate-800">سبب الغياب</th>
-                      <th className="p-3 border-b border-slate-800">الملاحظات</th>
-                      <th className="p-3 rounded-l-xl border-b border-slate-800 text-center print:hidden">إشعار T وإجراءات</th>
+                    <tr className="bg-emerald-800 text-white">
+                      <th className="p-3 rounded-r-xl border-b border-emerald-700">الحصة</th>
+                      <th className="p-3 border-b border-emerald-700">الفصل الدراسي</th>
+                      <th className="p-3 border-b border-emerald-700">المعلم الغائب</th>
+                      <th className="p-3 border-b border-emerald-700">المعلم البديل (المكلف)</th>
+                      <th className="p-3 border-b border-emerald-700">المادة</th>
+                      <th className="p-3 border-b border-emerald-700">سبب الغياب</th>
+                      <th className="p-3 border-b border-emerald-700">الملاحظات</th>
+                      <th className="p-3 rounded-l-xl border-b border-emerald-700 text-center print:hidden">إشعار T وإجراءات</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -1014,15 +1014,15 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-right text-xs">
               <thead>
-                <tr className="bg-slate-900 text-white">
-                  <th className="p-3 rounded-r-xl border-b border-slate-800">#</th>
-                  <th className="p-3 border-b border-slate-800">اسم المعلم</th>
-                  <th className="p-3 border-b border-slate-800">التخصص</th>
-                  <th className="p-3 border-b border-slate-800">النصاب الأسبوعي</th>
-                  <th className="p-3 border-b border-slate-800">حصص اليوم ({DAYS_MAP[selectedDay]?.ar})</th>
-                  <th className="p-3 border-b border-slate-800">رصيد الاحتياط الكلي</th>
-                  <th className="p-3 border-b border-slate-800">احتياط اليوم</th>
-                  <th className="p-3 rounded-l-xl border-b border-slate-800">مؤشر العدالة والأولوية</th>
+                <tr className="bg-emerald-800 text-white">
+                  <th className="p-3 rounded-r-xl border-b border-emerald-700">#</th>
+                  <th className="p-3 border-b border-emerald-700">اسم المعلم</th>
+                  <th className="p-3 border-b border-emerald-700">التخصص</th>
+                  <th className="p-3 border-b border-emerald-700">النصاب الأسبوعي</th>
+                  <th className="p-3 border-b border-emerald-700">حصص اليوم ({DAYS_MAP[selectedDay]?.ar})</th>
+                  <th className="p-3 border-b border-emerald-700">رصيد الاحتياط الكلي</th>
+                  <th className="p-3 border-b border-emerald-700">احتياط اليوم</th>
+                  <th className="p-3 rounded-l-xl border-b border-emerald-700">مؤشر العدالة والأولوية</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">

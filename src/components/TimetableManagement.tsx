@@ -775,10 +775,10 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-right text-xs">
               <thead>
-                <tr className="bg-slate-900 text-white">
-                  <th className="p-3 border border-slate-800 text-center w-28 font-bold">اليوم / الحصة</th>
+                <tr className="bg-emerald-800 text-white">
+                  <th className="p-3 border border-emerald-700 text-center w-28 font-bold">اليوم / الحصة</th>
                   {PERIODS.map(p => (
-                    <th key={p} className="p-3 border border-slate-800 text-center font-bold min-w-[120px]">
+                    <th key={p} className="p-3 border border-emerald-700 text-center font-bold min-w-[120px]">
                       الحصة {p}
                     </th>
                   ))}

@@ -256,13 +256,16 @@
   table {
     border-collapse: collapse;
   }
+  /* اللون يُعطى للرأس كله (thead) لا للخلايا، حتى يرث كل رأس جدول لونه الخاص إن حدّده (مثل النص الأبيض على الرؤوس الداكنة) */
+  thead {
+    color: var(--color-slate-600);
+  }
+  .dark thead {
+    color: var(--color-slate-300);
+  }
   thead th {
     font-weight: 700;
-    color: var(--color-slate-600);
     white-space: nowrap;
-  }
-  .dark thead th {
-    color: var(--color-slate-300);
   }
   tbody tr {
     transition: background-color 0.12s ease;
