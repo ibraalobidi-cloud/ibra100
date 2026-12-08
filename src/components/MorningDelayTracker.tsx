@@ -1574,44 +1574,75 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         orientation="landscape"
       >
         <div className="space-y-4">
-          <table className="w-full text-right border-collapse text-xs">
-            <thead>
-              <tr className="bg-slate-100 font-bold">
-                <th className="p-2 border">التاريخ</th>
-                <th className="p-2 border">اسم الموظف</th>
-                <th className="p-2 border">وقت الحضور المعتمد</th>
-                <th className="p-2 border">وقت الوصول الفعلي</th>
-                <th className="p-2 border">وقت الانصراف</th>
-                <th className="p-2 border">دقائق التأخير</th>
-                <th className="p-2 border">الحالة</th>
-                <th className="p-2 border">تفاصيل وملاحظات</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredHistory.length > 0 ? (
-                filteredHistory.map(record => (
-                  <tr key={record.id}>
-                    <td className="p-2 border">{record.date}</td>
-                    <td className="p-2 border font-bold">{record.employeeName}</td>
-                    <td className="p-2 border">{record.scheduledTime}</td>
-                    <td className="p-2 border font-bold text-amber-700">{record.arrivalTime}</td>
-                    <td className="p-2 border font-mono">
-                      {record.departureTime 
-                        ? `${record.departureTime} م ${record.status === 'no_checkout' ? '(تلقائي)' : ''}`
-                        : (record.status === 'no_checkout' ? `لم يسجل (تلقائي ${settings.defaultDepartureTime || '13:00'} م)` : '-')}
-                    </td>
-                    <td className="p-2 border font-bold text-rose-700">{formatMinutes(record.delayMinutes)}</td>
-                    <td className="p-2 border">{STATUS_LABELS[record.status]?.label || record.status}</td>
-                    <td className="p-2 border text-slate-500">{record.reasonDetails || '-'}</td>
+          {(() => {
+            // تحويل الوقت إلى نظام 12 ساعة مع ص/م (مثل 13:15 ← 01:15 م)
+            const to12h = (t?: string) => {
+              if (!t) return '';
+              const [hh, mm] = t.split(':').map(Number);
+              if (isNaN(hh) || isNaN(mm)) return t;
+              const period = hh >= 12 ? 'م' : 'ص';
+              const h12 = hh % 12 === 0 ? 12 : hh % 12;
+              return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${period}`;
+            };
+            const cell = 'px-2 py-1.5 border border-slate-300 align-middle';
+            const head = 'px-2 py-2 border border-slate-300 bg-slate-100 text-slate-800 font-bold text-center whitespace-nowrap';
+            return (
+              <table className="w-full text-right border-collapse text-[11px] leading-snug" style={{ tableLayout: 'fixed' }}>
+                <colgroup>
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '20%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '9%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '10%' }} />
+                  <col style={{ width: '11%' }} />
+                  <col style={{ width: '21%' }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th className={head}>التاريخ</th>
+                    <th className={head}>اسم الموظف</th>
+                    <th className={head}>الحضور المعتمد</th>
+                    <th className={head}>الوصول الفعلي</th>
+                    <th className={head}>وقت الانصراف</th>
+                    <th className={head}>دقائق التأخير</th>
+                    <th className={head}>الحالة</th>
+                    <th className={head}>تفاصيل وملاحظات</th>
                   </tr>
-                ))
-              ) : (
-                <tr>
-                  <td colSpan={8} className="p-4 text-center text-slate-400 font-bold">لا توجد سجلات مطابقة.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {filteredHistory.length > 0 ? (
+                    filteredHistory.map((record, idx) => {
+                      const isLate = record.delayMinutes > 0;
+                      const status = STATUS_LABELS[record.status];
+                      return (
+                        <tr key={record.id} className={idx % 2 === 1 ? 'bg-slate-50' : 'bg-white'}>
+                          <td className={`${cell} text-center whitespace-nowrap font-mono text-slate-700`}>{record.date.replace(/-/g, '/')}</td>
+                          <td className={`${cell} font-bold text-slate-900`}>{record.employeeName}</td>
+                          <td className={`${cell} text-center whitespace-nowrap font-mono text-slate-700`}>{to12h(record.scheduledTime)}</td>
+                          <td className={`${cell} text-center whitespace-nowrap font-mono font-bold ${isLate ? 'text-amber-700' : 'text-slate-900'}`}>{to12h(record.arrivalTime)}</td>
+                          <td className={`${cell} text-center font-mono text-slate-700`}>
+                            {record.departureTime
+                              ? <span className="whitespace-nowrap">{to12h(record.departureTime)}{record.status === 'no_checkout' ? ' (تلقائي)' : ''}</span>
+                              : (record.status === 'no_checkout' ? `لم يسجل (تلقائي ${to12h(settings.defaultDepartureTime || '13:00')})` : '—')}
+                          </td>
+                          <td className={`${cell} text-center ${isLate ? 'font-bold text-rose-700' : 'text-slate-400'}`}>
+                            {isLate ? formatMinutes(record.delayMinutes) : '—'}
+                          </td>
+                          <td className={`${cell} text-center font-bold ${status?.text || 'text-slate-700'}`}>{status?.label || record.status}</td>
+                          <td className={`${cell} text-slate-600`}>{record.reasonDetails || '—'}</td>
+                        </tr>
+                      );
+                    })
+                  ) : (
+                    <tr>
+                      <td colSpan={8} className="p-4 border border-slate-300 text-center text-slate-400 font-bold">لا توجد سجلات مطابقة.</td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            );
+          })()}
         </div>
       </PrintPreviewModal>
 

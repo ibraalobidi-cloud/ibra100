@@ -193,10 +193,10 @@ export const PrintPreviewModal: React.FC<PrintPreviewModalProps> = ({
         )}
 
         {/* Scrollable Printable Document Paper */}
-        <div className="p-6 md:p-8 overflow-y-auto bg-slate-100 dark:bg-slate-950 flex-1 flex justify-center print:p-0 print:bg-white">
+        <div className="p-6 md:p-8 overflow-y-auto bg-slate-100 dark:bg-slate-950 flex-1 flex items-start justify-center print:p-0 print:bg-white">
           <div
             id="printable-modal-content"
-            className={`bg-white text-slate-900 p-8 rounded-2xl border border-slate-200/80 shadow-md w-full ${
+            className={`bg-white text-slate-900 p-8 rounded-2xl border border-slate-200/80 shadow-md w-full h-fit shrink-0 ${
               orientation === 'landscape' ? 'max-w-4xl' : 'max-w-2xl'
             } print:shadow-none print:border-none print:p-0 print:max-w-none`}
             style={fontScale !== 1 ? { zoom: fontScale } : undefined}

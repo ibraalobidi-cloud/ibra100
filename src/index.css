@@ -267,6 +267,15 @@
     font-weight: 700;
     white-space: nowrap;
   }
+  /* حدود الجداول: في Tailwind 4 لون الحد الافتراضي هو لون النص، فتظهر خطوط ملوّنة (حمراء/ذهبية) بجوار الخلايا الملوّنة.
+     هنا نوحّدها رمادية، ويبقى أي لون تحدده الخلية بنفسها هو الأعلى أولوية */
+  th, td {
+    border-color: var(--color-slate-300);
+  }
+  /* في الوضع الداكن، عدا ورقة معاينة الطباعة التي تبقى بيضاء */
+  .dark th:not(#printable-modal-content *), .dark td:not(#printable-modal-content *) {
+    border-color: var(--color-slate-700);
+  }
   tbody tr {
     transition: background-color 0.12s ease;
   }
