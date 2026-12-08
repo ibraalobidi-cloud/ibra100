@@ -193,16 +193,28 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
     const totalMins = lateRecords.reduce((acc, r) => acc + r.delayMinutes, 0);
     const assignedSlots = timetableSlots.filter(s => s.employeeId === emp.id).length;
 
+    // للوحة التميز: أيام الحضور المنتظم، وهل عليه غياب أو عدم تسجيل انصراف في الفترة
+    // لا تُحتسب أيام بتاريخ مستقبلي (سجلات أُدخلت لتاريخ لم يأتِ بعد)
+    const todayYmd = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; })();
+    const onTimeDays = records.filter(r => r.status === 'on_time' && !(r.delayMinutes > 0) && r.date <= todayYmd).length;
+    const hasViolation = records.some(r => r.status === 'absent' || r.status === 'no_checkout' || r.delayMinutes > 0);
+
     return {
       employee: emp,
       totalLateDays: lateRecords.length,
       totalLateMinutes: totalMins,
       assignedSlots,
+      recordsCount: records.length,
+      onTimeDays,
+      hasViolation,
     };
   });
 
-  // Compliant employees (0 delays)
-  const compliantEmployees = allEmployeeDelayStats.filter(s => s.totalLateMinutes === 0);
+  // المنضبطون تماماً: موظف نشط، له سجل حضور واحد على الأقل في الفترة،
+  // بلا أي تأخير أو غياب أو عدم تسجيل انصراف. مرتبون بعدد أيام الحضور المنتظم ثم بالاسم.
+  const compliantEmployees = allEmployeeDelayStats
+    .filter(s => s.employee.status !== 'inactive' && s.onTimeDays > 0 && s.totalLateMinutes === 0 && !s.hasViolation)
+    .sort((a, b) => b.onTimeDays - a.onTimeDays || (a.employee.name || '').localeCompare(b.employee.name || '', 'ar'));
   
   // Only show employees with delays in the tables
   const employeeDelayStats = allEmployeeDelayStats.filter(s => s.totalLateMinutes > 0);
@@ -420,8 +432,8 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 <Award className="w-5 h-5" />
               </div>
               <div>
-                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">المعلمون المنضبطون تماماً</p>
-                <h3 className="text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">{compliantEmployees.length} معلم</h3>
+                <p className="text-[11px] font-semibold text-slate-500 dark:text-slate-400">الموظفون المنضبطون تماماً</p>
+                <h3 className="text-lg font-bold text-emerald-700 dark:text-emerald-400 font-mono mt-0.5">{compliantEmployees.length} موظف</h3>
               </div>
             </div>
           </div>
@@ -731,13 +743,13 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
       case 'honors_card':
         return (
-          <div key="honors_card" className="bg-gradient-to-br from-emerald-800 via-emerald-900 to-emerald-950 print:bg-none print:bg-white print:text-slate-900 text-white p-6 rounded-2xl border border-emerald-800/50 print:border-slate-300 shadow-lg space-y-4">
-            <div className="flex items-center justify-between border-b border-emerald-800/60 pb-3">
+          <div key="honors_card" className="bg-gradient-to-l from-amber-50/80 via-white to-white dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 print:bg-none print:bg-white text-slate-900 dark:text-slate-100 p-6 rounded-2xl border border-amber-200/70 dark:border-amber-900/40 print:border-slate-300 shadow-sm space-y-4">
+            <div className="flex items-center justify-between border-b border-amber-200/60 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2">
-                <Sparkles className="w-5 h-5 text-amber-400" />
-                <h3 className="font-bold text-sm text-emerald-100 print:text-slate-900">لوحة التميز والانضباط الصباحي</h3>
+                <Sparkles className="w-5 h-5 text-amber-500" />
+                <h3 className="font-bold text-sm text-slate-900 dark:text-white">لوحة التميز والانضباط الصباحي</h3>
               </div>
-              <span className="text-[11px] bg-emerald-500/20 text-emerald-300 print:bg-slate-100 print:text-slate-700 px-3 py-1 rounded-full border border-emerald-500/30 print:border-slate-300 font-semibold">
+              <span className="text-[11px] bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700 font-semibold">
                 {periodTitle}
               </span>
             </div>
@@ -745,19 +757,27 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
             {compliantEmployees.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 pt-1">
                 {compliantEmployees.slice(0, 6).map(stat => (
-                  <div key={stat.employee.id} className="bg-white/10 backdrop-blur-xs p-3.5 rounded-xl border border-white/10 flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-amber-400/20 text-amber-300 border border-amber-400/30 flex items-center justify-center shrink-0 font-bold text-xs">
-                      🥇
+                  <div key={stat.employee.id} className="bg-white dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 shadow-2xs flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-amber-50 dark:bg-amber-950/50 text-amber-600 dark:text-amber-300 border border-amber-200 dark:border-amber-900 flex items-center justify-center shrink-0">
+                      <Award className="w-4 h-4" />
                     </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-white print:text-slate-900">{stat.employee.name}</h4>
-                      <p className="text-[10px] text-emerald-300 print:text-slate-600 mt-0.5">{stat.employee.subject || ROLE_LABELS[stat.employee.role]}</p>
+                    <div className="min-w-0 flex-1">
+                      <h4 className="font-bold text-xs text-slate-900 dark:text-white truncate">{stat.employee.name}</h4>
+                      <p className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 truncate">{stat.employee.subject || ROLE_LABELS[stat.employee.role]}</p>
                     </div>
+                    <span className="shrink-0 text-[10px] font-bold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-900 px-2 py-0.5 rounded-full whitespace-nowrap">
+                      {stat.onTimeDays} {stat.onTimeDays === 1 ? 'يوم' : stat.onTimeDays === 2 ? 'يومان' : stat.onTimeDays <= 10 ? 'أيام' : 'يوماً'} منتظم
+                    </span>
                   </div>
                 ))}
               </div>
             ) : (
-              <p className="text-xs text-slate-400 italic">لا توجد سجلات كافية بعد لإظهار لوحة التميز.</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">لا يوجد موظفون منضبطون تماماً في هذه الفترة (أو لا توجد سجلات حضور كافية).</p>
+            )}
+            {compliantEmployees.length > 6 && (
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                و {compliantEmployees.length - 6} موظفاً منضبطاً آخر في هذه الفترة (إجمالي المنضبطين تماماً: {compliantEmployees.length}).
+              </p>
             )}
           </div>
         );
