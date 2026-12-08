@@ -856,7 +856,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
           <button
             onClick={() => openFormalNotice()}
-            className="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
+            className="px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-1.5 transition-colors shadow-sm"
             title="إصدار خطاب لفت نظر رسمي أو إشعار حسم جاهز للطباعة"
           >
             <AlertTriangle className="w-4 h-4 text-white" />
@@ -882,7 +882,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
 
           <button
             onClick={handlePrint}
-            className="px-4 py-2 bg-slate-900 dark:bg-slate-800 hover:bg-slate-800 dark:hover:bg-slate-700 text-white rounded-xl font-medium text-xs flex items-center gap-2 shadow-xs transition-colors"
+            className="px-4 py-2 bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl font-bold text-xs flex items-center gap-2 shadow-sm transition-colors"
           >
             <Printer className="w-4 h-4" />
             <span>طباعة التقرير</span>
