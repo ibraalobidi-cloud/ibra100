@@ -23,6 +23,7 @@ import { triggerPrint, openStyledPrintWindow } from '../utils/printService';
 import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { DualDateInput } from './DualDateInput';
+import { EmployeeSearchSelect, sortEmployeesByName } from './EmployeeSearchSelect';
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
 import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
@@ -337,7 +338,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setEditingRecord(null);
     setFormData({
       date: selectedDate,
-      employeeId: employees[0]?.id || '',
+      employeeId: sortEmployeesByName(employees)[0]?.id || '',
       arrivalTime: settings.morningStartTime || '07:00',
       departureTime: settings.defaultDepartureTime || '13:00',
       status: 'late',
@@ -352,7 +353,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     setEditingRecord(null);
     setFormData({
       date: selectedDate,
-      employeeId: employees[0]?.id || '',
+      employeeId: sortEmployeesByName(employees)[0]?.id || '',
       arrivalTime: settings.morningStartTime || '07:00',
       departureTime: settings.defaultDepartureTime || '13:00',
       status: 'no_checkout',
@@ -1432,15 +1433,11 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
 
               <div>
                 <label className="block font-medium text-slate-700 mb-1">الموظف *</label>
-                <select
+                <EmployeeSearchSelect
+                  employees={employees}
                   value={formData.employeeId}
-                  onChange={e => setFormData({ ...formData, employeeId: e.target.value })}
-                  className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl font-bold text-slate-900"
-                >
-                  {employees.map(emp => (
-                    <option key={emp.id} value={emp.id}>{emp.name} ({emp.subject})</option>
-                  ))}
-                </select>
+                  onChange={employeeId => setFormData({ ...formData, employeeId })}
+                />
               </div>
 
               <div>
