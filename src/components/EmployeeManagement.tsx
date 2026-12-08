@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings, IssuedNotice, IssuedNoticeType, ISSUED_NOTICE_LABELS } from '../types';
 import { useSharedState } from '../hooks/useSharedState';
-import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole } from '../utils/helpers';
+import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole, splitSubjectsByRole } from '../utils/helpers';
 import { parseNoorData, getNoorSampleCSV, NoorImportResult } from '../utils/noorImporter';
 import { triggerPrint } from '../utils/printService';
 import { getLocalDateISO, getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
@@ -467,9 +467,23 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
             className="px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-[11px] text-slate-700 focus:outline-none focus:border-emerald-500 min-w-0 flex-1 sm:flex-none"
           >
             <option value="all">جميع المواد والتخصصات</option>
-            {subjects.map(subj => (
-              <option key={subj} value={subj}>{subj}</option>
-            ))}
+            {(() => {
+              const { teaching, admin } = splitSubjectsByRole(subjects, employees);
+              return (
+                <>
+                  {teaching.length > 0 && (
+                    <optgroup label="مواد المعلمين">
+                      {teaching.map(subj => <option key={subj} value={subj}>{subj}</option>)}
+                    </optgroup>
+                  )}
+                  {admin.length > 0 && (
+                    <optgroup label="تخصصات الإداريين">
+                      {admin.map(subj => <option key={subj} value={subj}>{subj}</option>)}
+                    </optgroup>
+                  )}
+                </>
+              );
+            })()}
           </select>
         </div>
       </div>

@@ -235,3 +235,26 @@ export const getDualDateStringWithDay = (date: Date | string | number): string =
   const dayName = new Intl.DateTimeFormat('ar-SA', { weekday: 'long' }).format(d);
   return `${dayName}، ${getDualDateString(d)}`;
 };
+
+
+/**
+ * فصل المواد/التخصصات إلى مجموعتين لقوائم الاختيار:
+ * - مواد المعلمين: يدرّسها معلم واحد على الأقل (أو مستخدمة في جدول الحصص)
+ * - تخصصات الإداريين: لا يحملها إلا موظفون إداريون
+ */
+export const splitSubjectsByRole = (
+  subjects: string[],
+  employees: { subject?: string; role: string }[],
+  teachingSubjects: string[] = []
+): { teaching: string[]; admin: string[] } => {
+  const teachingSet = new Set(teachingSubjects.filter(Boolean));
+  employees.forEach(e => {
+    if (e.subject && isTeacherRole(e.role)) teachingSet.add(e.subject);
+  });
+  const uniq = Array.from(new Set(subjects.filter(Boolean)));
+  const sortAr = (a: string, b: string) => a.localeCompare(b, 'ar');
+  return {
+    teaching: uniq.filter(x => teachingSet.has(x)).sort(sortAr),
+    admin: uniq.filter(x => !teachingSet.has(x)).sort(sortAr),
+  };
+};

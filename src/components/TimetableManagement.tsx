@@ -3,7 +3,7 @@ import {
   CalendarRange, PlusCircle, Trash2, Copy, AlertTriangle, Printer, Filter, CheckCheck, UserCheck, BookOpen, X, LayoutGrid, List, Wand2, RefreshCw, Zap, Sliders, ShieldCheck, Search
 } from 'lucide-react';
 import { TimetableSlot, Employee, Classroom, DayOfWeek, SchoolStage, SchoolSettings } from '../types';
-import { DAYS_MAP, checkScheduleConflict, isTeacherRole } from '../utils/helpers';
+import { DAYS_MAP, checkScheduleConflict, isTeacherRole, splitSubjectsByRole } from '../utils/helpers';
 import { generateSmartTimetable, SmartDistributionResult } from '../utils/smartTimetableGenerator';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -680,9 +680,23 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
               className="w-full p-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-bold text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             >
               <option value="all">كافة المواد الدراسية</option>
-              {availableSubjects.map(sub => (
-                <option key={sub} value={sub}>{sub}</option>
-              ))}
+              {(() => {
+                const { teaching, admin } = splitSubjectsByRole(availableSubjects, employees, timetableSlots.map(sl => sl.subject));
+                return (
+                  <>
+                    {teaching.length > 0 && (
+                      <optgroup label="مواد المعلمين">
+                        {teaching.map(sub => <option key={sub} value={sub}>{sub}</option>)}
+                      </optgroup>
+                    )}
+                    {admin.length > 0 && (
+                      <optgroup label="تخصصات الإداريين">
+                        {admin.map(sub => <option key={sub} value={sub}>{sub}</option>)}
+                      </optgroup>
+                    )}
+                  </>
+                );
+              })()}
             </select>
           </div>
 
