@@ -19,6 +19,9 @@ import { LoginScreen } from './components/LoginScreen';
 import { SchoolCalendar } from './components/SchoolCalendar';
 import { VacantEmailAlertsModal } from './components/VacantEmailAlertsModal';
 import { useSharedState } from './hooks/useSharedState';
+import { useAttendanceStore } from './hooks/useAttendanceStore';
+import { SaveErrorBanner } from './components/SaveErrorBanner';
+import { mergeSameDayRecords, findSameDayRecord } from './utils/attendanceMerge';
 import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
 import { UiTheme, getStoredUiTheme, applyUiTheme } from './lib/uiTheme';
 import { useDateMode } from './lib/dateMode';
@@ -295,7 +298,7 @@ export default function App() {
   const [employees, setEmployees] = useSharedState<Employee[]>('employees', () => initialEmployees);
   const [classrooms, setClassrooms] = useSharedState<Classroom[]>('classrooms', () => initialClassrooms);
   const [timetableSlots, setTimetableSlots] = useSharedState<TimetableSlot[]>('timetableSlots', () => initialTimetable);
-  const [attendanceRecords, setAttendanceRecords] = useSharedState<MorningAttendanceRecord[]>('attendanceRecords', () => initialAttendanceRecords);
+  const [attendanceRecords, setAttendanceRecords] = useAttendanceStore(() => initialAttendanceRecords);
   const [substituteAssignments, setSubstituteAssignments] = useSharedState<SubstituteAssignment[]>('substituteAssignments', () => initialSubstituteAssignments);
   const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => initialSupervisionDuties);
   const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => initialDailySupervisionLogs);
@@ -491,10 +494,15 @@ export default function App() {
     setAttendanceRecords(prev => prev.map(r => r.employeeId === updatedEmp.id ? { ...r, employeeName: updatedEmp.name } : r));
   };
 
-  const handleDeleteEmployee = (empId: string) => {
+  // 'archive': نقل الموظف إلى "غير نشط" مع بقاء كل بياناته (الافتراضي)
+  // 'delete': حذف بطاقة الموظف وحصصه من الجدول فقط، ويبقى سجل حضوره وتأخيره محفوظاً
+  const handleDeleteEmployee = (empId: string, mode: 'archive' | 'delete' = 'archive') => {
+    if (mode === 'archive') {
+      setEmployees(prev => prev.map(e => e.id === empId ? { ...e, status: 'inactive' as const } : e));
+      return;
+    }
     setEmployees(prev => prev.filter(e => e.id !== empId));
     setTimetableSlots(prev => prev.filter(s => s.employeeId !== empId));
-    setAttendanceRecords(prev => prev.filter(r => r.employeeId !== empId));
   };
 
   // Handlers for Timetable
@@ -615,11 +623,19 @@ export default function App() {
   };
 
   const handleAddAttendanceRecord = (newRecordData: Omit<MorningAttendanceRecord, 'id'>) => {
-    const newRecord: MorningAttendanceRecord = {
+    const candidate: MorningAttendanceRecord = {
       ...newRecordData,
       id: `att-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
     };
-    setAttendanceRecords(prev => [newRecord, ...prev]);
+    // سجل واحد من كل نوع (حضور / عدم انصراف) لكل موظف في اليوم:
+    // إن وُجد سجل من نفس النوع لنفس اليوم يُدمج معه بدلاً من إنشاء سجل مكرر
+    let newRecord = candidate;
+    setAttendanceRecords(prev => {
+      const existing = findSameDayRecord(prev, candidate.date, candidate.employeeId, candidate.status);
+      if (!existing) return [candidate, ...prev];
+      newRecord = mergeSameDayRecords(existing, candidate);
+      return prev.map(r => (r.id === existing.id ? newRecord : r));
+    });
     triggerAbsentTeacherAlertIfNeeded(newRecord);
     triggerLateAttendanceAlertIfNeeded(newRecord);
     autoGeneratePendingSubstitutes(newRecord);
@@ -630,6 +646,15 @@ export default function App() {
     triggerAbsentTeacherAlertIfNeeded(updatedRecord);
     triggerLateAttendanceAlertIfNeeded(updatedRecord);
     autoGeneratePendingSubstitutes(updatedRecord);
+  };
+
+  // معالجة السجلات المكررة (يختارها المستخدم من نافذة المراجعة)
+  const handleResolveDuplicateRecords = (resolutions: { kept: MorningAttendanceRecord; removeIds: string[] }[]) => {
+    const keptById = new Map(resolutions.map(r => [r.kept.id, r.kept]));
+    const removeIds = new Set(resolutions.flatMap(r => r.removeIds));
+    setAttendanceRecords(prev =>
+      prev.filter(r => !removeIds.has(r.id)).map(r => keptById.get(r.id) || r)
+    );
   };
 
   const handleDeleteAttendanceRecord = (recordId: string) => {
@@ -1278,6 +1303,8 @@ export default function App() {
 
   return (
     <div className={`min-h-screen w-full overflow-x-hidden transition-colors duration-200 ${isDarkMode ? 'dark bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'} flex font-sans`}>
+      <SaveErrorBanner />
+
       {/* Toast Overlay */}
       <NotificationToast
         toasts={activeToasts}
@@ -1520,6 +1547,7 @@ export default function App() {
                 }}
                 onAddMultipleSubstituteAssignments={handleAddMultipleSubstituteAssignments}
                 onUpdateSettings={setSettings}
+                onResolveDuplicates={canManageAttendance ? handleResolveDuplicateRecords : undefined}
               />
             </motion.div>
           )}

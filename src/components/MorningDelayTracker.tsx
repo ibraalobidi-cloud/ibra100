@@ -26,6 +26,8 @@ import { DualDateInput } from './DualDateInput';
 import { EmployeeSearchSelect, sortEmployeesByName } from './EmployeeSearchSelect';
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
+import { DuplicateRecordsModal } from './DuplicateRecordsModal';
+import { findDuplicateGroups, findSameDayRecord } from '../utils/attendanceMerge';
 import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
 import {
   BarChart,
@@ -50,6 +52,7 @@ interface MorningDelayTrackerProps {
   onNavigateToSubstitutes?: (absentTeacherId?: string) => void;
   onAddMultipleSubstituteAssignments?: (assignments: Omit<SubstituteAssignment, 'id' | 'createdAt'>[]) => void;
   onUpdateSettings?: (settings: SchoolSettings) => void;
+  onResolveDuplicates?: (resolutions: { kept: MorningAttendanceRecord; removeIds: string[] }[]) => void;
 }
 
 export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
@@ -65,6 +68,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   onNavigateToSubstitutes,
   onAddMultipleSubstituteAssignments,
   onUpdateSettings,
+  onResolveDuplicates,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -87,6 +91,10 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     [employees, attendanceRecords, issuedNotices]
   );
   const [showAllPending, setShowAllPending] = useState(false);
+
+  // موظفون لديهم أكثر من سجل في نفس اليوم (للمراجعة اليدوية، بلا حذف تلقائي)
+  const duplicateGroups = useMemo(() => findDuplicateGroups(attendanceRecords), [attendanceRecords]);
+  const [isDuplicatesOpen, setIsDuplicatesOpen] = useState(false);
 
   // period: 'all' عندما يُبنى الخطاب على التأخير التراكمي (كامل السجل)
   const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general' | 'no_checkout', period?: 'month' | 'all') => {
@@ -244,8 +252,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   ) => {
     const delayMins = calculateDelayMinutes(arrivalTimeStr, settings.morningStartTime);
 
-    // Check if record exists for today
-    const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === employee.id);
+    // السجل الموجود لنفس اليوم من نفس النوع فقط (سجل الحضور لا يُكتب فوق سجل عدم الانصراف والعكس)
+    const existing = findSameDayRecord(attendanceRecords, selectedDate, employee.id, status);
 
     let finalStatus: AttendanceStatus = status;
     if (status === 'absent' || status === 'no_checkout') {
@@ -297,7 +305,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     const defaultDep = settings.defaultDepartureTime || '13:00';
     let updatedCount = 0;
 
-    employees.forEach(emp => {
+    employees.filter(emp => emp.status !== 'inactive').forEach(emp => {
       const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
       if (existing) {
         if (existing.status !== 'absent' && (!existing.departureTime || existing.status === 'no_checkout')) {
@@ -550,6 +558,33 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
         </div>
 
         <div className="p-5 sm:p-6 space-y-4">
+        {/* تنبيه السجلات المكررة لنفس الموظف في نفس اليوم */}
+        {onResolveDuplicates && duplicateGroups.length > 0 && (
+          <div role="alert" className="rounded-2xl border p-3.5 flex flex-wrap items-center justify-between gap-2 bg-amber-50 border-amber-200 dark:bg-amber-950/30 dark:border-amber-900">
+            <div className="flex items-start gap-2.5 text-xs leading-relaxed text-slate-800 dark:text-slate-200">
+              <AlertTriangle className="w-5 h-5 shrink-0 mt-0.5 text-amber-600" />
+              <div>
+                <p className="font-bold text-sm">يوجد {duplicateGroups.length} حالة لموظف بسجلين متعارضين في نفس اليوم</p>
+                <p className="mt-0.5">راجعها واختر السجل الصحيح حتى تكون التقارير دقيقة.</p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setIsDuplicatesOpen(true)}
+              className="px-3 py-1.5 rounded-lg text-xs font-bold text-white bg-amber-600 hover:bg-amber-700"
+            >
+              مراجعة السجلات المكررة
+            </button>
+          </div>
+        )}
+        {isDuplicatesOpen && onResolveDuplicates && (
+          <DuplicateRecordsModal
+            groups={duplicateGroups}
+            onClose={() => setIsDuplicatesOpen(false)}
+            onResolve={onResolveDuplicates}
+          />
+        )}
+
         {/* تنبيه تجاوز حدود التأخير التراكمي */}
         {pendingNotices.length > 0 && (() => {
           const deductions = pendingNotices.filter(p => p.type === 'deduction').length;

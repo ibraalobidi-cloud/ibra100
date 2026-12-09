@@ -4,6 +4,7 @@ import { ref, onValue, set as rtdbSet, off } from 'firebase/database';
 import { db, auth, rtdb } from '../lib/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 import { useDataOwnerId, getDataOwnerId } from '../lib/dataOwner';
+import { reportSaveError, clearSaveError } from '../lib/saveStatus';
 
 /**
  * scope 'owner' (الافتراضي): بيانات المدرسة المشتركة لصاحب البيانات.
@@ -176,10 +177,12 @@ export function useSharedState<T>(key: string, getInitialValue: () => T, scope: 
         // 2. Save to Firestore at: users/{userId}/school_data/{key}
         try {
           const userDocRef = doc(db, 'users', userId, 'school_data', key);
-          setDoc(userDocRef, { data: cleanData }).catch((err) => {
-            console.warn(`Firestore save error for users/${userId}:`, err);
-            isInternalUpdate.current = false;
-          });
+          setDoc(userDocRef, { data: cleanData })
+            .then(() => clearSaveError(key))
+            .catch((err) => {
+              reportSaveError(key, err);
+              isInternalUpdate.current = false;
+            });
         } catch (err) {
           console.warn("Firestore set error:", err);
         }
