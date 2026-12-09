@@ -21,7 +21,7 @@ import { VacantEmailAlertsModal } from './components/VacantEmailAlertsModal';
 import { useSharedState } from './hooks/useSharedState';
 import { useAttendanceStore } from './hooks/useAttendanceStore';
 import { SaveErrorBanner } from './components/SaveErrorBanner';
-import { mergeSameDayRecords, findSameDayRecord } from './utils/attendanceMerge';
+import { mergeSameDayRecords, findSameDayRecord, isAutoDepartureRecord, AUTO_DEPARTURE_REASON } from './utils/attendanceMerge';
 import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
 import { UiTheme, getStoredUiTheme, applyUiTheme } from './lib/uiTheme';
 import { useDateMode } from './lib/dateMode';
@@ -310,9 +310,10 @@ export default function App() {
 
   // ===== الانصراف التلقائي اليومي =====
   // بعد وقت الانصراف المعتمد في أيام الدوام (الأحد - الخميس) يُسجَّل الانصراف تلقائياً، بدون مخالفة،
-  // لكل موظف نشط لم يُسجَّل له شيء اليوم، ويُكمَل وقت الانصراف الفارغ في سجلات اليوم.
-  // لا يعمل: في الإجازات المسجلة في التقويم، أو في يوم لم يُسجَّل فيه أي حضور أو تأخير (قد يكون يوم تعطيل).
-  // "عدم الانصراف" لا يُسجَّل تلقائياً أبداً؛ يبقى يدوياً لمن يحدده المستخدم.
+  // لجميع الموظفين النشطين، ما عدا من سُجِّل عليه "عدم انصراف" يدوياً.
+  // من لم يُسجَّل له شيء اليوم: يُنشأ له سجل انصراف تلقائي. ومن له سجل (تأخير مثلاً) يُكمَل وقت انصرافه.
+  // لا يعمل في الإجازات المسجلة في التقويم.
+  // إن سُجِّل "عدم انصراف" بعد ذلك على موظف، يُزال سجل الانصراف التلقائي الخاص به (انظر handleAddAttendanceRecord).
   const autoDepartureDeps = useRef({ settings, employees, academicEvents, userSession });
   autoDepartureDeps.current = { settings, employees, academicEvents, userSession };
   const dataReady = attendanceLoaded && employeesLoaded && settingsLoaded && academicEventsLoaded;
@@ -344,11 +345,8 @@ export default function App() {
         // ignore
       }
 
-      let workingDay = false;
       setAttendanceRecords(prev => {
         const todays = prev.filter(r => r && r.date === today);
-        if (todays.length === 0) return prev;
-        workingDay = true;
 
         const scheduled = st.morningStartTime || '07:00';
         const additions: MorningAttendanceRecord[] = [];
@@ -368,12 +366,14 @@ export default function App() {
               status: 'on_time',
               delayMinutes: 0,
               reasonCategory: 'other',
-              reasonDetails: 'انصراف تلقائي معتمد بنهاية الدوام',
+              reasonDetails: AUTO_DEPARTURE_REASON,
               isApproved: true,
               hasNoCheckout: false,
             });
             return;
           }
+          // من سُجِّل عليه "عدم انصراف" لا يُسجَّل له انصراف
+          if (mine.some(r => r.status === 'no_checkout')) return;
           mine.forEach(r => {
             if (r.status !== 'absent' && !r.departureTime) {
               fills.set(r.id, { ...r, departureTime: departure });
@@ -385,12 +385,10 @@ export default function App() {
         return [...additions, ...prev.map(r => fills.get(r.id) || r)];
       });
 
-      if (workingDay) {
-        try {
-          localStorage.setItem(doneKey, today);
-        } catch {
-          // ignore
-        }
+      try {
+        localStorage.setItem(doneKey, today);
+      } catch {
+        // ignore
       }
     };
 
@@ -723,6 +721,10 @@ export default function App() {
     let newRecord = candidate;
     let previous: MorningAttendanceRecord | undefined;
     setAttendanceRecords(prev => {
+      // تسجيل "عدم انصراف" يلغي سجل الانصراف التلقائي لنفس الموظف في نفس اليوم
+      if (candidate.status === 'no_checkout') {
+        prev = prev.filter(r => !(r.date === candidate.date && r.employeeId === candidate.employeeId && isAutoDepartureRecord(r)));
+      }
       const existing = findSameDayRecord(prev, candidate.date, candidate.employeeId, candidate.status);
       if (!existing) return [candidate, ...prev];
       previous = existing;
