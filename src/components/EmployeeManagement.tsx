@@ -19,7 +19,7 @@ interface EmployeeManagementProps {
   settings?: SchoolSettings;
   onAddEmployee: (employee: Omit<Employee, 'id' | 'joinedDate'>) => void;
   onUpdateEmployee: (employee: Employee) => void;
-  onDeleteEmployee: (employeeId: string) => void;
+  onDeleteEmployee: (employeeId: string, mode?: 'archive' | 'delete') => void;
   onViewSchedule: (employeeId: string) => void;
 }
 
@@ -1439,37 +1439,60 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
         </PrintPreviewModal>
       )}
 
-      {/* Delete Confirmation Modal */}
-      {employeeToDelete && (
+      {/* Delete Confirmation Modal: الأرشفة هي الخيار الافتراضي، والحذف لا يمس سجل الحضور */}
+      {employeeToDelete && (() => {
+        const emp = employees.find(e => e.id === employeeToDelete);
+        const recordsCount = attendanceRecords.filter(r => r.employeeId === employeeToDelete).length;
+        const alreadyInactive = emp?.status === 'inactive';
+        return (
         <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 text-center space-y-4 shadow-xl">
             <div className="w-16 h-16 bg-rose-50 rounded-full flex items-center justify-center mx-auto text-rose-600 mb-2">
               <Trash2 className="w-8 h-8" />
             </div>
-            <h3 className="text-lg font-bold text-slate-800">تأكيد الحذف</h3>
-            <p className="text-sm text-slate-600">
-              هل أنت متأكد من رغبتك في حذف هذا الموظف؟ لا يمكن التراجع عن هذا الإجراء بعد تنفيذه.
+            <h3 className="text-lg font-bold text-slate-800 dark:text-slate-100">إزالة الموظف{emp ? `: ${emp.name}` : ''}</h3>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+              {alreadyInactive
+                ? 'الموظف غير نشط حالياً. الحذف يزيل بطاقته وحصصه من الجدول فقط.'
+                : 'ننصح بنقله إلى «غير نشط»: يختفي من التسجيل اليومي ويبقى كل سجله محفوظاً، ويمكن إعادة تفعيله لاحقاً.'}
             </p>
-            <div className="flex gap-3 pt-4">
-              <button
-                onClick={() => setEmployeeToDelete(null)}
-                className="flex-1 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-xl transition-colors"
-              >
-                إلغاء
-              </button>
+            {recordsCount > 0 && (
+              <p className="text-xs text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 rounded-lg p-2">
+                سجل الحضور والتأخير لهذا الموظف ({recordsCount} سجل) يبقى محفوظاً في الحالتين.
+              </p>
+            )}
+            <div className="flex flex-col gap-2 pt-2">
+              {!alreadyInactive && (
+                <button
+                  onClick={() => {
+                    onDeleteEmployee(employeeToDelete, 'archive');
+                    setEmployeeToDelete(null);
+                  }}
+                  className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl transition-colors shadow-md"
+                >
+                  نقل إلى «غير نشط» (موصى به)
+                </button>
+              )}
               <button
                 onClick={() => {
-                  onDeleteEmployee(employeeToDelete);
+                  onDeleteEmployee(employeeToDelete, 'delete');
                   setEmployeeToDelete(null);
                 }}
-                className="flex-1 py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl transition-colors shadow-md"
+                className="w-full py-2.5 bg-rose-600 hover:bg-rose-500 text-white font-bold rounded-xl transition-colors"
               >
-                تأكيد الحذف
+                حذف البطاقة نهائياً
+              </button>
+              <button
+                onClick={() => setEmployeeToDelete(null)}
+                className="w-full py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold rounded-xl transition-colors"
+              >
+                إلغاء
               </button>
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
     </div>
   );
 };
