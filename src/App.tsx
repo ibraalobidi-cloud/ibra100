@@ -22,7 +22,8 @@ import { useSharedState } from './hooks/useSharedState';
 import { useAttendanceStore } from './hooks/useAttendanceStore';
 import { SaveErrorBanner } from './components/SaveErrorBanner';
 import { mergeSameDayRecords, findSameDayRecord, isAutoDepartureRecord, AUTO_DEPARTURE_REASON } from './utils/attendanceMerge';
-import { setDataOwnerId, resolveDataOwnerId } from './lib/dataOwner';
+import { setDataOwnerId, resolveDataOwnerId, getDataOwnerId } from './lib/dataOwner';
+import { compressLogo, LOGO_COMPRESS_THRESHOLD, SCHOOL_LOGO_MAX, APP_LOGO_MAX } from './utils/imageCompress';
 import { UiTheme, getStoredUiTheme, applyUiTheme } from './lib/uiTheme';
 import { useDateMode } from './lib/dateMode';
 import { auth, db } from './lib/firebase';
@@ -298,7 +299,7 @@ export default function App() {
   const [employees, setEmployees, employeesLoaded] = useSharedState<Employee[]>('employees', () => initialEmployees);
   const [classrooms, setClassrooms] = useSharedState<Classroom[]>('classrooms', () => initialClassrooms);
   const [timetableSlots, setTimetableSlots] = useSharedState<TimetableSlot[]>('timetableSlots', () => initialTimetable);
-  const [attendanceRecords, setAttendanceRecords, attendanceLoaded] = useAttendanceStore(() => initialAttendanceRecords);
+  const [attendanceRecords, setAttendanceRecords, attendanceLoaded, attendanceTrash] = useAttendanceStore(() => initialAttendanceRecords);
   const [substituteAssignments, setSubstituteAssignments] = useSharedState<SubstituteAssignment[]>('substituteAssignments', () => initialSubstituteAssignments);
   const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => initialSupervisionDuties);
   const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => initialDailySupervisionLogs);
@@ -317,6 +318,50 @@ export default function App() {
   const autoDepartureDeps = useRef({ settings, employees, academicEvents, userSession });
   autoDepartureDeps.current = { settings, employees, academicEvents, userSession };
   const dataReady = attendanceLoaded && employeesLoaded && settingsLoaded && academicEventsLoaded;
+
+  // ===== ضغط الشعارين المحفوظين (مرة واحدة) =====
+  // الشعاران محفوظان كصور كبيرة داخل الإعدادات ويُحمَّلان مع كل فتح للتطبيق.
+  // تُحفظ نسخة من الأصل أولاً في وثيقة منفصلة (logoOriginals) لا تُحمَّل مع التطبيق، ثم يُستبدل الشعار بنسخة مضغوطة.
+  const logoCompressionStarted = useRef(false);
+  useEffect(() => {
+    if (!canManageAttendance || !settingsLoaded || logoCompressionStarted.current) return;
+    const logo = settings.logoUrl || '';
+    const appLogo = settings.appLogoUrl || '';
+    const needsLogo = logo.startsWith('data:image/') && logo.length > LOGO_COMPRESS_THRESHOLD;
+    const needsApp = appLogo.startsWith('data:image/') && appLogo.length > LOGO_COMPRESS_THRESHOLD;
+    if (!needsLogo && !needsApp) return;
+    const uid = auth.currentUser?.uid;
+    if (!uid) return;
+    logoCompressionStarted.current = true;
+    const owner = getDataOwnerId() || uid;
+
+    (async () => {
+      try {
+        const originalsRef = doc(db, 'users', owner, 'school_data', 'logoOriginals');
+        const existing = await getDoc(originalsRef);
+        if (!existing.exists()) {
+          await setDoc(originalsRef, {
+            logoUrl: logo,
+            appLogoUrl: appLogo,
+            savedAt: new Date().toISOString(),
+          });
+        }
+        const [newLogo, newApp] = await Promise.all([
+          needsLogo ? compressLogo(logo, SCHOOL_LOGO_MAX) : Promise.resolve(logo),
+          needsApp ? compressLogo(appLogo, APP_LOGO_MAX) : Promise.resolve(appLogo),
+        ]);
+        if (newLogo === logo && newApp === appLogo) return;
+        setSettings(prev => ({
+          ...prev,
+          ...(prev.logoUrl === logo && newLogo !== logo ? { logoUrl: newLogo } : {}),
+          ...(prev.appLogoUrl === appLogo && newApp !== appLogo ? { appLogoUrl: newApp } : {}),
+        }));
+      } catch (err) {
+        // إن تعذّر حفظ النسخة الأصلية لا يُغيَّر الشعار
+        console.warn('Logo compression skipped:', err);
+      }
+    })();
+  }, [canManageAttendance, settingsLoaded, settings.logoUrl, settings.appLogoUrl]);
 
   useEffect(() => {
     if (!canManageAttendance || !dataReady) return;
@@ -1653,6 +1698,7 @@ export default function App() {
                 onAddMultipleSubstituteAssignments={handleAddMultipleSubstituteAssignments}
                 onUpdateSettings={setSettings}
                 onResolveDuplicates={canManageAttendance ? handleResolveDuplicateRecords : undefined}
+                trash={canManageAttendance ? attendanceTrash : undefined}
               />
             </motion.div>
           )}

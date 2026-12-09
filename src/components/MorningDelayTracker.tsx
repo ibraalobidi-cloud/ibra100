@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { 
   Timer, AlertCircle, CheckCheck, UserRoundCheck, CalendarRange, Filter, PlusCircle, 
   FileSpreadsheet, Search, ShieldAlert, Check, X, FileText, Printer, UserRoundX, AlertTriangle, LogOut,
-  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare, Clock, PhoneCall
+  Sparkles, Scale, BookOpen, UserRoundPlus, MessageSquare, Clock, PhoneCall, Trash2
 } from 'lucide-react';
 import { 
   MorningAttendanceRecord, 
@@ -27,6 +27,8 @@ import { EmployeeSearchSelect, sortEmployeesByName } from './EmployeeSearchSelec
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
 import { DuplicateRecordsModal } from './DuplicateRecordsModal';
+import { TrashModal } from './TrashModal';
+import type { TrashItem } from '../hooks/useAttendanceStore';
 import { findDuplicateGroups, findSameDayRecord, AUTO_DEPARTURE_REASON } from '../utils/attendanceMerge';
 import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
 import {
@@ -53,6 +55,7 @@ interface MorningDelayTrackerProps {
   onAddMultipleSubstituteAssignments?: (assignments: Omit<SubstituteAssignment, 'id' | 'createdAt'>[]) => void;
   onUpdateSettings?: (settings: SchoolSettings) => void;
   onResolveDuplicates?: (resolutions: { kept: MorningAttendanceRecord; removeIds: string[] }[]) => void;
+  trash?: { items: TrashItem[]; restore: (ids: string[]) => void; deletePermanently: (ids: string[]) => void };
 }
 
 export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
@@ -69,6 +72,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   onAddMultipleSubstituteAssignments,
   onUpdateSettings,
   onResolveDuplicates,
+  trash,
 }) => {
   const todayStr = new Date().toISOString().split('T')[0];
   const [selectedDate, setSelectedDate] = useState<string>(todayStr);
@@ -95,6 +99,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   // موظفون لديهم أكثر من سجل في نفس اليوم (للمراجعة اليدوية، بلا حذف تلقائي)
   const duplicateGroups = useMemo(() => findDuplicateGroups(attendanceRecords), [attendanceRecords]);
   const [isDuplicatesOpen, setIsDuplicatesOpen] = useState(false);
+  const [isTrashOpen, setIsTrashOpen] = useState(false);
 
   // period: 'all' عندما يُبنى الخطاب على التأخير التراكمي (كامل السجل)
   const openFormalNotice = (empId?: string, type?: 'warning' | 'deduction' | 'general' | 'no_checkout', period?: 'month' | 'all') => {
@@ -558,8 +563,27 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               <Printer className="w-4 h-4 text-amber-300" />
               <span>طباعة السجل (PDF)</span>
             </button>
+
+            {trash && (
+              <button
+                onClick={() => setIsTrashOpen(true)}
+                className="h-9 px-3 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-xl font-semibold text-xs flex items-center gap-1.5 border border-slate-200 dark:border-slate-700"
+                title="سجلات محذوفة يمكن استرجاعها خلال 30 يوماً"
+              >
+                <Trash2 className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                <span>سلة المحذوفات{trash.items.length > 0 ? ` (${trash.items.length})` : ''}</span>
+              </button>
+            )}
           </div>
         </div>
+        {isTrashOpen && trash && (
+          <TrashModal
+            items={trash.items}
+            onClose={() => setIsTrashOpen(false)}
+            onRestore={trash.restore}
+            onDeletePermanently={trash.deletePermanently}
+          />
+        )}
 
         <div className="p-5 sm:p-6 space-y-4">
         {/* تنبيه السجلات المكررة لنفس الموظف في نفس اليوم */}
@@ -1254,7 +1278,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <button
                           onClick={() => onDeleteRecord(record.id)}
                           className="p-1 hover:bg-rose-100 rounded text-rose-600"
-                          title="حذف"
+                          title={trash ? 'حذف (يُنقل إلى سلة المحذوفات)' : 'حذف'}
                         >
                           <X className="w-4 h-4" />
                         </button>

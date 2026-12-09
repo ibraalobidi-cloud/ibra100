@@ -8,6 +8,7 @@ import { playAlertChime } from '../utils/notificationService';
 import { PWAInstallButton } from './PWAInstallButton';
 import { useDateMode, setDateMode, DATE_MODE_LABELS, DateMode } from '../lib/dateMode';
 import { getDualDateString } from '../utils/helpers';
+import { compressLogo, SCHOOL_LOGO_MAX, APP_LOGO_MAX } from '../utils/imageCompress';
 
 interface SettingsModalProps {
   settings: SchoolSettings;
@@ -46,32 +47,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [restoreConfirmData, setRestoreConfirmData] = useState<{parsed: any, msg: string} | null>(null);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
 
-  // تصغير صورة شعار التطبيق قبل حفظها حتى لا تكبر بيانات الإعدادات
-  const handleAppLogoUpload = (file: File) => {
+  // ضغط الشعار قبل حفظه حتى لا تكبر بيانات الإعدادات (تُحمَّل مع كل فتح للتطبيق)
+  const handleLogoUpload = (file: File, field: 'logoUrl' | 'appLogoUrl') => {
     const reader = new FileReader();
-    reader.onload = (event) => {
+    reader.onload = async (event) => {
       const src = event.target?.result as string;
       if (!src) return;
-      const img = new Image();
-      img.onload = () => {
-        const max = 160;
-        const scale = Math.min(1, max / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          setFormData(prev => ({ ...prev, appLogoUrl: src }));
-          return;
-        }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        setFormData(prev => ({ ...prev, appLogoUrl: canvas.toDataURL('image/png') }));
-      };
-      img.onerror = () => setFormData(prev => ({ ...prev, appLogoUrl: src }));
-      img.src = src;
+      const compressed = await compressLogo(src, field === 'logoUrl' ? SCHOOL_LOGO_MAX : APP_LOGO_MAX);
+      setFormData(prev => ({ ...prev, [field]: compressed }));
     };
     reader.readAsDataURL(file);
   };
+  const handleAppLogoUpload = (file: File) => handleLogoUpload(file, 'appLogoUrl');
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -184,15 +171,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 className="hidden"
                 onChange={(e) => {
                   const file = e.target.files?.[0];
-                  if (file) {
-                    const reader = new FileReader();
-                    reader.onload = (event) => {
-                      if (event.target?.result) {
-                        setFormData({ ...formData, logoUrl: event.target.result as string });
-                      }
-                    };
-                    reader.readAsDataURL(file);
-                  }
+                  if (file) handleLogoUpload(file, 'logoUrl');
                 }}
               />
             </label>
