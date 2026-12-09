@@ -10,6 +10,13 @@ export type RecordKind = 'attendance' | 'checkout';
 export const recordKind = (status: AttendanceStatus | string | undefined): RecordKind =>
   status === 'no_checkout' ? 'checkout' : 'attendance';
 
+/** نص سجل الانصراف التلقائي اليومي */
+export const AUTO_DEPARTURE_REASON = 'انصراف تلقائي معتمد بنهاية الدوام';
+
+/** سجل أنشأه الانصراف التلقائي ولم يُعدَّل: حضور منتظم بلا تأخير */
+export const isAutoDepartureRecord = (r: MorningAttendanceRecord) =>
+  r.status === 'on_time' && (r.delayMinutes || 0) === 0 && r.reasonDetails === AUTO_DEPARTURE_REASON;
+
 /** سجل "انصراف تلقائي" عادي: حضور منتظم بلا تأخير */
 const isPlainOnTime = (r: MorningAttendanceRecord) => r.status === 'on_time' && (r.delayMinutes || 0) === 0;
 

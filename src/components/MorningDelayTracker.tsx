@@ -27,7 +27,7 @@ import { EmployeeSearchSelect, sortEmployeesByName } from './EmployeeSearchSelec
 import { FormalNoticeModal } from './FormalNoticeModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
 import { DuplicateRecordsModal } from './DuplicateRecordsModal';
-import { findDuplicateGroups, findSameDayRecord } from '../utils/attendanceMerge';
+import { findDuplicateGroups, findSameDayRecord, AUTO_DEPARTURE_REASON } from '../utils/attendanceMerge';
 import { executeSmartOneClickSubstitution } from '../utils/smartSubstitutionService';
 import {
   BarChart,
@@ -228,11 +228,13 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
   const noCheckoutTodayCount = selectedDateRecords.filter(r => r.status === 'no_checkout' || r.hasNoCheckout).length;
 
   // Count unrecorded checkouts today (employees without checkout time and not absent)
+  // (من سُجِّل عليه "عدم انصراف" لا يُحسب هنا لأنه مستثنى من الانصراف التلقائي)
   const unrecordedTodayEmployees = employees.filter(emp => {
-    const rec = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
-    if (!rec) return true;
-    if (rec.status === 'absent') return false;
-    return rec.status === 'no_checkout' || !rec.departureTime || rec.departureTime.trim() === '';
+    if (emp.status === 'inactive') return false;
+    const mine = attendanceRecords.filter(r => r.date === selectedDate && r.employeeId === emp.id);
+    if (mine.length === 0) return true;
+    if (mine.some(r => r.status === 'no_checkout' || r.status === 'absent')) return false;
+    return mine.some(r => !r.departureTime || r.departureTime.trim() === '');
   });
   const unrecordedDeparturesTodayCount = unrecordedTodayEmployees.length;
 
@@ -306,15 +308,17 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
     let updatedCount = 0;
 
     employees.filter(emp => emp.status !== 'inactive').forEach(emp => {
+      // من سُجِّل عليه "عدم انصراف" لا يُسجَّل له انصراف
+      if (attendanceRecords.some(r => r.date === selectedDate && r.employeeId === emp.id && r.status === 'no_checkout')) return;
       const existing = attendanceRecords.find(r => r.date === selectedDate && r.employeeId === emp.id);
       if (existing) {
-        if (existing.status !== 'absent' && (!existing.departureTime || existing.status === 'no_checkout')) {
+        if (existing.status !== 'absent' && !existing.departureTime) {
           handleQuickRegister(
             emp,
             existing.arrivalTime || (settings.morningStartTime || '07:00'),
             existing.status,
             existing.reasonCategory,
-            existing.reasonDetails || 'انصراف تلقائي معتمد بنهاية الدوام',
+            existing.reasonDetails || AUTO_DEPARTURE_REASON,
             existing.isApproved,
             defaultDep
           );
@@ -328,7 +332,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
           settings.morningStartTime || '07:00',
           'on_time',
           'other',
-          'انصراف تلقائي معتمد بنهاية الدوام',
+          AUTO_DEPARTURE_REASON,
           true,
           defaultDep
         );
