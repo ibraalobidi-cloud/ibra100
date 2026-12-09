@@ -258,3 +258,12 @@ export const splitSubjectsByRole = (
     admin: uniq.filter(x => !teachingSet.has(x)).sort(sortAr),
   };
 };
+
+/** تحويل الوقت من نظام 24 ساعة إلى 12 ساعة مع ص/م (مثل 13:15 ← 01:15 م) */
+export function to12h(t?: string): string {
+  if (!t) return '';
+  const [hh, mm] = t.split(':').map(Number);
+  if (isNaN(hh) || isNaN(mm)) return t;
+  const h12 = hh % 12 === 0 ? 12 : hh % 12;
+  return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${hh >= 12 ? 'م' : 'ص'}`;
+}

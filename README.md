@@ -1,20 +1,31 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://ai.google.dev/static/site-assets/images/share-ais-513315318.png" />
-</div>
+# نظام إدارة المدرسة الذكي
 
-# Run and deploy your AI Studio app
+تطبيق ويب لإدارة الموظفين والمعلمين، الجدول الدراسي، حصص الانتظار، المناوبة،
+ومتابعة الحضور والتأخير وعدم الانصراف وخطابات لفت النظر والحسم.
 
-This contains everything you need to run your app locally.
+- الموقع: https://ibra11.vercel.app
+- البناء: React + Vite + Tailwind، والبيانات في Firebase (Firestore + Authentication).
+- النشر: Vercel تلقائياً عند الدمج في الفرع `main`.
 
-View your app in AI Studio: https://ai.studio/apps/dfd326bb-9a0b-41bd-9a6b-24c504409660
+## التشغيل محلياً
 
-## Run Locally
+```bash
+npm install
+npm run dev
+```
 
-**Prerequisites:**  Node.js
+إعدادات Firebase تُقرأ من متغيرات `VITE_FIREBASE_*` (انظر `.env.example`)،
+وإن لم تُحدَّد يُستخدم الملف `firebase-applet-config.json`.
 
+## أين تُحفظ البيانات
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+كل حساب يعمل على بيانات "صاحب البيانات" تحت `users/{ownerId}/school_data/`:
+
+- وثيقة لكل نوع بيانات (`employees`، `settings`، `issuedNotices`، …) في الحقل `data`.
+- سجل الحضور والتأخير مقسَّم إلى وثائق `attendance_YYYY-MM_N` (ربع شهر لكل وثيقة)
+  لتجنب حد 1 ميغابايت للوثيقة. الوثيقة القديمة `attendanceRecords` محفوظة كنسخة احتياطية.
+
+## قواعد الأمان
+
+ملف `firestore.rules` هو المرجع. لا يُنشر تلقائياً مع Vercel:
+يجب نسخه ونشره يدوياً من Firebase Console ← Firestore ← Rules.

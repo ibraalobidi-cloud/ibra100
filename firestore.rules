@@ -151,11 +151,9 @@ service cloud.firestore {
       }
     }
 
-    match /school_data/{docId} {
-      allow read: if isSignedIn();
-      // Only admins/staff can update the shared settings and lists. Teachers can only view.
-      allow write: if isSchoolStaff() && incoming().keys().hasAny(['data']);
-    }
+    // ملاحظة: المسار القديم العام /school_data/{docId} أُغلق عمداً.
+    // التطبيق لا يستخدمه، وكان يسمح لأي حساب مسجّل بقراءة بياناته القديمة.
+    // البيانات القديمة فيه لم تُحذف، فقط أصبحت غير قابلة للقراءة أو الكتابة (القاعدة العامة أعلاه تمنع كل ما لم يُذكر).
 
     match /test/{docId} {
       allow read: if isSignedIn();

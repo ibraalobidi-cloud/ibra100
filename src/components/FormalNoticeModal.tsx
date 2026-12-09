@@ -7,7 +7,7 @@ import { Employee, SchoolSettings, MorningAttendanceRecord, IssuedNotice } from 
 import { useSharedState } from '../hooks/useSharedState';
 import { getDeductedRecordIds } from '../utils/lateness';
 import { auth } from '../lib/firebase';
-import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS } from '../utils/helpers';
+import { formatMinutes, getDualDateString, getHijriDateNumeric, getGregorianDateNumeric, ROLE_LABELS, to12h } from '../utils/helpers';
 import { openStyledPrintWindow } from '../utils/printService';
 
 interface FormalNoticeModalProps {
@@ -805,7 +805,7 @@ ${finalDirective}
                             <tr key={r.id}>
                               <td className="p-2 text-center font-mono font-bold text-slate-500">{idx + 1}</td>
                               <td className="p-2 font-mono font-bold text-slate-800">{getDualDateString(r.date)}</td>
-                              <td className="p-2 text-center font-mono text-slate-700">{r.arrivalTime} ص</td>
+                              <td className="p-2 text-center font-mono text-slate-700">{to12h(r.arrivalTime)}</td>
                               <td className="p-2 text-center font-mono font-bold text-slate-900">{r.delayMinutes} دقيقة</td>
                               <td className="p-2 text-slate-600 truncate max-w-xs">{r.reasonDetails || '-'}</td>
                             </tr>

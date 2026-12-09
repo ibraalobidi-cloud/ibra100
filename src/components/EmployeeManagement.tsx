@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { Employee, EmployeeRole, TimetableSlot, MorningAttendanceRecord, SchoolSettings, IssuedNotice, IssuedNoticeType, ISSUED_NOTICE_LABELS } from '../types';
 import { useSharedState } from '../hooks/useSharedState';
-import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole, splitSubjectsByRole } from '../utils/helpers';
+import { ROLE_LABELS, STATUS_LABELS, exportToCSV, formatMinutes, isTeacherRole, splitSubjectsByRole, to12h } from '../utils/helpers';
 import { parseNoorData, getNoorSampleCSV, NoorImportResult } from '../utils/noorImporter';
 import { triggerPrint } from '../utils/printService';
 import { getLocalDateISO, getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
@@ -1122,7 +1122,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                           <span className="text-slate-500 mx-2">وقت الوصول: {record.arrivalTime}</span>
                           {record.departureTime && (
                             <span className="text-slate-500 ml-2">
-                              الانصراف: {record.departureTime} م {record.status === 'no_checkout' ? '(تلقائي)' : ''}
+                              الانصراف: {to12h(record.departureTime)} {record.status === 'no_checkout' ? '(تلقائي)' : ''}
                             </span>
                           )}
                           {record.reasonDetails && (
@@ -1426,7 +1426,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
                     <td className="p-2 border border-slate-200">{record.arrivalTime}</td>
                     <td className="p-2 border border-slate-200">
                       {record.departureTime 
-                        ? `${record.departureTime} م ${record.status === 'no_checkout' ? '(تلقائي)' : ''}`
+                        ? `${to12h(record.departureTime)} ${record.status === 'no_checkout' ? '(تلقائي)' : ''}`
                         : (record.status === 'no_checkout' ? 'لم يسجل' : '-')}
                     </td>
                     <td className="p-2 border border-slate-200 font-bold text-amber-700">{formatMinutes(record.delayMinutes)}</td>

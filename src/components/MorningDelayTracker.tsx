@@ -18,7 +18,7 @@ import {
 } from '../types';
 import { useSharedState } from '../hooks/useSharedState';
 import { getPendingNotices } from '../utils/lateness';
-import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP } from '../utils/helpers';
+import { REASON_LABELS, STATUS_LABELS, calculateDelayMinutes, formatMinutes, exportToCSV, getDualDateString, isTeacherRole, DAYS_MAP, to12h } from '../utils/helpers';
 import { triggerPrint, openStyledPrintWindow } from '../utils/printService';
 import { getLateEmployeesOnDate, openSmsComposer, buildLateTodaySmsBody } from '../utils/sms';
 import { PrintPreviewModal } from './PrintPreviewModal';
@@ -336,7 +336,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       }
     });
 
-    setAutoDepartureSuccessMsg(`تم بنجاح تطبيق وقت الانصراف التلقائي (${defaultDep} م) على ${updatedCount} موظف لم يسجلوا انصراف. يمكنك تعديل وقت أي موظف في أي وقت.`);
+    setAutoDepartureSuccessMsg(`تم بنجاح تطبيق وقت الانصراف التلقائي (${to12h(defaultDep)}) على ${updatedCount} موظف لم يسجلوا انصراف. يمكنك تعديل وقت أي موظف في أي وقت.`);
     setTimeout(() => {
       setAutoDepartureSuccessMsg(null);
     }, 5000);
@@ -433,8 +433,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       'وقت الدوام المعتمد': r.scheduledTime,
       'وقت الوصول الفعلي': r.arrivalTime,
       'وقت الانصراف': r.departureTime 
-        ? `${r.departureTime} م ${r.status === 'no_checkout' ? '(تلقائي)' : ''}` 
-        : (r.status === 'no_checkout' ? `لم يسجل (تلقائي ${settings.defaultDepartureTime || '13:00'} م)` : '-'),
+        ? `${to12h(r.departureTime)} ${r.status === 'no_checkout' ? '(تلقائي)' : ''}`.trim()
+        : (r.status === 'no_checkout' ? `لم يسجل (تلقائي ${to12h(settings.defaultDepartureTime || '13:00')})` : '-'),
       'دقائق التأخير': r.delayMinutes,
       'الحالة': STATUS_LABELS[r.status]?.label || r.status,
       'سبب التأخير': REASON_LABELS[r.reasonCategory] || r.reasonCategory,
@@ -816,7 +816,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">
-                  الوقت التلقائي المعتمد: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{settings.defaultDepartureTime || '13:00'} م (01:00 م)</strong>
+                  الوقت التلقائي المعتمد: <strong className="text-emerald-700 dark:text-emerald-400 font-mono font-bold">{to12h(settings.defaultDepartureTime || '13:00')}</strong>
                 </p>
               </div>
             </div>
@@ -872,7 +872,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
               title="تطبيق وقت الانصراف التلقائي على جميع من لم يسجل انصراف اليوم دفعة واحدة"
             >
               <Clock className="w-3.5 h-3.5 text-white" />
-              <span>تطبيق {settings.defaultDepartureTime || '13:00'} م لغير المنصرفين ({unrecordedDeparturesTodayCount})</span>
+              <span>تطبيق {to12h(settings.defaultDepartureTime || '13:00')} لغير المنصرفين ({unrecordedDeparturesTodayCount})</span>
             </button>
           </div>
         </div>
@@ -980,7 +980,7 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                           }}
                           placeholder={settings.defaultDepartureTime || '13:00'}
                           className="font-bold text-slate-900 bg-transparent focus:outline-none w-20"
-                          title="وقت الانصراف (الافتراضي 01:00 م قابل للتعديل)"
+                          title={`وقت الانصراف (الافتراضي ${to12h(settings.defaultDepartureTime || '13:00')} قابل للتعديل)`}
                         />
                         {/* Quick 1-click apply default departure time */}
                         {(!record?.departureTime || record?.status === 'no_checkout') && (
@@ -1205,11 +1205,11 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
                         <span>{STATUS_LABELS[record.status]?.label || record.status}</span>
                       </span>
                     </td>
-                    <td className="p-3 font-mono text-slate-700">{record.arrivalTime} ص</td>
+                    <td className="p-3 font-mono text-slate-700">{to12h(record.arrivalTime)}</td>
                     <td className="p-3 font-mono text-slate-700">
                       {record.departureTime ? (
                         <div className="flex items-center gap-1.5">
-                          <span className="font-bold">{record.departureTime} م</span>
+                          <span className="font-bold">{to12h(record.departureTime)}</span>
                           {record.status === 'no_checkout' && (
                             <span className="text-[10px] bg-purple-100 text-purple-700 px-1.5 py-0.5 rounded font-sans font-bold">
                               تلقائي

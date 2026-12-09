@@ -294,19 +294,110 @@ export default function App() {
   }, [isDarkMode]);
 
   // Persistent States - strictly isolated per user account via useSharedState
-  const [settings, setSettings] = useSharedState<SchoolSettings>('settings', () => initialSettings);
-  const [employees, setEmployees] = useSharedState<Employee[]>('employees', () => initialEmployees);
+  const [settings, setSettings, settingsLoaded] = useSharedState<SchoolSettings>('settings', () => initialSettings);
+  const [employees, setEmployees, employeesLoaded] = useSharedState<Employee[]>('employees', () => initialEmployees);
   const [classrooms, setClassrooms] = useSharedState<Classroom[]>('classrooms', () => initialClassrooms);
   const [timetableSlots, setTimetableSlots] = useSharedState<TimetableSlot[]>('timetableSlots', () => initialTimetable);
-  const [attendanceRecords, setAttendanceRecords] = useAttendanceStore(() => initialAttendanceRecords);
+  const [attendanceRecords, setAttendanceRecords, attendanceLoaded] = useAttendanceStore(() => initialAttendanceRecords);
   const [substituteAssignments, setSubstituteAssignments] = useSharedState<SubstituteAssignment[]>('substituteAssignments', () => initialSubstituteAssignments);
   const [supervisionDuties, setSupervisionDuties] = useSharedState<SupervisionDuty[]>('supervisionDuties', () => initialSupervisionDuties);
   const [supervisionLogs, setSupervisionLogs] = useSharedState<DailySupervisionLog[]>('supervisionLogs', () => initialDailySupervisionLogs);
-  const [academicEvents, setAcademicEvents] = useSharedState<AcademicEvent[]>('academicEvents', () => initialAcademicEvents);
+  const [academicEvents, setAcademicEvents, academicEventsLoaded] = useSharedState<AcademicEvent[]>('academicEvents', () => initialAcademicEvents);
   const [issuedNotices] = useSharedState<IssuedNotice[]>('issuedNotices', () => []);
 
   // ===== تنبيه تجاوز حدود التأخير (3 ساعات لفت نظر / 7 ساعات حسم) =====
   const canManageAttendance = !!userSession && userSession.role !== 'teacher';
+
+  // ===== الانصراف التلقائي اليومي =====
+  // بعد وقت الانصراف المعتمد في أيام الدوام (الأحد - الخميس) يُسجَّل الانصراف تلقائياً، بدون مخالفة،
+  // لكل موظف نشط لم يُسجَّل له شيء اليوم، ويُكمَل وقت الانصراف الفارغ في سجلات اليوم.
+  // لا يعمل: في الإجازات المسجلة في التقويم، أو في يوم لم يُسجَّل فيه أي حضور أو تأخير (قد يكون يوم تعطيل).
+  // "عدم الانصراف" لا يُسجَّل تلقائياً أبداً؛ يبقى يدوياً لمن يحدده المستخدم.
+  const autoDepartureDeps = useRef({ settings, employees, academicEvents, userSession });
+  autoDepartureDeps.current = { settings, employees, academicEvents, userSession };
+  const dataReady = attendanceLoaded && employeesLoaded && settingsLoaded && academicEventsLoaded;
+
+  useEffect(() => {
+    if (!canManageAttendance || !dataReady) return;
+
+    const run = () => {
+      const { settings: st, employees: emps, academicEvents: events, userSession: session } = autoDepartureDeps.current;
+      if (st.autoApplyDefaultDeparture === false) return;
+
+      const now = new Date();
+      if (now.getDay() > 4) return; // الجمعة والسبت
+      const pad = (n: number) => String(n).padStart(2, '0');
+      const departure = st.defaultDepartureTime || '13:00';
+      if (`${pad(now.getHours())}:${pad(now.getMinutes())}` < departure) return;
+
+      const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+      const isHoliday = (events || []).some(
+        e => e && e.type === 'holiday' && e.startDate <= today && (e.endDate || e.startDate) >= today
+      );
+      if (isHoliday) return;
+
+      const owner = session?.dataOwnerId || session?.userId || 'me';
+      const doneKey = `school_auto_departure_done_${owner}`;
+      try {
+        if (localStorage.getItem(doneKey) === today) return;
+      } catch {
+        // ignore
+      }
+
+      let workingDay = false;
+      setAttendanceRecords(prev => {
+        const todays = prev.filter(r => r && r.date === today);
+        if (todays.length === 0) return prev;
+        workingDay = true;
+
+        const scheduled = st.morningStartTime || '07:00';
+        const additions: MorningAttendanceRecord[] = [];
+        const fills = new Map<string, MorningAttendanceRecord>();
+
+        emps.filter(e => e && e.status !== 'inactive').forEach((emp, idx) => {
+          const mine = todays.filter(r => r.employeeId === emp.id);
+          if (mine.length === 0) {
+            additions.push({
+              id: `att-${Date.now()}-auto${idx}-${Math.random().toString(36).substring(2, 6)}`,
+              date: today,
+              employeeId: emp.id,
+              employeeName: emp.name,
+              arrivalTime: scheduled,
+              departureTime: departure,
+              scheduledTime: scheduled,
+              status: 'on_time',
+              delayMinutes: 0,
+              reasonCategory: 'other',
+              reasonDetails: 'انصراف تلقائي معتمد بنهاية الدوام',
+              isApproved: true,
+              hasNoCheckout: false,
+            });
+            return;
+          }
+          mine.forEach(r => {
+            if (r.status !== 'absent' && !r.departureTime) {
+              fills.set(r.id, { ...r, departureTime: departure });
+            }
+          });
+        });
+
+        if (additions.length === 0 && fills.size === 0) return prev;
+        return [...additions, ...prev.map(r => fills.get(r.id) || r)];
+      });
+
+      if (workingDay) {
+        try {
+          localStorage.setItem(doneKey, today);
+        } catch {
+          // ignore
+        }
+      }
+    };
+
+    run();
+    const timer = setInterval(run, 60 * 1000);
+    return () => clearInterval(timer);
+  }, [canManageAttendance, dataReady]);
   const pendingNoticesCount = useMemo(
     () => (canManageAttendance ? getPendingNotices(employees, attendanceRecords, issuedNotices).length : 0),
     [canManageAttendance, employees, attendanceRecords, issuedNotices]
@@ -630,22 +721,34 @@ export default function App() {
     // سجل واحد من كل نوع (حضور / عدم انصراف) لكل موظف في اليوم:
     // إن وُجد سجل من نفس النوع لنفس اليوم يُدمج معه بدلاً من إنشاء سجل مكرر
     let newRecord = candidate;
+    let previous: MorningAttendanceRecord | undefined;
     setAttendanceRecords(prev => {
       const existing = findSameDayRecord(prev, candidate.date, candidate.employeeId, candidate.status);
       if (!existing) return [candidate, ...prev];
+      previous = existing;
       newRecord = mergeSameDayRecords(existing, candidate);
       return prev.map(r => (r.id === existing.id ? newRecord : r));
     });
-    triggerAbsentTeacherAlertIfNeeded(newRecord);
-    triggerLateAttendanceAlertIfNeeded(newRecord);
-    autoGeneratePendingSubstitutes(newRecord);
+    triggerAttendanceAlertsIfChanged(previous, newRecord);
+  };
+
+  // التنبيهات تُرسل فقط عند تغيّر الحالة أو زيادة التأخير،
+  // فلا يتكرر تنبيه التأخير عند تعديل وقت الانصراف أو تطبيق الانصراف التلقائي
+  const triggerAttendanceAlertsIfChanged = (previous: MorningAttendanceRecord | undefined, record: MorningAttendanceRecord) => {
+    const statusChanged = !previous || previous.status !== record.status;
+    const delayIncreased = !previous || (record.delayMinutes || 0) > (previous.delayMinutes || 0);
+    if (statusChanged) triggerAbsentTeacherAlertIfNeeded(record);
+    if (statusChanged || delayIncreased) triggerLateAttendanceAlertIfNeeded(record);
+    autoGeneratePendingSubstitutes(record);
   };
 
   const handleUpdateAttendanceRecord = (updatedRecord: MorningAttendanceRecord) => {
-    setAttendanceRecords(prev => prev.map(r => r.id === updatedRecord.id ? updatedRecord : r));
-    triggerAbsentTeacherAlertIfNeeded(updatedRecord);
-    triggerLateAttendanceAlertIfNeeded(updatedRecord);
-    autoGeneratePendingSubstitutes(updatedRecord);
+    let previous: MorningAttendanceRecord | undefined;
+    setAttendanceRecords(prev => {
+      previous = prev.find(r => r.id === updatedRecord.id);
+      return prev.map(r => r.id === updatedRecord.id ? updatedRecord : r);
+    });
+    triggerAttendanceAlertsIfChanged(previous, updatedRecord);
   };
 
   // معالجة السجلات المكررة (يختارها المستخدم من نافذة المراجعة)
