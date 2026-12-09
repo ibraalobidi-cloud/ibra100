@@ -26,7 +26,24 @@ type RecordsMap = Record<string, MorningAttendanceRecord>;
 interface BucketDoc {
   records: RecordsMap;
   tombstones: Record<string, unknown>;
+  trash: Record<string, TrashEntry>;
 }
+
+/** سجل محذوف في سلة المحذوفات (يبقى 30 يوماً ويمكن استرجاعه) */
+export interface TrashEntry {
+  record: MorningAttendanceRecord;
+  deletedAt: string;
+  deletedBy?: string;
+}
+
+export interface TrashItem extends TrashEntry {
+  id: string;
+  bucketId: string;
+  daysLeft: number;
+}
+
+export const TRASH_RETENTION_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 interface LegacyDoc {
   records: MorningAttendanceRecord[];
@@ -75,7 +92,25 @@ const buildView = (buckets: Map<string, BucketDoc>, legacy: LegacyDoc | null) =>
     }
   }
   const all = [...byId.values(), ...legacyMissing];
-  return { records: sortRecords(all), legacyMissing };
+  // سلة المحذوفات: ما لم يُسترجع بعد ولم تمضِ عليه 30 يوماً
+  const trash: TrashItem[] = [];
+  const expired: { bucketId: string; id: string }[] = [];
+  const now = Date.now();
+  buckets.forEach((b, bucketId) => {
+    Object.entries(b.trash || {}).forEach(([id, entry]) => {
+      if (!entry || !entry.record || byId.has(id)) return;
+      const age = now - (Date.parse(entry.deletedAt) || now);
+      const daysLeft = Math.ceil((TRASH_RETENTION_DAYS * DAY_MS - age) / DAY_MS);
+      if (daysLeft <= 0) {
+        expired.push({ bucketId, id });
+        return;
+      }
+      trash.push({ ...entry, record: { ...entry.record, id }, id, bucketId, daysLeft });
+    });
+  });
+  trash.sort((a, b) => (a.deletedAt < b.deletedAt ? 1 : -1));
+
+  return { records: sortRecords(all), legacyMissing, trash, expired };
 };
 
 export function useAttendanceStore(getInitialValue: () => MorningAttendanceRecord[]) {
@@ -95,6 +130,7 @@ export function useAttendanceStore(getInitialValue: () => MorningAttendanceRecor
     return getInitialValue();
   });
   const [isLoaded, setIsLoaded] = useState(false);
+  const [trash, setTrash] = useState<TrashItem[]>([]);
 
   const currentRef = useRef<MorningAttendanceRecord[]>(state);
   const storageIdRef = useRef<string | null>(null);
@@ -146,9 +182,12 @@ export function useAttendanceStore(getInitialValue: () => MorningAttendanceRecor
       const publish = () => {
         if (!bucketsReady || !legacyReady) return;
         if (storageIdRef.current !== storageId) return;
-        const { records, legacyMissing } = buildView(buckets, legacy);
+        const { records, legacyMissing, trash: trashItems, expired } = buildView(buckets, legacy);
         currentRef.current = records;
         setState(records);
+        setTrash(trashItems);
+        // إزالة ما مضى عليه أكثر من 30 يوماً في السلة (الفشل هنا لا يضر: يبقى مخفياً)
+        if (expired.length > 0) purgeTrash(storageId, expired).catch(() => {});
         setIsLoaded(true);
         try {
           localStorage.setItem(cacheKey, JSON.stringify(records));
@@ -183,6 +222,7 @@ export function useAttendanceStore(getInitialValue: () => MorningAttendanceRecor
             buckets.set(d.id, {
               records: (data.records as RecordsMap) || {},
               tombstones: (data.tombstones as Record<string, unknown>) || {},
+              trash: (data.trash as Record<string, TrashEntry>) || {},
             });
           });
           bucketsReady = true;
@@ -244,7 +284,45 @@ export function useAttendanceStore(getInitialValue: () => MorningAttendanceRecor
     persistDiff(storageId, prev, next);
   };
 
-  return [state, setRecords, isLoaded] as const;
+  /** استرجاع سجلات من السلة إلى السجل */
+  const restoreFromTrash = (ids: string[]) => {
+    const wanted = new Set(ids);
+    const items = trash.filter(t => wanted.has(t.id));
+    if (items.length === 0) return;
+    setRecords(prev => {
+      const existing = new Set(prev.map(r => r.id));
+      return [...items.filter(t => !existing.has(t.id)).map(t => t.record), ...prev];
+    });
+  };
+
+  /** حذف نهائي من السلة */
+  const deleteFromTrash = (ids: string[]) => {
+    const storageId = storageIdRef.current;
+    if (!storageId) return;
+    const wanted = new Set(ids);
+    const items = trash.filter(t => wanted.has(t.id)).map(t => ({ bucketId: t.bucketId, id: t.id }));
+    setTrash(prev => prev.filter(t => !wanted.has(t.id)));
+    purgeTrash(storageId, items)
+      .then(() => clearSaveError(STORE_KEY))
+      .catch(err => reportSaveError(STORE_KEY, err));
+  };
+
+  const trashApi = { items: trash, restore: restoreFromTrash, deletePermanently: deleteFromTrash };
+
+  return [state, setRecords, isLoaded, trashApi] as const;
+}
+
+async function purgeTrash(storageId: string, items: { bucketId: string; id: string }[]) {
+  const grouped = new Map<string, Record<string, unknown>>();
+  items.forEach(({ bucketId, id }) => {
+    if (!grouped.has(bucketId)) grouped.set(bucketId, {});
+    grouped.get(bucketId)![id] = deleteField();
+  });
+  const batch = writeBatch(db);
+  grouped.forEach((trashFields, bucketId) => {
+    batch.set(doc(db, 'users', storageId, 'school_data', bucketId), { trash: trashFields }, { merge: true });
+  });
+  await batch.commit();
 }
 
 /** كتابة السجلات التي تغيّرت فقط، كلٌّ في جزئه */
@@ -253,11 +331,16 @@ function persistDiff(storageId: string, prev: MorningAttendanceRecord[], next: M
   prev.forEach(r => r && r.id && prevById.set(r.id, r));
   const nextIds = new Set<string>();
 
-  const updates = new Map<string, { records: Record<string, unknown>; tombstones: Record<string, unknown> }>();
+  const updates = new Map<
+    string,
+    { records: Record<string, unknown>; tombstones: Record<string, unknown>; trash: Record<string, unknown> }
+  >();
+  const deletedBy = auth.currentUser?.email || auth.currentUser?.displayName || undefined;
+  const deletedAt = new Date().toISOString();
   const bucket = (id: string) => {
     let u = updates.get(id);
     if (!u) {
-      u = { records: {}, tombstones: {} };
+      u = { records: {}, tombstones: {}, trash: {} };
       updates.set(id, u);
     }
     return u;
@@ -272,6 +355,7 @@ function persistDiff(storageId: string, prev: MorningAttendanceRecord[], next: M
     const b = bucketIdForDate(r.date);
     bucket(b).records[r.id] = cleaned;
     bucket(b).tombstones[r.id] = deleteField();
+    bucket(b).trash[r.id] = deleteField();
     // إذا تغيّر تاريخ السجل ينتقل إلى جزئه الجديد
     if (old) {
       const oldB = bucketIdForDate(old.date);
@@ -284,6 +368,8 @@ function persistDiff(storageId: string, prev: MorningAttendanceRecord[], next: M
     const b = bucketIdForDate(old.date);
     bucket(b).records[id] = deleteField();
     bucket(b).tombstones[id] = true;
+    // لا حذف نهائي: السجل يُنقل إلى سلة المحذوفات ويمكن استرجاعه خلال 30 يوماً
+    bucket(b).trash[id] = { record: clean(old), deletedAt, ...(deletedBy ? { deletedBy } : {}) };
   });
 
   if (updates.size === 0) return;
@@ -299,6 +385,7 @@ function persistDiff(storageId: string, prev: MorningAttendanceRecord[], next: M
       chunk.forEach(([bucketId, u]) => {
         const payload: Record<string, unknown> = { kind: BUCKET_KIND, bucket: bucketId, records: u.records };
         if (Object.keys(u.tombstones).length > 0) payload.tombstones = u.tombstones;
+        if (Object.keys(u.trash).length > 0) payload.trash = u.trash;
         batch.set(doc(db, 'users', storageId, 'school_data', bucketId), payload, { merge: true });
       });
       return batch.commit();
