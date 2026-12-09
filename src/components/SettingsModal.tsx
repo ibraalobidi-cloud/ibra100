@@ -339,7 +339,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   وقت الانصراف التلقائي (لمن لم يسجل انصراف) *
                 </label>
                 <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  الوقت التلقائي المعتمد لاحتساب وتوثيق انصراف الموظفين الذين لم يوثقوا انصرافهم بنهاية الدوام (الافتراضي 01:00 م - 13:00، قابل للتعديل بحرية)
+                  الوقت التلقائي المعتمد لاحتساب وتوثيق انصراف الموظفين الذين لم يوثقوا انصرافهم بنهاية الدوام (قابل للتعديل بحرية)
                 </p>
               </div>
               <span className="px-2.5 py-1 bg-emerald-100 dark:bg-emerald-900/50 text-emerald-800 dark:text-emerald-300 font-bold font-mono text-sm rounded-lg border border-emerald-300/50">
@@ -389,7 +389,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={e => setFormData({ ...formData, autoApplyDefaultDeparture: e.target.checked })}
                   className="rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 w-4 h-4 cursor-pointer"
                 />
-                <span>تطبيق وقت الانصراف التلقائي ({to12h(formData.defaultDepartureTime || '13:00')}) لمن لم يسجل انصراف مع إمكانية تعديله لكل موظف</span>
+                <span>
+                  تطبيق الانصراف تلقائياً كل يوم دوام بعد ({to12h(formData.defaultDepartureTime || '13:00')}) لمن لم يُسجَّل له انصراف، بدون مخالفة، مع إمكانية تعديله لكل موظف
+                  <span className="block font-normal text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    يعمل عند فتح التطبيق من حساب الإدارة بعد هذا الوقت (الأحد - الخميس). لا يعمل في الإجازات المسجلة في التقويم، ولا في يوم لم يُسجَّل فيه أي حضور أو تأخير. «عدم الانصراف» يبقى يدوياً.
+                  </span>
+                </span>
               </label>
             </div>
           </div>
