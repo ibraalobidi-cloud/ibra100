@@ -415,7 +415,7 @@ export const EmployeeManagement: React.FC<EmployeeManagementProps> = ({
               title="تنبيه بريدي جماعي للمتأخرين"
             >
               <MailCheck className="w-3.5 h-3.5" />
-              <span>إيميل لجميع المتأخرين</span>
+              <span>لجميع المتأخرين</span>
             </button>
           </div>
 
