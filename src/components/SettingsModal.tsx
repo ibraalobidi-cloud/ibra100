@@ -10,6 +10,8 @@ import { useDateMode, setDateMode, DATE_MODE_LABELS, DateMode } from '../lib/dat
 import { getDualDateString } from '../utils/helpers';
 import { compressLogo, SCHOOL_LOGO_MAX, APP_LOGO_MAX } from '../utils/imageCompress';
 
+const SIGNATURE_MAX = 360;
+
 interface SettingsModalProps {
   settings: SchoolSettings;
   supervisionDuties?: any;
@@ -59,6 +61,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     reader.readAsDataURL(file);
   };
   const handleAppLogoUpload = (file: File) => handleLogoUpload(file, 'appLogoUrl');
+
+  // توقيع المدير: يُضغط مثل الشعار (يظهر في شهادات الشكر)
+  const handleSignatureUpload = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = async (event) => {
+      const src = event.target?.result as string;
+      if (!src) return;
+      const compressed = await compressLogo(src, SIGNATURE_MAX);
+      setFormData(prev => ({ ...prev, principalSignatureUrl: compressed }));
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -212,6 +226,48 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                   onChange={(e) => {
                     const file = e.target.files?.[0];
                     if (file) handleAppLogoUpload(file);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
+          </div>
+
+          {/* Principal signature (used in thank-you certificates) */}
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-20 h-12 rounded-xl bg-white border border-slate-200 p-1 flex items-center justify-center shrink-0 overflow-hidden">
+                {formData.principalSignatureUrl ? (
+                  <img src={formData.principalSignatureUrl} alt="توقيع المدير" className="w-full h-full object-contain" />
+                ) : (
+                  <ImageIcon className="w-6 h-6 text-slate-400" />
+                )}
+              </div>
+              <div>
+                <label className="font-bold text-slate-800 text-xs block">توقيع المدير</label>
+                <span className="text-[11px] text-slate-500 block">صورة للتوقيع (يُفضَّل بخلفية بيضاء أو شفافة)، تظهر في شهادات الشكر</span>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              {formData.principalSignatureUrl && (
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, principalSignatureUrl: '' })}
+                  className="px-2.5 py-1.5 bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 rounded-xl text-[11px] font-bold transition-colors"
+                >
+                  إزالة
+                </button>
+              )}
+              <label className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl cursor-pointer text-[11px] font-bold flex items-center gap-1.5 transition-colors shadow-xs">
+                <Upload className="w-3.5 h-3.5" />
+                <span>رفع التوقيع</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) handleSignatureUpload(file);
                     e.target.value = '';
                   }}
                 />

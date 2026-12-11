@@ -79,6 +79,19 @@ export const ISSUED_NOTICE_LABELS: Record<IssuedNoticeType, string> = {
   general: 'لفت نظر عام',
 };
 
+// سجل شهادات الشكر الصادرة (يُحفظ في وثيقة مستقلة ولا يمس سجل الخطابات)
+export interface IssuedCertificate {
+  id: string;
+  employeeId: string;
+  employeeName: string;
+  referenceNumber: string;
+  issueDate: string; // YYYY-MM-DD
+  reason: string;
+  channel: 'print' | 'whatsapp';
+  issuedAt: string; // ISO
+  issuedBy?: string;
+}
+
 export interface MorningAttendanceRecord {
   id: string;
   date: string; // YYYY-MM-DD
@@ -181,6 +194,7 @@ export interface SchoolSettings {
   schoolName: string;
   academicYear: string;
   principalName?: string;
+  principalSignatureUrl?: string; // صورة توقيع المدير (تظهر في شهادات الشكر)
   reportPreparerName?: string; // اسم معد التقرير
   logoUrl?: string; // رابط أو مسار الشعار الخاص بالمدرسة/المنصة (يظهر في التقارير المطبوعة)
   appLogoUrl?: string; // شعار التطبيق في القائمة الجانبية (مستقل عن شعار التقارير)
