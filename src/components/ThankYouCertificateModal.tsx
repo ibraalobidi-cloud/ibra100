@@ -154,7 +154,8 @@ export const ThankYouCertificateModal: React.FC<ThankYouCertificateModalProps> =
         #thank-you-certificate-sheet {
           aspect-ratio: auto !important;
           width: 100% !important;
-          height: 18.6cm !important;
+          height: auto !important;
+          min-height: 18.6cm !important;
           max-width: none !important;
           box-shadow: none !important;
           border-radius: 0 !important;
@@ -296,15 +297,15 @@ ${principalName ? `*مدير/ة المدرسة:* ${principalName}` : 'إدارة
         </div>
 
         {/* Preview */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/70 dark:bg-slate-950 flex justify-center">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/70 dark:bg-slate-950 flex items-start justify-center">
           <div
             id="thank-you-certificate-sheet"
-            className="w-full max-w-4xl bg-white text-slate-900 shadow-xl rounded-xl relative"
+            className="w-full max-w-4xl shrink-0 self-start bg-white text-slate-900 shadow-xl rounded-xl relative flex flex-col"
             style={{ aspectRatio: '297 / 210', padding: '14px', zoom: fontScale }}
           >
             {/* Double frame */}
-            <div className="h-full w-full border-[5px] border-double border-emerald-800 rounded-lg p-2">
-              <div className="h-full w-full border-2 border-amber-500 rounded-md px-8 py-5 flex flex-col">
+            <div className="flex-1 w-full flex flex-col border-[5px] border-double border-emerald-800 rounded-lg p-2">
+              <div className="flex-1 w-full border-2 border-amber-500 rounded-md px-8 py-5 flex flex-col">
 
                 {/* Official header */}
                 <div className="flex justify-between items-start text-[11px] font-bold text-slate-700">
@@ -334,7 +335,7 @@ ${principalName ? `*مدير/ة المدرسة:* ${principalName}` : 'إدارة
                 </div>
 
                 {/* Body */}
-                <div className="flex-1 flex flex-col justify-center text-center space-y-3 px-6">
+                <div className="flex-1 flex flex-col justify-center text-center space-y-3 px-6 py-4">
                   <p className="text-base font-bold text-slate-700">
                     تتقدم إدارة {schoolName} بخالص الشكر والتقدير إلى
                   </p>
