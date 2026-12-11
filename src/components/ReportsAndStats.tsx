@@ -105,6 +105,20 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
   const periodFileTag = periodMode === 'range' ? `${periodFrom}_${periodTo}` : selectedMonth;
   const [activeTab, setActiveTab] = useState<'dashboard' | 'monthly_report' | 'no_checkout_report'>('dashboard');
   const [delayFilter, setDelayFilter] = useState<'all' | 'critical' | 'warning' | 'within_limit'>('all');
+  // البحث باسم الموظف في تقرير التأخير (يتجاهل الهمزات والتاء المربوطة والتشكيل)
+  const [delaySearch, setDelaySearch] = useState('');
+  const normalizeArabic = (text: string) =>
+    (text || '')
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+      .replace(/[أإآٱ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+  const delaySearchNorm = normalizeArabic(delaySearch);
+  const matchesDelaySearch = (emp: Employee) =>
+    !delaySearchNorm || normalizeArabic(emp.name).includes(delaySearchNorm);
   const [isPrintModalOpen, setIsPrintModalOpen] = useState(false);
   const [printType, setPrintType] = useState<'delays' | 'no_checkout'>('delays');
   const [isCustomizing, setIsCustomizing] = useState(false);
@@ -520,6 +534,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                     if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                     return true;
                   })
+                  .filter(stat => matchesDelaySearch(stat.employee))
                   .map(stat => {
                     const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
                     const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
@@ -1113,6 +1128,39 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                 </button>
               </div>
             </div>
+            <div className="relative w-full sm:w-64">
+              <Search className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <input
+                type="text"
+                value={delaySearch}
+                onChange={e => setDelaySearch(e.target.value)}
+                placeholder="بحث باسم الموظف..."
+                className="w-full pr-9 pl-8 py-2 text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 dark:text-slate-100"
+              />
+              {delaySearch && (
+                <button
+                  type="button"
+                  onClick={() => setDelaySearch('')}
+                  className="absolute left-2 top-1/2 -translate-y-1/2 p-0.5 rounded text-slate-400 hover:text-slate-700"
+                  title="مسح البحث"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+              {delaySearchNorm && (
+                <p className="mt-1 text-[11px] font-bold text-slate-500">
+                  {(() => {
+                    const n = employeeDelayStats.filter(stat => matchesDelaySearch(stat.employee) && (
+                      delayFilter === 'critical' ? stat.totalLateMinutes >= 420
+                      : delayFilter === 'warning' ? stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420
+                      : delayFilter === 'within_limit' ? stat.totalLateMinutes < 180
+                      : true
+                    )).length;
+                    return n === 0 ? 'لا يوجد موظف بهذا الاسم في التقرير' : `عدد النتائج: ${n}`;
+                  })()}
+                </p>
+              )}
+            </div>
             {delayFilter !== 'all' && (
               <span className="text-[11px] font-bold text-slate-400 bg-white dark:bg-slate-800 px-3 py-1 rounded-full border border-slate-200 dark:border-slate-700">
                 {delayFilter === 'critical' 
@@ -1146,6 +1194,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                     if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                     return true;
                   })
+                  .filter(stat => matchesDelaySearch(stat.employee))
                   .map((stat, index) => {
                   const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
                   const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
@@ -1727,6 +1776,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
                         if (delayFilter === 'within_limit') return stat.totalLateMinutes < 180;
                         return true;
                       })
+                      .filter(stat => matchesDelaySearch(stat.employee))
                       .map(stat => {
                         const isCritical = stat.totalLateMinutes >= 420; // 7 hours: حسم
                         const isWarning = stat.totalLateMinutes >= 180 && stat.totalLateMinutes < 420; // 3 hours: لفت نظر
