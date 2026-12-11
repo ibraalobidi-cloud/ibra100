@@ -113,8 +113,7 @@ export const ReportsAndStats: React.FC<ReportsAndStatsProps> = ({
       .replace(/[أإآٱ]/g, 'ا')
       .replace(/ة/g, 'ه')
       .replace(/ى/g, 'ي')
-      .replace(/\s+/g, ' ')
-      .trim()
+      .replace(/\s+/g, '') // «عبدالله» و«عبد الله» نفس الاسم
       .toLowerCase();
   const delaySearchNorm = normalizeArabic(delaySearch);
   const matchesDelaySearch = (emp: Employee) =>
