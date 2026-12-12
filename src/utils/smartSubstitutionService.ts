@@ -3,9 +3,17 @@ import {
   TimetableSlot, 
   SubstituteAssignment, 
   DayOfWeek, 
-  SupervisionDuty 
+  SupervisionDuty,
+  MorningAttendanceRecord
 } from '../types';
 import { isTeacherRole, DAYS_MAP } from './helpers';
+import { isSameSubject as subjectsMatch } from './subjects';
+import { localDateStr } from './vacantAlerts';
+
+/** المعلمون المسجلون غائبين في الحضور الصباحي لهذا التاريخ — لا يُكلَّفون بالاحتياط */
+function absentTeacherIdsOn(dateStr: string, attendanceRecords: MorningAttendanceRecord[] = []): Set<string> {
+  return new Set(attendanceRecords.filter(r => r.date === dateStr && r.status === 'absent').map(r => r.employeeId));
+}
 
 export interface TMessageDetails {
   periodNumber: number;
@@ -71,7 +79,7 @@ export function calculateTeacherSubstituteCredits(
   selectedDate?: string
 ): TeacherSubstituteCredit[] {
   const teachers = employees.filter(e => isTeacherRole(e.role));
-  const dateStr = selectedDate || new Date().toISOString().split('T')[0];
+  const dateStr = selectedDate || localDateStr();
 
   // Count total substitute assignments for each teacher (ignoring pending)
   const totalSubCounts = new Map<string, number>();
@@ -163,8 +171,10 @@ export function getRankedSubstituteCandidates(
   timetableSlots: TimetableSlot[],
   substituteAssignments: SubstituteAssignment[],
   supervisionDuties: SupervisionDuty[] = [],
-  temporaryCreditsModifier?: Map<string, number> // For simulation in multi-period bulk 1-click assignment
+  temporaryCreditsModifier?: Map<string, number>, // For simulation in multi-period bulk 1-click assignment
+  attendanceRecords: MorningAttendanceRecord[] = []
 ): RankedCandidate[] {
+  const absentToday = absentTeacherIdsOn(selectedDate, attendanceRecords);
   const teachers = employees.filter(e => isTeacherRole(e.role) && e.status === 'active');
 
   // Teachers busy with regular timetable slot in this day & period
@@ -204,6 +214,7 @@ export function getRankedSubstituteCandidates(
   // Filter: must NOT be the absent teacher, and must NOT be busy
   const availableTeachers = teachers.filter(t => 
     t.id !== absentTeacherId &&
+    !absentToday.has(t.id) &&
     !busyWithClassIds.has(t.id) &&
     !busyWithSubIds.has(t.id)
   );
@@ -214,7 +225,8 @@ export function getRankedSubstituteCandidates(
     const totalCredit = baseCredit + tempModifier;
     const todayCredit = (todaySubCounts.get(candidate.id) || 0) + tempModifier;
 
-    const isSameSubject = Boolean(targetSubject && candidate.subject && candidate.subject.trim() === targetSubject.trim());
+    // مطابقة مرنة: «عربي» = «اللغة العربية»، «دين» = «التربية الإسلامية»...
+    const isSameSubject = Boolean(targetSubject && candidate.subject && subjectsMatch(candidate.subject, targetSubject));
     const hasSupervision = supervisionTeacherIds.has(candidate.id);
     const todayRegular = timetableSlots.filter(s => s.day === selectedDay && s.employeeId === candidate.id).length;
 
@@ -303,7 +315,8 @@ export function executeSmartOneClickSubstitution(
   employees: Employee[],
   timetableSlots: TimetableSlot[],
   substituteAssignments: SubstituteAssignment[],
-  supervisionDuties: SupervisionDuty[] = []
+  supervisionDuties: SupervisionDuty[] = [],
+  attendanceRecords: MorningAttendanceRecord[] = []
 ): SmartOneClickResult {
   const temporaryCreditsModifier = new Map<string, number>();
   const temporaryBusyPeriods = new Map<number, Set<string>>();
@@ -341,7 +354,8 @@ export function executeSmartOneClickSubstitution(
       timetableSlots,
       substituteAssignments,
       supervisionDuties,
-      temporaryCreditsModifier
+      temporaryCreditsModifier,
+      attendanceRecords
     );
 
     // Filter out candidates already assigned in this simulated period

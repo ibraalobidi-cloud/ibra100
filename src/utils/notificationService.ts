@@ -1,5 +1,5 @@
 import { TimetableSlot, SupervisionDuty, SchoolSettings, DayOfWeek } from '../types';
-import { getTodayDayName } from './vacantAlerts';
+import { getTodayDayName, isSchoolDay } from './vacantAlerts';
 import { DAY_LABELS, SHIFT_LABELS } from './helpers';
 
 export type NotificationPermissionState = 'granted' | 'denied' | 'default' | 'unsupported';
@@ -90,6 +90,7 @@ export function notifySupervisorIfAbsentTeacherHasClasses(
   onNotify?: (title: string, body: string) => void
 ): boolean {
   if (record.status !== 'absent') return false;
+  if (!isSchoolDay(record.date)) return false; // لا حصص في الجمعة والسبت
 
   const dayName = getTodayDayName(record.date);
   const teacherSlots = timetableSlots.filter(

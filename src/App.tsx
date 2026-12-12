@@ -43,7 +43,7 @@ import {
   initialDailySupervisionLogs,
   initialAcademicEvents
 } from './mockData';
-import { detectUncoveredPeriods, getTodayDayName } from './utils/vacantAlerts';
+import { detectUncoveredPeriods, getTodayDayName, isSchoolDay, localDateStr } from './utils/vacantAlerts';
 import { getPeriodStartTime, getDutyStartTime, sendNotification, notifySupervisorIfAbsentTeacherHasClasses, notifySubstituteAssignmentChange, requestBrowserNotificationPermission } from './utils/notificationService';
 import { SHIFT_LABELS } from './utils/helpers';
 
@@ -527,7 +527,7 @@ export default function App() {
   const handleSimulate10MinVacantEmailAlert = () => {
     const now = new Date();
     const currentTimeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = localDateStr(now);
     
     // Pick an uncovered slot or standard period sample
     const uncovered = detectUncoveredPeriods(timetableSlots, substituteAssignments, attendanceRecords, employees, dateStr);
@@ -579,7 +579,7 @@ export default function App() {
   const handleSimulate30MinDutyAlert = () => {
     const now = new Date();
     const currentTimeStr = now.toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' });
-    const dateStr = now.toISOString().split('T')[0];
+    const dateStr = localDateStr(now);
     const currentDayName = getTodayDayName();
 
     const todayDuties = supervisionDuties.filter(d => d.day === currentDayName);
@@ -735,6 +735,7 @@ export default function App() {
 
   const autoGeneratePendingSubstitutes = (record: MorningAttendanceRecord) => {
     if (record.status !== 'absent') return;
+    if (!isSchoolDay(record.date)) return; // لا حصص في الجمعة والسبت
     
     const dayName = getTodayDayName(record.date);
     const teacherSlots = timetableSlots.filter(
@@ -830,7 +831,7 @@ export default function App() {
   // Notify teacher of their substitute assignments on login/load
   useEffect(() => {
     if (userSession?.role === 'teacher' && userSession.employeeId) {
-      const today = new Date().toISOString().split('T')[0];
+      const today = localDateStr();
       const newSubs = substituteAssignments.filter(
         (a) => a.date === today && a.substituteTeacherId === userSession.employeeId && !a.isPending
       );
@@ -1104,7 +1105,7 @@ export default function App() {
     const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
-    const dateStr = new Date().toISOString().split('T')[0];
+    const dateStr = localDateStr();
     const safeSchoolName = (settings.schoolName || 'school').replace(/[^a-zA-Z0-9أ-ي]/g, '_');
     link.href = url;
     link.setAttribute('download', `نسخة_احتياطية_${safeSchoolName}_${dateStr}.json`);
@@ -1171,7 +1172,7 @@ export default function App() {
       const currentHH = String(now.getHours()).padStart(2, '0');
       const currentMM = String(now.getMinutes()).padStart(2, '0');
       const currentTimeStr = `${currentHH}:${currentMM}`;
-      const dateStr = now.toISOString().split('T')[0];
+      const dateStr = localDateStr(now);
 
       // 1. Check Timetable slots
       timetableSlots.forEach(slot => {
@@ -1430,7 +1431,7 @@ export default function App() {
     return () => clearInterval(interval);
   }, [timetableSlots, supervisionDuties, academicEvents, attendanceRecords, substituteAssignments, employees, settings, selectedNotificationEmployeeId, notificationLeadTimeMinutes, enable15MinAdvanceAlert, enable30MinDutyAlert, enableVacant10MinEmailAlert, notificationsMasterEnabled, enableCalendarEventAlerts]);
 
-  const todayStr = new Date().toISOString().split('T')[0];
+  const todayStr = localDateStr();
   const todayLateCount = attendanceRecords.filter(r => r.date === todayStr && (r.status === 'late' || r.status === 'excused')).length;
   const uncoveredAlerts = detectUncoveredPeriods(timetableSlots, substituteAssignments, attendanceRecords, employees, todayStr);
 
