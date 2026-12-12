@@ -26,6 +26,10 @@ interface NotificationCenterModalProps {
   onSelectNotificationEmployeeId: (id: string) => void;
   leadTimeMinutes: number;
   onSetLeadTimeMinutes: (mins: number) => void;
+  notificationsMasterEnabled?: boolean;
+  onToggleNotificationsMaster?: (enabled: boolean) => void;
+  enableCalendarEventAlerts?: boolean;
+  onToggleCalendarEventAlerts?: (enabled: boolean) => void;
   enable15MinAdvanceAlert?: boolean;
   onToggle15MinAdvanceAlert?: (enabled: boolean) => void;
   enable30MinDutyAlert?: boolean;
@@ -53,6 +57,10 @@ export const NotificationCenterModal = ({
   onSelectNotificationEmployeeId,
   leadTimeMinutes,
   onSetLeadTimeMinutes,
+  notificationsMasterEnabled = false,
+  onToggleNotificationsMaster,
+  enableCalendarEventAlerts = false,
+  onToggleCalendarEventAlerts,
   enable15MinAdvanceAlert = true,
   onToggle15MinAdvanceAlert,
   enable30MinDutyAlert = true,
@@ -224,8 +232,36 @@ export const NotificationCenterModal = ({
             </div>
           )}
 
+          {/* Master switch: nothing is sent on this device unless it is on */}
+          {onToggleNotificationsMaster && (
+            <div className={`p-4 rounded-2xl border flex items-center justify-between gap-3 ${notificationsMasterEnabled ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-950/40 dark:border-emerald-800' : 'bg-slate-100 border-slate-300 dark:bg-slate-800 dark:border-slate-700'}`}>
+              <div className="flex items-start gap-2.5">
+                <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${notificationsMasterEnabled ? 'bg-emerald-600 text-white' : 'bg-slate-300 text-slate-600 dark:bg-slate-700 dark:text-slate-300'}`}>
+                  {notificationsMasterEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+                </div>
+                <div>
+                  <h5 className="font-black text-slate-900 dark:text-slate-100 text-sm">
+                    {notificationsMasterEnabled ? 'التنبيهات مفعّلة على هذا الجهاز' : 'كل التنبيهات موقوفة على هذا الجهاز'}
+                  </h5>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    المفتاح الرئيسي: عند إيقافه لا يُرسَل أي تنبيه تلقائي، مهما كانت الخيارات أدناه. الإعداد خاص بهذا المتصفح.
+                  </p>
+                </div>
+              </div>
+              <label className="relative inline-flex items-center cursor-pointer shrink-0" title={notificationsMasterEnabled ? 'إيقاف كل التنبيهات' : 'تفعيل التنبيهات'}>
+                <input
+                  type="checkbox"
+                  checked={notificationsMasterEnabled}
+                  onChange={e => onToggleNotificationsMaster(e.target.checked)}
+                  className="sr-only peer"
+                />
+                <div className="w-11 h-6 bg-slate-300 rounded-full peer dark:bg-slate-600 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
+              </label>
+            </div>
+          )}
+
           {/* Preferences Settings */}
-          <div className="bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-4">
+          <div className={`bg-slate-50 dark:bg-slate-800/50 p-4 rounded-2xl border border-slate-200 dark:border-slate-700/80 space-y-4 transition-opacity ${notificationsMasterEnabled ? '' : 'opacity-50'}`}>
             <h4 className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <Settings2 className="w-4 h-4 text-emerald-600" />
               <span>خيارات وتخصيص التنبيه المباشر</span>
@@ -261,6 +297,7 @@ export const NotificationCenterModal = ({
                   onChange={e => onSetLeadTimeMinutes(Number(e.target.value))}
                   className="w-full p-2.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl font-medium text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
                 >
+                  <option value={-1}>بدون تنبيه لبداية الحصص والمناوبات</option>
                   <option value={0}>عند وقت الحصة تماماً (0 دقيقة)</option>
                   <option value={3}>قبل الموعد بـ 3 دقائق</option>
                   <option value={5}>قبل الموعد بـ 5 دقائق (موصى به)</option>
@@ -269,6 +306,34 @@ export const NotificationCenterModal = ({
                 </select>
               </div>
             </div>
+
+            {/* School calendar events (off by default, shown once per day) */}
+            {onToggleCalendarEventAlerts && (
+              <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-start gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-sky-50 dark:bg-sky-950/60 text-sky-600 dark:text-sky-400 border border-sky-200 dark:border-sky-800 flex items-center justify-center shrink-0">
+                    <Info className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h5 className="font-bold text-slate-900 dark:text-slate-100 text-xs">
+                      تنبيهات أحداث التقويم المدرسي
+                    </h5>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                      تذكير بالأحداث المجدولة لليوم (مثل ورش العمل)، يظهر مرة واحدة فقط في اليوم.
+                    </p>
+                  </div>
+                </div>
+                <label className="relative inline-flex items-center cursor-pointer shrink-0">
+                  <input
+                    type="checkbox"
+                    checked={enableCalendarEventAlerts}
+                    onChange={e => onToggleCalendarEventAlerts(e.target.checked)}
+                    className="sr-only peer"
+                  />
+                  <div className="w-9 h-5 bg-slate-200 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-sky-600"></div>
+                </label>
+              </div>
+            )}
 
             {/* Dedicated 15-Minute Advance System Notification Card */}
             <div className="pt-3 border-t border-slate-200/80 dark:border-slate-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">

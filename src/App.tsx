@@ -223,6 +223,22 @@ export default function App() {
     return saved ? Number(saved) : 5;
   });
 
+  // المفتاح الرئيسي لكل التنبيهات: مطفأ افتراضياً، ولا يعمل شيء إلا إذا فُعّل على هذا الجهاز
+  const [notificationsMasterEnabled, setNotificationsMasterEnabled] = useState<boolean>(() => {
+    return localStorage.getItem('school_notifications_master') === 'true';
+  });
+  useEffect(() => {
+    localStorage.setItem('school_notifications_master', String(notificationsMasterEnabled));
+  }, [notificationsMasterEnabled]);
+
+  // تنبيهات أحداث التقويم المدرسي: مطفأة افتراضياً
+  const [enableCalendarEventAlerts, setEnableCalendarEventAlerts] = useState<boolean>(() => {
+    return localStorage.getItem('school_notify_calendar_events') === 'true';
+  });
+  useEffect(() => {
+    localStorage.setItem('school_notify_calendar_events', String(enableCalendarEventAlerts));
+  }, [enableCalendarEventAlerts]);
+
   const [enable15MinAdvanceAlert, setEnable15MinAdvanceAlert] = useState<boolean>(() => {
     return localStorage.getItem('school_notify_15min_advance') !== 'false';
   });
@@ -862,7 +878,7 @@ export default function App() {
     };
     setSubstituteAssignments(prev => [newSub, ...prev]);
 
-    if (enableSubstituteBrowserNotifications) {
+    if (notificationsMasterEnabled && enableSubstituteBrowserNotifications) {
       notifySubstituteAssignmentChange(
         'assign',
         newSub.substituteTeacherName,
@@ -904,7 +920,7 @@ export default function App() {
       return [...newItems, ...filtered];
     });
 
-    if (enableSubstituteBrowserNotifications && newItems.length > 0) {
+    if (notificationsMasterEnabled && enableSubstituteBrowserNotifications && newItems.length > 0) {
       const first = newItems[0];
       notifySubstituteAssignmentChange(
         'assign',
@@ -936,7 +952,7 @@ export default function App() {
     const targetSub = substituteAssignments.find(s => s.id === subId);
     setSubstituteAssignments(prev => prev.filter(s => s.id !== subId));
 
-    if (enableSubstituteBrowserNotifications && targetSub) {
+    if (notificationsMasterEnabled && enableSubstituteBrowserNotifications && targetSub) {
       notifySubstituteAssignmentChange(
         'unassign',
         targetSub.substituteTeacherName,
@@ -1146,8 +1162,11 @@ export default function App() {
 
   // Background Notification Scheduler Engine
   useEffect(() => {
+    if (!notificationsMasterEnabled) return; // كل التنبيهات موقوفة
+
     const checkUpcomingSchedule = () => {
       const now = new Date();
+      const leadTimeOff = notificationLeadTimeMinutes < 0; // «بدون تنبيه» لبداية الحصص والمناوبات
       const currentDayName = getTodayDayName();
       const currentHH = String(now.getHours()).padStart(2, '0');
       const currentMM = String(now.getMinutes()).padStart(2, '0');
@@ -1171,7 +1190,7 @@ export default function App() {
 
         const notificationKey = `slot-${dateStr}-${slot.id}-${triggerTimeStr}`;
 
-        if (currentTimeStr === triggerTimeStr && !notifiedKeysRef.current.has(notificationKey)) {
+        if (!leadTimeOff && currentTimeStr === triggerTimeStr && !notifiedKeysRef.current.has(notificationKey)) {
           notifiedKeysRef.current.add(notificationKey);
           
           const title = `🔔 تذكير موعد حصة: الحصة ${slot.periodNumber} (${slot.className})`;
@@ -1282,7 +1301,7 @@ export default function App() {
 
         const notificationKey = `duty-${dateStr}-${duty.id}-${triggerTimeStr}`;
 
-        if (currentTimeStr === triggerTimeStr && !notifiedKeysRef.current.has(notificationKey)) {
+        if (!leadTimeOff && currentTimeStr === triggerTimeStr && !notifiedKeysRef.current.has(notificationKey)) {
           notifiedKeysRef.current.add(notificationKey);
 
           const shiftName = SHIFT_LABELS[duty.shiftType] || duty.shiftType;
@@ -1309,11 +1328,21 @@ export default function App() {
       });
 
       // 3. Check Academic Calendar events scheduled for today
-      academicEvents.forEach(evt => {
+      // تنبيه الحدث يظهر مرة واحدة في اليوم على هذا الجهاز (لا يتكرر عند تحديث الصفحة)
+      let shownEventKeys: string[] = [];
+      try {
+        const saved = JSON.parse(localStorage.getItem('school_notified_calendar_events') || '{}');
+        shownEventKeys = saved && saved.date === dateStr && Array.isArray(saved.keys) ? saved.keys : [];
+      } catch { shownEventKeys = []; }
+      if (enableCalendarEventAlerts) academicEvents.forEach(evt => {
         if (evt.startDate === dateStr || (evt.endDate && evt.startDate <= dateStr && evt.endDate >= dateStr)) {
           const eventKey = `event-${dateStr}-${evt.id}`;
-          if (!notifiedKeysRef.current.has(eventKey)) {
+          if (!notifiedKeysRef.current.has(eventKey) && !shownEventKeys.includes(eventKey)) {
             notifiedKeysRef.current.add(eventKey);
+            shownEventKeys.push(eventKey);
+            try {
+              localStorage.setItem('school_notified_calendar_events', JSON.stringify({ date: dateStr, keys: shownEventKeys }));
+            } catch { /* التخزين غير متاح: يُكتفى بالذاكرة */ }
 
             const title = `📅 حدث تقويم مدرسي اليوم: ${evt.title}`;
             const body = `تذكير: ${evt.description || evt.location ? `${evt.location ? `المقر: ${evt.location}` : ''} - ${evt.description || ''}` : 'حدث مدرسي مجدول لليوم'}`;
@@ -1399,7 +1428,7 @@ export default function App() {
     checkUpcomingSchedule();
     const interval = setInterval(checkUpcomingSchedule, 25000);
     return () => clearInterval(interval);
-  }, [timetableSlots, supervisionDuties, academicEvents, attendanceRecords, substituteAssignments, employees, settings, selectedNotificationEmployeeId, notificationLeadTimeMinutes, enable15MinAdvanceAlert, enable30MinDutyAlert, enableVacant10MinEmailAlert]);
+  }, [timetableSlots, supervisionDuties, academicEvents, attendanceRecords, substituteAssignments, employees, settings, selectedNotificationEmployeeId, notificationLeadTimeMinutes, enable15MinAdvanceAlert, enable30MinDutyAlert, enableVacant10MinEmailAlert, notificationsMasterEnabled, enableCalendarEventAlerts]);
 
   const todayStr = new Date().toISOString().split('T')[0];
   const todayLateCount = attendanceRecords.filter(r => r.date === todayStr && (r.status === 'late' || r.status === 'excused')).length;
@@ -1828,6 +1857,10 @@ export default function App() {
         onSelectNotificationEmployeeId={setSelectedNotificationEmployeeId}
         leadTimeMinutes={notificationLeadTimeMinutes}
         onSetLeadTimeMinutes={setNotificationLeadTimeMinutes}
+        notificationsMasterEnabled={notificationsMasterEnabled}
+        onToggleNotificationsMaster={setNotificationsMasterEnabled}
+        enableCalendarEventAlerts={enableCalendarEventAlerts}
+        onToggleCalendarEventAlerts={setEnableCalendarEventAlerts}
         enable15MinAdvanceAlert={enable15MinAdvanceAlert}
         onToggle15MinAdvanceAlert={setEnable15MinAdvanceAlert}
         enable30MinDutyAlert={enable30MinDutyAlert}
