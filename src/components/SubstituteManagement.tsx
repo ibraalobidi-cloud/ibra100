@@ -38,7 +38,7 @@ import {
   SupervisionDuty 
 } from '../types';
 import { DAYS_MAP, isTeacherRole } from '../utils/helpers';
-import { detectUncoveredPeriods } from '../utils/vacantAlerts';
+import { detectUncoveredPeriods, getTodayDayName, isSchoolDay, nextSchoolDateStr } from '../utils/vacantAlerts';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 import { TFormatNoticeModal, TNoticeItem } from './TFormatNoticeModal';
@@ -82,20 +82,11 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   onSimulate10MinAlert,
   vacantEmailAlertsCount = 0,
 }) => {
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
-  
-  // Map date to day of week name
-  const getDayFromDate = (dateStr: string): DayOfWeek => {
-    const d = new Date(dateStr);
-    const days: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
-    const dayIndex = d.getDay(); // 0 is Sunday
-    if (dayIndex >= 0 && dayIndex <= 4) {
-      return days[dayIndex];
-    }
-    return 'Sunday'; // fallback
-  };
-
+  // التاريخ الافتراضي: اليوم بالتوقيت المحلي، وفي الجمعة/السبت أول يوم دراسي قادم
+  const [selectedDate, setSelectedDate] = useState<string>(() => nextSchoolDateStr());
+  const getDayFromDate = (dateStr: string): DayOfWeek => getTodayDayName(dateStr);
   const [selectedDay, setSelectedDay] = useState<DayOfWeek>(getDayFromDate(selectedDate));
+  const isWeekendDate = !isSchoolDay(selectedDate);
   const [selectedAbsentTeacherId, setSelectedAbsentTeacherId] = useState<string>(initialAbsentTeacherId);
   const [absenceReason, setAbsenceReason] = useState<string>('إجازة مرضية');
   const [notes, setNotes] = useState<string>('');
@@ -124,12 +115,17 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
     () => substituteAssignments.filter(a => a.date === selectedDate),
     [substituteAssignments, selectedDate]
   );
+  // الإسنادات الفعلية فقط (بدون السجلات المؤقتة «بانتظار الإسناد»)
+  const todaysRealAssignments = useMemo(
+    () => todaysAssignments.filter(a => !a.isPending && a.substituteTeacherId !== 'pending'),
+    [todaysAssignments]
+  );
 
   // Absent teacher's slots for the selected day
   const absentTeacherSlots = useMemo(() => {
-    if (!selectedAbsentTeacherId) return [];
+    if (!selectedAbsentTeacherId || isWeekendDate) return [];
     return timetableSlots.filter(s => s.employeeId === selectedAbsentTeacherId && s.day === selectedDay);
-  }, [selectedAbsentTeacherId, timetableSlots, selectedDay]);
+  }, [selectedAbsentTeacherId, timetableSlots, selectedDay, isWeekendDate]);
 
   const selectedAbsentTeacher = useMemo(
     () => employees.find(e => e.id === selectedAbsentTeacherId),
@@ -215,7 +211,8 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
       employees,
       timetableSlots,
       substituteAssignments,
-      supervisionDuties
+      supervisionDuties,
+      attendanceRecords
     );
 
     if (result.newAssignments.length === 0) {
@@ -291,7 +288,8 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
         employees,
         timetableSlots,
         currentSubstituteAssignments,
-        supervisionDuties
+        supervisionDuties,
+        attendanceRecords
       );
 
       result.newAssignments.forEach(item => {
@@ -330,8 +328,8 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
   };
 
   // Stats calculation
-  const totalSubstitutionsCount = todaysAssignments.length;
-  const uniqueSubstitutedTeachers = new Set(todaysAssignments.map(a => a.substituteTeacherId)).size;
+  const totalSubstitutionsCount = todaysRealAssignments.length;
+  const uniqueSubstitutedTeachers = new Set(todaysRealAssignments.map(a => a.substituteTeacherId)).size;
   const uniqueAbsentTeachers = new Set(todaysAssignments.map(a => a.absentTeacherId)).size;
 
   const handlePrintDailyReport = () => {
@@ -477,10 +475,13 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                   }}
                   className="flex-1 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-emerald-500"
                 />
-                <span className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl text-xs font-bold flex items-center">
-                  {DAYS_MAP[selectedDay]?.ar}
+                <span className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center border ${isWeekendDate ? 'bg-amber-50 text-amber-800 border-amber-300' : 'bg-emerald-50 text-emerald-800 border-emerald-200'}`}>
+                  {isWeekendDate ? 'عطلة' : DAYS_MAP[selectedDay]?.ar}
                 </span>
               </div>
+              {isWeekendDate && (
+                <p className="text-[11px] text-amber-700 font-semibold">التاريخ المختار يوم عطلة (جمعة/سبت) — اختر يوماً دراسياً.</p>
+              )}
             </div>
           </div>
 
@@ -653,7 +654,13 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                 )}
               </div>
 
-              {!selectedAbsentTeacherId ? (
+              {isWeekendDate ? (
+                <div className="p-8 text-center bg-amber-50 rounded-2xl border border-amber-200">
+                  <CalendarRange className="w-8 h-8 text-amber-500 mx-auto mb-2" />
+                  <p className="text-xs font-bold text-amber-900">التاريخ المختار ({selectedDate}) يوم عطلة نهاية الأسبوع</p>
+                  <p className="text-[11px] text-amber-700 mt-1">لا توجد حصص للإسناد. اختر تاريخ يوم دراسي (الأحد - الخميس).</p>
+                </div>
+              ) : !selectedAbsentTeacherId ? (
                 <div className="p-12 text-center border-2 border-dashed border-slate-200 rounded-2xl space-y-3">
                   <UserRoundX className="w-10 h-10 text-slate-300 mx-auto" />
                   <p className="text-xs text-slate-600 font-medium">الرجاء اختيار المعلم الغائب أو المتأخر من القائمة للبدء</p>
@@ -676,10 +683,13 @@ export const SubstituteManagement: React.FC<SubstituteManagementProps> = ({
                       employees,
                       timetableSlots,
                       substituteAssignments,
-                      supervisionDuties
+                      supervisionDuties,
+                      undefined,
+                      attendanceRecords
                     );
 
-                    const existingAssignment = todaysAssignments.find(
+                    // السجل المؤقت «بانتظار الإسناد» لا يُعد إسناداً: تظهر الحصة شاغرة مع المرشحين
+                    const existingAssignment = todaysRealAssignments.find(
                       a => a.absentTeacherId === selectedAbsentTeacherId && a.periodNumber === slot.periodNumber
                     );
 

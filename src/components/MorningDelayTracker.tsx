@@ -162,7 +162,8 @@ export const MorningDelayTracker: React.FC<MorningDelayTrackerProps> = ({
       employees,
       timetableSlots,
       substituteAssignments || [],
-      supervisionDuties || []
+      supervisionDuties || [],
+      attendanceRecords
     );
 
     if (result.newAssignments.length > 0) {
