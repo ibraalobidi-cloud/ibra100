@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { 
-  CalendarRange, PlusCircle, Trash2, Copy, AlertTriangle, Printer, Filter, CheckCheck, UserCheck, BookOpen, X, LayoutGrid, List, Wand2, RefreshCw, Zap, Sliders, ShieldCheck, Search
+  CalendarRange, PlusCircle, Trash2, AlertTriangle, Printer, Filter, CheckCheck, UserCheck, BookOpen, X, LayoutGrid, List, Wand2, RefreshCw, Zap, Sliders, ShieldCheck, Search
 } from 'lucide-react';
 import { TimetableSlot, Employee, Classroom, DayOfWeek, SchoolStage, SchoolSettings } from '../types';
 import { DAYS_MAP, checkScheduleConflict, isTeacherRole, splitSubjectsByRole } from '../utils/helpers';
 import { generateSmartTimetable, SmartDistributionResult } from '../utils/smartTimetableGenerator';
+import { teacherFitsStage } from '../utils/subjects';
 import { triggerPrint } from '../utils/printService';
 import { PrintPreviewModal } from './PrintPreviewModal';
 
@@ -58,6 +59,8 @@ const PERIODS = [1, 2, 3, 4, 5, 6, 7];
 const DAYS: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
 
+
+// قائمة المواد المقترحة في نموذج إضافة حصة (تُضاف إليها تخصصات المعلمين كما كُتبت)
 const STAGE_SUBJECTS_MAPPING: Record<string, string[]> = {
   'ابتدائي': ['القرآن الكريم', 'الدراسات الإسلامية', 'التربية الإسلامية', 'اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الإنجليزية', 'التربية الفنية', 'التربية البدنية', 'المهارات الرقمية', 'لغتي', 'لغتي الجميلة', 'التوحيد', 'الفقه', 'الحديث'],
   'متوسط': ['القرآن الكريم', 'الدراسات الإسلامية', 'التربية الإسلامية', 'اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الإنجليزية', 'التربية الفنية', 'التربية البدنية', 'المهارات الرقمية', 'التفكير الناقد', 'لغتي الخالدة', 'التوحيد', 'الفقه', 'الحديث', 'التفسير', 'الدراسات الاجتماعية', 'الحاسب الآلي'],
@@ -98,12 +101,6 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
   const teachers = employees.filter(e => isTeacherRole(e.role));
 
   // Advanced Search & Filter state
-  const handleCopyTimetable = () => {
-    setShowCopySuccess(true);
-    setTimeout(() => {
-      setShowCopySuccess(false);
-    }, 3000);
-  };
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterSubject, setFilterSubject] = useState('all');
@@ -165,7 +162,6 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
   const [smartMaxConsecutive, setSmartMaxConsecutive] = useState(3);
   const [smartPreviewResult, setSmartPreviewResult] = useState<SmartDistributionResult | null>(null);
 
-  const [showCopySuccess, setShowCopySuccess] = useState(false);
   const [slotFormData, setSlotFormData] = useState({
     day: 'Sunday' as DayOfWeek,
     periodNumber: 1,
@@ -370,12 +366,6 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
 
   return (
     <div className="space-y-6 relative">
-      {showCopySuccess && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 bg-emerald-50 text-emerald-900 border border-emerald-200 px-6 py-3 rounded-2xl shadow-xl z-[100] flex items-center gap-3 animate-in fade-in slide-in-from-top-4 print:hidden">
-          <CheckCheck className="w-5 h-5 text-emerald-600" />
-          <span className="font-bold text-sm">تم تكرار توزيع الحصص للأسبوع القادم بنجاح!</span>
-        </div>
-      )}
       {/* Top Header & View Controls */}
       <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
         <div>
@@ -460,14 +450,6 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
             </button>
           )}
 
-          <button
-            onClick={handleCopyTimetable}
-            className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-xs flex items-center gap-2 transition-colors border border-slate-200"
-            title="نسخ الجدول للأسبوع القادم"
-          >
-            <Copy className="w-4 h-4 text-emerald-600" />
-            <span>نسخ الجدول</span>
-          </button>
 
           <button
             onClick={handlePrint}
@@ -504,7 +486,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                     if (matching.length > 0 && !matching.some(m => m.id === selectedClassId)) {
                       setSelectedClassId(matching[0].id);
                     }
-                    const matchingTeachers = teachers.filter(t => stg === 'all' || (STAGE_SUBJECTS_MAPPING[stg] && STAGE_SUBJECTS_MAPPING[stg].includes(t.subject)));
+                    const matchingTeachers = teachers.filter(t => teacherFitsStage(t.subject, stg));
                     if (matchingTeachers.length > 0 && !matchingTeachers.some(m => m.id === activeTeacherFilter)) {
                       setActiveTeacherFilter(matchingTeachers[0].id);
                     }
@@ -539,7 +521,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                 onChange={e => setActiveTeacherFilter(e.target.value)}
                 className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-xs font-bold text-emerald-800 dark:text-emerald-400 focus:outline-none focus:border-emerald-500 w-full sm:w-64"
               >
-                {teachers.filter(t => selectedStage === 'all' || (STAGE_SUBJECTS_MAPPING[selectedStage] && STAGE_SUBJECTS_MAPPING[selectedStage].includes(t.subject))).map(t => {
+                {teachers.filter(t => teacherFitsStage(t.subject, selectedStage)).map(t => {
                   const count = timetableSlots.filter(s => s.employeeId === t.id).length;
                   return (
                     <option key={t.id} value={t.id}>
@@ -1120,7 +1102,12 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                   className="w-full p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:border-emerald-500"
                 >
                   <option value="" disabled>اختر المادة...</option>
-                  {(selectedStage === 'all' ? Array.from(new Set(Object.values(STAGE_SUBJECTS_MAPPING).flat())) : STAGE_SUBJECTS_MAPPING[selectedStage]).map(sub => (
+                  {Array.from(new Set([
+                    // تخصص المعلم المختار أولاً، ثم تخصصات بقية المعلمين، ثم قائمة المرحلة
+                    ...(slotFormData.subject ? [slotFormData.subject] : []),
+                    ...teachers.map(t => t.subject).filter(Boolean),
+                    ...(selectedStage === 'all' ? Object.values(STAGE_SUBJECTS_MAPPING).flat() : STAGE_SUBJECTS_MAPPING[selectedStage] || []),
+                  ])).map(sub => (
                     <option key={sub} value={sub}>{sub}</option>
                   ))}
                 </select>
@@ -1371,8 +1358,8 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                     <span className="text-lg font-bold text-emerald-900">{smartPreviewResult.metrics.totalGenerated}</span>
                   </div>
                   <div className="bg-teal-50 border border-teal-200 p-3 rounded-xl text-center">
-                    <span className="text-[10px] text-teal-700 font-bold block">تجنب التعارضات</span>
-                    <span className="text-lg font-bold text-teal-900">100%</span>
+                    <span className="text-[10px] text-teal-700 font-bold block">الحصص المطلوبة المغطاة</span>
+                    <span className="text-lg font-bold text-teal-900">{smartPreviewResult.metrics.optimizationScore}%</span>
                   </div>
                   <div className="bg-amber-50 border border-amber-200 p-3 rounded-xl text-center">
                     <span className="text-[10px] text-amber-700 font-bold block">المواد الأساسية صباحاً</span>
@@ -1383,6 +1370,18 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                     <span className="text-lg font-bold text-indigo-900">{smartPreviewResult.metrics.teachersAssignedCount} معلم</span>
                   </div>
                 </div>
+
+                {smartPreviewResult.warnings.length > 0 && (
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5">
+                    <span className="text-[11px] font-bold text-amber-800 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>حصص بقيت شاغرة (لا تُسند لمعلم من تخصص آخر):</span>
+                    </span>
+                    <ul className="list-disc pr-5 space-y-0.5 text-[11px] text-amber-900 leading-relaxed">
+                      {smartPreviewResult.warnings.map((w, i) => <li key={i}>{w}</li>)}
+                    </ul>
+                  </div>
+                )}
 
                 {/* Workload breakdown table */}
                 <div className="space-y-1">
