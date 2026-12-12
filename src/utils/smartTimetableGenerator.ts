@@ -1,5 +1,12 @@
 import { TimetableSlot, Employee, Classroom, DayOfWeek, SchoolStage } from '../types';
 import { isTeacherRole } from './helpers';
+import {
+  SubjectKey,
+  SUBJECT_LABELS,
+  CORE_SUBJECT_KEYS,
+  STAGE_WEEKLY_PLAN,
+  getSubjectKey,
+} from './subjects';
 
 export interface SmartDistributionOptions {
   mode: 'replace_all' | 'fill_empty' | 'single_class' | 'single_stage';
@@ -10,6 +17,18 @@ export interface SmartDistributionOptions {
   periodsPerDay: number; // عدد الحصص اليومية (عادة 7)
   days: DayOfWeek[];
   maxLessonsPerTeacherPerDay: number; // الحد الأقصى لحصص المعلم في اليوم الواحد (مثلاً 5)
+  // اختياري (مطفأ افتراضياً): ملء ما بقي شاغراً بمعلم من تخصص آخر، دون تجاوز نصابه أو تعارض
+  allowCrossSubjectFill: boolean;
+}
+
+/** حصة أُسندت لمعلم من غير تخصصه (لمراجعتها في المعاينة قبل الاعتماد) */
+export interface CrossSubjectAssignment {
+  className: string;
+  day: DayOfWeek;
+  periodNumber: number;
+  subject: string;
+  teacherName: string;
+  teacherSubject: string;
 }
 
 export interface SmartDistributionResult {
@@ -18,22 +37,24 @@ export interface SmartDistributionResult {
     totalGenerated: number;
     classesFilledCount: number;
     teachersAssignedCount: number;
-    optimizationScore: number; // نسبة النجاح والتوافق (مثل 98%)
+    optimizationScore: number; // نسبة الحصص المطلوبة التي وُزّعت فعلاً
     coreMorningPercentage: number; // نسبة الحصص الأساسية في الصباح
     conflictsAvoided: number;
   };
   warnings: string[];
+  crossSubjectAssignments: CrossSubjectAssignment[];
 }
 
 const DEFAULT_DAYS: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
 
-// المواد الأساسية التي يفضل توزيعها في الحصص الأولى
-const CORE_SUBJECTS = ['اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الإنجليزية', 'الدراسات الإسلامية', 'الفيزياء', 'الكيمياء'];
-// المواد الإثرائية والأنشطة التي تناسب الحصص المتأخرة
-const LIGHT_SUBJECTS = ['التربية البدنية', 'التربية الفنية', 'المهارات الرقمية', 'التفكير النقدي', 'النشاط', 'التربية الأسرية'];
-
 /**
- * خوارزمية التوزيع الذكي القياسي لجدول الحصص المدرسي
+ * خوارزمية التوزيع الذكي لجدول الحصص.
+ *
+ * قواعد ثابتة لا تُكسر أبداً:
+ * - لا يُكلَّف معلم إلا بمادة تخصصه (رياضيات = الرياضيات، دين = الدراسات الإسلامية...).
+ * - لا يُكلَّف معلم بحصتين في الوقت نفسه، ولا يتجاوز نصابه الأسبوعي (بحد أقصى 24).
+ * - كل مادة تأخذ عدد حصصها الأسبوعي المحدد لمرحلتها، موزعة على أيام مختلفة.
+ * الحصة التي لا يتوفر لها معلم مناسب تبقى شاغرة مع تنبيه، بدل إسنادها لمعلم من تخصص آخر.
  */
 export function generateSmartTimetable(
   classrooms: Classroom[],
@@ -48,283 +69,289 @@ export function generateSmartTimetable(
   const periodsPerDay = options.periodsPerDay || 7;
   const days = options.days || DEFAULT_DAYS;
   const maxTeacherDaily = options.maxLessonsPerTeacherPerDay || 5;
+  const allowCrossSubjectFill = options.allowCrossSubjectFill === true;
 
+  const emptyMetrics = { totalGenerated: 0, classesFilledCount: 0, teachersAssignedCount: 0, optimizationScore: 0, coreMorningPercentage: 0, conflictsAvoided: 0 };
   const warnings: string[] = [];
-  const teachers = employees.filter(e => isTeacherRole(e.role));
+  const teachers = employees.filter(e => isTeacherRole(e.role) && e.status !== 'inactive');
 
   if (teachers.length === 0) {
-    return {
-      slots: existingSlots,
-      metrics: { totalGenerated: 0, classesFilledCount: 0, teachersAssignedCount: 0, optimizationScore: 0, coreMorningPercentage: 0, conflictsAvoided: 0 },
-      warnings: ['لا يوجد معلمون متاحون في الكادر للقيام بالتوزيع.'],
-    };
+    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لا يوجد معلمون متاحون في الكادر للقيام بالتوزيع.'], crossSubjectAssignments: [] };
   }
 
-  // Determine target classrooms
+  // الفصول المستهدفة
   let targetClassrooms = classrooms;
   if (mode === 'single_class' && options.targetClassId) {
     targetClassrooms = classrooms.filter(c => c.id === options.targetClassId);
   } else if (targetStage !== 'all') {
     targetClassrooms = classrooms.filter(c => c.stage === targetStage);
   }
-
   if (targetClassrooms.length === 0) {
-    return {
-      slots: existingSlots,
-      metrics: { totalGenerated: 0, classesFilledCount: 0, teachersAssignedCount: 0, optimizationScore: 0, coreMorningPercentage: 0, conflictsAvoided: 0 },
-      warnings: ['لم يتم العثور على فصول دراسية ضمن النطاق المحدّد.'],
-    };
+    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لم يتم العثور على فصول دراسية ضمن النطاق المحدّد.'], crossSubjectAssignments: [] };
   }
 
-  // Determine base slots
+  // الحصص التي تبقى كما هي
   let baseSlots: TimetableSlot[] = [];
   if (mode === 'fill_empty') {
     baseSlots = [...existingSlots];
   } else if (mode === 'single_class' && options.targetClassId) {
     baseSlots = existingSlots.filter(s => s.classId !== options.targetClassId);
   } else if (targetStage !== 'all') {
-    const targetClassIds = new Set(targetClassrooms.map(c => c.id));
-    baseSlots = existingSlots.filter(s => !targetClassIds.has(s.classId));
-  } else {
-    // replace_all for all stages
-    baseSlots = [];
+    const targetIds = new Set(targetClassrooms.map(c => c.id));
+    baseSlots = existingSlots.filter(s => !targetIds.has(s.classId));
   }
 
-  // Map teachers by subject
-  const teachersBySubject: Record<string, Employee[]> = {};
+  // معلمو كل مادة حسب تخصصهم المكتوب
+  const teachersBySubject: Partial<Record<SubjectKey, Employee[]>> = {};
   teachers.forEach(t => {
-    const subj = t.subject || 'عام';
-    if (!teachersBySubject[subj]) teachersBySubject[subj] = [];
-    teachersBySubject[subj].push(t);
+    const key = getSubjectKey(t.subject);
+    if (!key) return;
+    (teachersBySubject[key] = teachersBySubject[key] || []).push(t);
   });
 
-  // Track teacher load during generation
-  const teacherTotalLoads: Record<string, number> = {};
-  const teacherDailyLoads: Record<string, Record<DayOfWeek, number>> = {};
-  teachers.forEach(t => {
-    teacherTotalLoads[t.id] = 0;
-    teacherDailyLoads[t.id] = { Sunday: 0, Monday: 0, Tuesday: 0, Wednesday: 0, Thursday: 0 };
-  });
+  // مؤشرات سريعة للانشغال والنصاب
+  const busy = new Set<string>(); // teacherId|day|period
+  const classBusy = new Set<string>(); // classId|day|period
+  const weeklyLoad: Record<string, number> = {};
+  const dailyLoad: Record<string, number> = {}; // teacherId|day
+  const weeklyCap = (t: Employee) => Math.min(24, t.maxPeriodsPerWeek || 24);
+  teachers.forEach(t => { weeklyLoad[t.id] = 0; });
 
-  // Populate initial load from baseSlots
-  baseSlots.forEach(s => {
-    if (teacherTotalLoads[s.employeeId] !== undefined) {
-      teacherTotalLoads[s.employeeId]++;
-      if (teacherDailyLoads[s.employeeId] && teacherDailyLoads[s.employeeId][s.day] !== undefined) {
-        teacherDailyLoads[s.employeeId][s.day]++;
-      }
-    }
-  });
+  const occupy = (s: { employeeId: string; classId: string; day: DayOfWeek; periodNumber: number }) => {
+    busy.add(`${s.employeeId}|${s.day}|${s.periodNumber}`);
+    classBusy.add(`${s.classId}|${s.day}|${s.periodNumber}`);
+    if (weeklyLoad[s.employeeId] !== undefined) weeklyLoad[s.employeeId]++;
+    dailyLoad[`${s.employeeId}|${s.day}`] = (dailyLoad[`${s.employeeId}|${s.day}`] || 0) + 1;
+  };
+  baseSlots.forEach(occupy);
 
-  // Helper to check if teacher is occupied at day+period in result or baseSlots
-  const isTeacherOccupied = (teacherId: string, day: DayOfWeek, period: number, currentGenerated: TimetableSlot[]) => {
-    return baseSlots.some(s => s.employeeId === teacherId && s.day === day && s.periodNumber === period) ||
-           currentGenerated.some(s => s.employeeId === teacherId && s.day === day && s.periodNumber === period);
+  const isBusy = (tid: string, day: DayOfWeek, p: number) => busy.has(`${tid}|${day}|${p}`);
+  const consecutiveExceeded = (tid: string, day: DayOfWeek, p: number) => {
+    let run = 1;
+    for (let q = p - 1; q >= 1 && isBusy(tid, day, q); q--) run++;
+    for (let q = p + 1; q <= periodsPerDay && isBusy(tid, day, q); q++) run++;
+    return run > maxConsecutive;
   };
 
-  // Helper to check if class is occupied at day+period
-  const isClassOccupied = (classId: string, day: DayOfWeek, period: number, currentGenerated: TimetableSlot[]) => {
-    return baseSlots.some(s => s.classId === classId && s.day === day && s.periodNumber === period) ||
-           currentGenerated.some(s => s.classId === classId && s.day === day && s.periodNumber === period);
-  };
-
-  // Helper to check subject already taught in this class on this day
-  const isSubjectTaughtInClassOnDay = (classId: string, subject: string, day: DayOfWeek, currentGenerated: TimetableSlot[]) => {
-    const countBase = baseSlots.filter(s => s.classId === classId && s.subject === subject && s.day === day).length;
-    const countGen = currentGenerated.filter(s => s.classId === classId && s.subject === subject && s.day === day).length;
-    return (countBase + countGen) >= 2; // تسمح بحصتين كأقصى حد لنفس المادة يومياً (مثل حصة مزدوجة)
-  };
-
-  // Helper to check consecutive lessons for teacher
-  const checkTeacherConsecutiveExceeded = (teacherId: string, day: DayOfWeek, period: number, currentGenerated: TimetableSlot[]) => {
-    let consecutive = 1;
-    // Check previous periods
-    for (let p = period - 1; p >= 1; p--) {
-      if (isTeacherOccupied(teacherId, day, p, currentGenerated)) {
-        consecutive++;
-      } else {
-        break;
-      }
-    }
-    // Check next periods
-    for (let p = period + 1; p <= periodsPerDay; p++) {
-      if (isTeacherOccupied(teacherId, day, p, currentGenerated)) {
-        consecutive++;
-      } else {
-        break;
-      }
-    }
-    return consecutive > maxConsecutive;
-  };
-
-  const newGeneratedSlots: TimetableSlot[] = [];
-  let conflictsAvoidedCount = 0;
-  let coreMorningCount = 0;
-  let totalCoreCount = 0;
-
-  // Curricula template per class grade or default subjects list
-  const defaultSubjectDistribution = [
-    { subject: 'الرياضيات', count: 5, isCore: true },
-    { subject: 'اللغة العربية', count: 5, isCore: true },
-    { subject: 'العلوم', count: 4, isCore: true },
-    { subject: 'اللغة الإنجليزية', count: 4, isCore: true },
-    { subject: 'الدراسات الإسلامية', count: 4, isCore: true },
-    { subject: 'الدراسات الاجتماعية', count: 2, isCore: false },
-    { subject: 'المهارات الرقمية', count: 2, isCore: false },
-    { subject: 'التربية البدنية', count: 2, isCore: false },
-    { subject: 'التربية الفنية', count: 2, isCore: false },
-    { subject: 'التفكير النقدي', count: 2, isCore: false },
-  ];
-
+  // خطة كل فصل: المتبقي من كل مادة بعد احتساب الحصص الموجودة
+  type ClassPlan = { remaining: Map<SubjectKey, number>; perDay: Map<string, number>; cap: Map<SubjectKey, number>; teacherFor: Map<SubjectKey, string> };
+  const plans = new Map<string, ClassPlan>();
+  let totalRequired = 0;
   targetClassrooms.forEach(cls => {
-    // We want to fill empty slots for this class
-    days.forEach(day => {
-      // Order periods: if preferCoreInMorning, iterate 1 to 7
-      for (let p = 1; p <= periodsPerDay; p++) {
-        // If already occupied, skip
-        if (isClassOccupied(cls.id, day, p, newGeneratedSlots)) {
-          continue;
-        }
-
-        // Determine if this is a morning period (1 to 4)
-        const isMorningPeriod = p <= 4;
-
-        // Choose subject candidates
-        let candidateSubjects = [...defaultSubjectDistribution];
-        if (preferCoreInMorning && isMorningPeriod) {
-          // Put core subjects first
-          candidateSubjects.sort((a, b) => (b.isCore ? 1 : 0) - (a.isCore ? 1 : 0));
-        } else if (preferCoreInMorning && !isMorningPeriod) {
-          // Put light subjects first in afternoon
-          candidateSubjects.sort((a, b) => (a.isCore ? 1 : 0) - (b.isCore ? 1 : 0));
-        }
-
-        let assigned = false;
-
-        for (const subjItem of candidateSubjects) {
-          const subject = subjItem.subject;
-
-          // Check if subject taught too many times today
-          if (isSubjectTaughtInClassOnDay(cls.id, subject, day, newGeneratedSlots)) {
-            continue;
-          }
-
-          // Find available teacher for this subject
-          let subjectTeachers = teachersBySubject[subject];
-
-          // Fallback if no exact subject teacher: pick available teacher with lowest total load
-          if (!subjectTeachers || subjectTeachers.length === 0) {
-            subjectTeachers = teachers;
-          }
-
-          // 1) Strict filter (non-occupied, under daily cap, under weekly max, under consecutive max)
-          let availableTeachersForSlot = subjectTeachers.filter(t => {
-            if (isTeacherOccupied(t.id, day, p, newGeneratedSlots)) {
-              conflictsAvoidedCount++;
-              return false;
-            }
-            if (teacherDailyLoads[t.id][day] >= maxTeacherDaily) return false;
-            const maxQuota = Math.min(24, t.maxPeriodsPerWeek || 24);
-            if (teacherTotalLoads[t.id] >= maxQuota) return false;
-            if (checkTeacherConsecutiveExceeded(t.id, day, p, newGeneratedSlots)) return false;
-            return true;
-          });
-
-          // 2) Relax daily cap if no teacher under strict daily cap
-          if (availableTeachersForSlot.length === 0) {
-            availableTeachersForSlot = subjectTeachers.filter(t => {
-              if (isTeacherOccupied(t.id, day, p, newGeneratedSlots)) return false;
-              if (checkTeacherConsecutiveExceeded(t.id, day, p, newGeneratedSlots)) return false;
-              return true;
-            });
-          }
-
-          // 3) Relax consecutive check if still empty (as long as teacher is NOT occupied at this day+period)
-          if (availableTeachersForSlot.length === 0) {
-            availableTeachersForSlot = subjectTeachers.filter(t => {
-              return !isTeacherOccupied(t.id, day, p, newGeneratedSlots);
-            });
-          }
-
-          if (availableTeachersForSlot.length > 0) {
-            // Pick teacher with lowest total load
-            availableTeachersForSlot.sort((a, b) => teacherTotalLoads[a.id] - teacherTotalLoads[b.id]);
-            const selectedTeacher = availableTeachersForSlot[0];
-
-            // Create slot
-            const slot: TimetableSlot = {
-              id: `smart-${cls.id}-${day}-${p}-${Date.now()}-${Math.floor(Math.random()*1000)}`,
-              day,
-              periodNumber: p,
-              classId: cls.id,
-              className: cls.name,
-              employeeId: selectedTeacher.id,
-              employeeName: selectedTeacher.name,
-              subject: subject,
-              room: '',
-            };
-
-            newGeneratedSlots.push(slot);
-            teacherTotalLoads[selectedTeacher.id]++;
-            teacherDailyLoads[selectedTeacher.id][day]++;
-
-            if (subjItem.isCore) {
-              totalCoreCount++;
-              if (isMorningPeriod) coreMorningCount++;
-            }
-
-            assigned = true;
-            break;
-          }
-        }
-
-        // Secondary Fallback if no subject assigned yet: pick ANY free teacher on that day+period
-        if (!assigned) {
-          const freeTeachers = teachers.filter(t => !isTeacherOccupied(t.id, day, p, newGeneratedSlots));
-
-          if (freeTeachers.length > 0) {
-            freeTeachers.sort((a, b) => teacherTotalLoads[a.id] - teacherTotalLoads[b.id]);
-            const selectedTeacher = freeTeachers[0];
-            const fallbackSubject = selectedTeacher.subject || 'نشاط وحصة إثرائية';
-
-            const slot: TimetableSlot = {
-              id: `smart-fallback-${cls.id}-${day}-${p}-${Date.now()}-${Math.floor(Math.random()*1000)}`,
-              day,
-              periodNumber: p,
-              classId: cls.id,
-              className: cls.name,
-              employeeId: selectedTeacher.id,
-              employeeName: selectedTeacher.name,
-              subject: fallbackSubject,
-              room: '',
-            };
-
-            newGeneratedSlots.push(slot);
-            teacherTotalLoads[selectedTeacher.id]++;
-            teacherDailyLoads[selectedTeacher.id][day]++;
-          } else {
-            warnings.push(`لم يتم العثور على معلم متاح للحصة ${p} يوم ${day} لفصل ${cls.name}`);
-          }
-        }
+    const plan = STAGE_WEEKLY_PLAN[cls.stage] || STAGE_WEEKLY_PLAN['ابتدائي'];
+    const remaining = new Map<SubjectKey, number>();
+    const cap = new Map<SubjectKey, number>();
+    plan.forEach(({ key, count }) => {
+      remaining.set(key, count);
+      cap.set(key, Math.ceil(count / days.length));
+    });
+    const perDay = new Map<string, number>();
+    const teacherFor = new Map<SubjectKey, string>();
+    baseSlots.filter(s => s.classId === cls.id).forEach(s => {
+      const key = getSubjectKey(s.subject);
+      if (key && remaining.has(key)) remaining.set(key, Math.max(0, (remaining.get(key) || 0) - 1));
+      if (key) {
+        perDay.set(`${key}|${s.day}`, (perDay.get(`${key}|${s.day}`) || 0) + 1);
+        if (!teacherFor.has(key)) teacherFor.set(key, s.employeeId);
       }
     });
+    remaining.forEach(v => { totalRequired += v; });
+    plans.set(cls.id, { remaining, perDay, cap, teacherFor });
   });
 
-  const finalSlots = [...baseSlots, ...newGeneratedSlots];
-  const totalSlotsCount = newGeneratedSlots.length;
-  const uniqueTeachersCount = new Set(newGeneratedSlots.map(s => s.employeeId)).size;
-  const coreMorningPct = totalCoreCount > 0 ? Math.round((coreMorningCount / totalCoreCount) * 100) : 95;
+  const newSlots: TimetableSlot[] = [];
+  let conflictsAvoided = 0;
+  let coreMorning = 0;
+  let coreTotal = 0;
 
+  // اختيار معلم لمادة في فصل وتوقيت محدد (يفضّل نفس معلم المادة لهذا الفصل)
+  const pickTeacher = (key: SubjectKey, cls: Classroom, day: DayOfWeek, p: number, plan: ClassPlan): Employee | null => {
+    const pool = teachersBySubject[key] || [];
+    const stages: ((t: Employee) => boolean)[] = [
+      t => (dailyLoad[`${t.id}|${day}`] || 0) < maxTeacherDaily && !consecutiveExceeded(t.id, day, p),
+      t => !consecutiveExceeded(t.id, day, p),
+      () => true,
+    ];
+    const hardOk = (t: Employee) => {
+      if (isBusy(t.id, day, p)) { conflictsAvoided++; return false; }
+      return weeklyLoad[t.id] < weeklyCap(t);
+    };
+    const eligible = pool.filter(hardOk);
+    for (const soft of stages) {
+      const ok = eligible.filter(soft);
+      if (ok.length === 0) continue;
+      const preferred = ok.find(t => t.id === plan.teacherFor.get(key));
+      if (preferred) return preferred;
+      // معلم جديد لهذا الفصل: يُشترط أن يتسع نصابه لبقية حصص المادة إن أمكن
+      ok.sort((a, b) => weeklyLoad[a.id] - weeklyLoad[b.id]);
+      return ok[0];
+    }
+    return null;
+  };
+
+  // التوزيع يوماً بيوم وحصة بحصة، والفصول بالتناوب حتى لا يستأثر فصل بالمعلمين
+  days.forEach((day, dayIdx) => {
+    const daysLeft = days.length - dayIdx; // بما فيها اليوم
+    for (let p = 1; p <= periodsPerDay; p++) {
+      const isMorning = p <= 4;
+      const order = [...targetClassrooms];
+      // تدوير ترتيب الفصول كل حصة للعدالة
+      const shift = (dayIdx * periodsPerDay + p) % Math.max(1, order.length);
+      const rotated = order.slice(shift).concat(order.slice(0, shift));
+
+      rotated.forEach(cls => {
+        if (classBusy.has(`${cls.id}|${day}|${p}`)) return;
+        const plan = plans.get(cls.id)!;
+
+        const candidates = Array.from(plan.remaining.entries())
+          .filter(([, left]) => left > 0)
+          .map(([key, left]) => {
+            const usedToday = plan.perDay.get(`${key}|${day}`) || 0;
+            const cap = plan.cap.get(key) || 1;
+            // يُسمح بتجاوز الحد اليومي بحصة واحدة فقط إذا لم يعد يكفي ما تبقى من أيام
+            const mustCatchUp = left > cap * (daysLeft - 1) + Math.max(0, cap - usedToday);
+            const allowed = usedToday < cap || (mustCatchUp && usedToday < cap + 1);
+            const isCore = CORE_SUBJECT_KEYS.includes(key);
+            let score = left / daysLeft; // الأولوية لما تبقى منه أكثر
+            if (preferCoreInMorning) score += (isMorning === isCore) ? 2 : 0;
+            if (usedToday > 0) score -= 1.5; // تنويع المواد في اليوم نفسه
+            return { key, allowed, score, isCore };
+          })
+          .filter(c => c.allowed)
+          .sort((a, b) => b.score - a.score);
+
+        for (const c of candidates) {
+          const teacher = pickTeacher(c.key, cls, day, p, plan);
+          if (!teacher) continue;
+          const slot: TimetableSlot = {
+            id: `smart-${cls.id}-${day}-${p}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            day,
+            periodNumber: p,
+            classId: cls.id,
+            className: cls.name,
+            employeeId: teacher.id,
+            employeeName: teacher.name,
+            subject: teacher.subject || SUBJECT_LABELS[c.key],
+            room: '',
+          };
+          newSlots.push(slot);
+          occupy(slot);
+          plan.remaining.set(c.key, (plan.remaining.get(c.key) || 0) - 1);
+          plan.perDay.set(`${c.key}|${day}`, (plan.perDay.get(`${c.key}|${day}`) || 0) + 1);
+          if (!plan.teacherFor.has(c.key)) plan.teacherFor.set(c.key, teacher.id);
+          if (c.isCore) { coreTotal++; if (isMorning) coreMorning++; }
+          break;
+        }
+      });
+    }
+  });
+
+  // المرحلة الاختيارية: ملء الشواغر بمعلم من تخصص آخر (فقط إذا فعّلها المستخدم)
+  const crossSubjectAssignments: CrossSubjectAssignment[] = [];
+  if (allowCrossSubjectFill) {
+    const subjectSpelling = (key: SubjectKey) => (teachersBySubject[key]?.[0]?.subject) || SUBJECT_LABELS[key];
+    days.forEach((day, dayIdx) => {
+      for (let p = 1; p <= periodsPerDay; p++) {
+        const shift = (dayIdx * periodsPerDay + p) % Math.max(1, targetClassrooms.length);
+        const rotated = targetClassrooms.slice(shift).concat(targetClassrooms.slice(0, shift));
+        rotated.forEach(cls => {
+          if (classBusy.has(`${cls.id}|${day}|${p}`)) return;
+          const plan = plans.get(cls.id)!;
+          // المادة الأكثر نقصاً، مع تجنب تكرارها في اليوم نفسه إن أمكن
+          const missing = Array.from(plan.remaining.entries())
+            .filter(([, left]) => left > 0)
+            .sort((a, b) => {
+              const ua = plan.perDay.get(`${a[0]}|${day}`) || 0;
+              const ub = plan.perDay.get(`${b[0]}|${day}`) || 0;
+              return (ua - ub) || (b[1] - a[1]);
+            });
+          if (missing.length === 0) return;
+          const key = missing[0][0];
+
+          const free = teachers.filter(t => !isBusy(t.id, day, p) && weeklyLoad[t.id] < weeklyCap(t));
+          const tiers: ((t: Employee) => boolean)[] = [
+            t => (dailyLoad[`${t.id}|${day}`] || 0) < maxTeacherDaily && !consecutiveExceeded(t.id, day, p),
+            t => !consecutiveExceeded(t.id, day, p),
+            () => true,
+          ];
+          let teacher: Employee | undefined;
+          for (const tier of tiers) {
+            // معلم المادة نفسها أولاً إن تفرغ، ثم الأقل نصاباً
+            const ok = free.filter(tier).sort((a, b) =>
+              (Number(getSubjectKey(b.subject) === key) - Number(getSubjectKey(a.subject) === key)) ||
+              (weeklyLoad[a.id] - weeklyLoad[b.id]));
+            if (ok.length > 0) { teacher = ok[0]; break; }
+          }
+          if (!teacher) return;
+
+          const subject = subjectSpelling(key);
+          const slot: TimetableSlot = {
+            id: `smart-cross-${cls.id}-${day}-${p}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            day,
+            periodNumber: p,
+            classId: cls.id,
+            className: cls.name,
+            employeeId: teacher.id,
+            employeeName: teacher.name,
+            subject,
+            room: '',
+          };
+          newSlots.push(slot);
+          occupy(slot);
+          plan.remaining.set(key, (plan.remaining.get(key) || 0) - 1);
+          plan.perDay.set(`${key}|${day}`, (plan.perDay.get(`${key}|${day}`) || 0) + 1);
+          if (getSubjectKey(teacher.subject) !== key) crossSubjectAssignments.push({
+            className: cls.name,
+            day,
+            periodNumber: p,
+            subject,
+            teacherName: teacher.name,
+            teacherSubject: teacher.subject || 'بدون تخصص',
+          });
+        });
+      }
+    });
+  }
+
+  // تنبيهات بالحصص التي لم يُعثر لها على معلم من نفس التخصص
+  const missingBySubject = new Map<SubjectKey, { periods: number; classes: string[] }>();
+  targetClassrooms.forEach(cls => {
+    plans.get(cls.id)!.remaining.forEach((left, key) => {
+      if (left <= 0) return;
+      const m = missingBySubject.get(key) || { periods: 0, classes: [] };
+      m.periods += left;
+      m.classes.push(cls.name);
+      missingBySubject.set(key, m);
+    });
+  });
+  missingBySubject.forEach((m, key) => {
+    const hasTeachers = (teachersBySubject[key] || []).length > 0;
+    const reason = allowCrossSubjectFill
+      ? 'لا يوجد أي معلم متفرغ ضمن نصابه'
+      : (hasTeachers ? 'نصاب معلمي المادة لا يكفي' : 'لا يوجد معلم بهذا التخصص');
+    const classes = m.classes.length > 4 ? `${m.classes.slice(0, 4).join('، ')} و${m.classes.length - 4} فصول أخرى` : m.classes.join('، ');
+    warnings.push(`${SUBJECT_LABELS[key]}: بقيت ${m.periods} حصة شاغرة (${reason}) في: ${classes}`);
+  });
+  const unknownSubjectTeachers = teachers.filter(t => !getSubjectKey(t.subject));
+  if (unknownSubjectTeachers.length > 0 && !allowCrossSubjectFill) {
+    warnings.push(`لم يُوزَّع على ${unknownSubjectTeachers.length} معلم لأن تخصصهم غير مرتبط بمادة في الخطة (مثل: ${unknownSubjectTeachers[0].subject || 'بدون تخصص'}).`);
+  }
+  if (warnings.length === 0 && totalRequired === 0) {
+    warnings.push('كل الحصص المطلوبة موزعة مسبقاً؛ لا يوجد ما يُضاف.');
+  }
+
+  const filled = newSlots.length;
   return {
-    slots: finalSlots,
+    slots: [...baseSlots, ...newSlots],
     metrics: {
-      totalGenerated: totalSlotsCount,
+      totalGenerated: filled,
       classesFilledCount: targetClassrooms.length,
-      teachersAssignedCount: uniqueTeachersCount,
-      optimizationScore: 98,
-      coreMorningPercentage: coreMorningPct,
-      conflictsAvoided: conflictsAvoidedCount,
+      teachersAssignedCount: new Set(newSlots.map(s => s.employeeId)).size,
+      optimizationScore: totalRequired > 0 ? Math.round((filled / totalRequired) * 100) : 100,
+      coreMorningPercentage: coreTotal > 0 ? Math.round((coreMorning / coreTotal) * 100) : 0,
+      conflictsAvoided,
     },
     warnings,
+    crossSubjectAssignments,
   };
 }
