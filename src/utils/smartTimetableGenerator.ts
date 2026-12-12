@@ -17,6 +17,18 @@ export interface SmartDistributionOptions {
   periodsPerDay: number; // عدد الحصص اليومية (عادة 7)
   days: DayOfWeek[];
   maxLessonsPerTeacherPerDay: number; // الحد الأقصى لحصص المعلم في اليوم الواحد (مثلاً 5)
+  // اختياري (مطفأ افتراضياً): ملء ما بقي شاغراً بمعلم من تخصص آخر، دون تجاوز نصابه أو تعارض
+  allowCrossSubjectFill: boolean;
+}
+
+/** حصة أُسندت لمعلم من غير تخصصه (لمراجعتها في المعاينة قبل الاعتماد) */
+export interface CrossSubjectAssignment {
+  className: string;
+  day: DayOfWeek;
+  periodNumber: number;
+  subject: string;
+  teacherName: string;
+  teacherSubject: string;
 }
 
 export interface SmartDistributionResult {
@@ -30,6 +42,7 @@ export interface SmartDistributionResult {
     conflictsAvoided: number;
   };
   warnings: string[];
+  crossSubjectAssignments: CrossSubjectAssignment[];
 }
 
 const DEFAULT_DAYS: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'];
@@ -56,13 +69,14 @@ export function generateSmartTimetable(
   const periodsPerDay = options.periodsPerDay || 7;
   const days = options.days || DEFAULT_DAYS;
   const maxTeacherDaily = options.maxLessonsPerTeacherPerDay || 5;
+  const allowCrossSubjectFill = options.allowCrossSubjectFill === true;
 
   const emptyMetrics = { totalGenerated: 0, classesFilledCount: 0, teachersAssignedCount: 0, optimizationScore: 0, coreMorningPercentage: 0, conflictsAvoided: 0 };
   const warnings: string[] = [];
   const teachers = employees.filter(e => isTeacherRole(e.role) && e.status !== 'inactive');
 
   if (teachers.length === 0) {
-    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لا يوجد معلمون متاحون في الكادر للقيام بالتوزيع.'] };
+    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لا يوجد معلمون متاحون في الكادر للقيام بالتوزيع.'], crossSubjectAssignments: [] };
   }
 
   // الفصول المستهدفة
@@ -73,7 +87,7 @@ export function generateSmartTimetable(
     targetClassrooms = classrooms.filter(c => c.stage === targetStage);
   }
   if (targetClassrooms.length === 0) {
-    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لم يتم العثور على فصول دراسية ضمن النطاق المحدّد.'] };
+    return { slots: existingSlots, metrics: emptyMetrics, warnings: ['لم يتم العثور على فصول دراسية ضمن النطاق المحدّد.'], crossSubjectAssignments: [] };
   }
 
   // الحصص التي تبقى كما هي
@@ -232,6 +246,73 @@ export function generateSmartTimetable(
     }
   });
 
+  // المرحلة الاختيارية: ملء الشواغر بمعلم من تخصص آخر (فقط إذا فعّلها المستخدم)
+  const crossSubjectAssignments: CrossSubjectAssignment[] = [];
+  if (allowCrossSubjectFill) {
+    const subjectSpelling = (key: SubjectKey) => (teachersBySubject[key]?.[0]?.subject) || SUBJECT_LABELS[key];
+    days.forEach((day, dayIdx) => {
+      for (let p = 1; p <= periodsPerDay; p++) {
+        const shift = (dayIdx * periodsPerDay + p) % Math.max(1, targetClassrooms.length);
+        const rotated = targetClassrooms.slice(shift).concat(targetClassrooms.slice(0, shift));
+        rotated.forEach(cls => {
+          if (classBusy.has(`${cls.id}|${day}|${p}`)) return;
+          const plan = plans.get(cls.id)!;
+          // المادة الأكثر نقصاً، مع تجنب تكرارها في اليوم نفسه إن أمكن
+          const missing = Array.from(plan.remaining.entries())
+            .filter(([, left]) => left > 0)
+            .sort((a, b) => {
+              const ua = plan.perDay.get(`${a[0]}|${day}`) || 0;
+              const ub = plan.perDay.get(`${b[0]}|${day}`) || 0;
+              return (ua - ub) || (b[1] - a[1]);
+            });
+          if (missing.length === 0) return;
+          const key = missing[0][0];
+
+          const free = teachers.filter(t => !isBusy(t.id, day, p) && weeklyLoad[t.id] < weeklyCap(t));
+          const tiers: ((t: Employee) => boolean)[] = [
+            t => (dailyLoad[`${t.id}|${day}`] || 0) < maxTeacherDaily && !consecutiveExceeded(t.id, day, p),
+            t => !consecutiveExceeded(t.id, day, p),
+            () => true,
+          ];
+          let teacher: Employee | undefined;
+          for (const tier of tiers) {
+            // معلم المادة نفسها أولاً إن تفرغ، ثم الأقل نصاباً
+            const ok = free.filter(tier).sort((a, b) =>
+              (Number(getSubjectKey(b.subject) === key) - Number(getSubjectKey(a.subject) === key)) ||
+              (weeklyLoad[a.id] - weeklyLoad[b.id]));
+            if (ok.length > 0) { teacher = ok[0]; break; }
+          }
+          if (!teacher) return;
+
+          const subject = subjectSpelling(key);
+          const slot: TimetableSlot = {
+            id: `smart-cross-${cls.id}-${day}-${p}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+            day,
+            periodNumber: p,
+            classId: cls.id,
+            className: cls.name,
+            employeeId: teacher.id,
+            employeeName: teacher.name,
+            subject,
+            room: '',
+          };
+          newSlots.push(slot);
+          occupy(slot);
+          plan.remaining.set(key, (plan.remaining.get(key) || 0) - 1);
+          plan.perDay.set(`${key}|${day}`, (plan.perDay.get(`${key}|${day}`) || 0) + 1);
+          if (getSubjectKey(teacher.subject) !== key) crossSubjectAssignments.push({
+            className: cls.name,
+            day,
+            periodNumber: p,
+            subject,
+            teacherName: teacher.name,
+            teacherSubject: teacher.subject || 'بدون تخصص',
+          });
+        });
+      }
+    });
+  }
+
   // تنبيهات بالحصص التي لم يُعثر لها على معلم من نفس التخصص
   const missingBySubject = new Map<SubjectKey, { periods: number; classes: string[] }>();
   targetClassrooms.forEach(cls => {
@@ -245,12 +326,14 @@ export function generateSmartTimetable(
   });
   missingBySubject.forEach((m, key) => {
     const hasTeachers = (teachersBySubject[key] || []).length > 0;
-    const reason = hasTeachers ? 'نصاب معلمي المادة لا يكفي' : 'لا يوجد معلم بهذا التخصص';
+    const reason = allowCrossSubjectFill
+      ? 'لا يوجد أي معلم متفرغ ضمن نصابه'
+      : (hasTeachers ? 'نصاب معلمي المادة لا يكفي' : 'لا يوجد معلم بهذا التخصص');
     const classes = m.classes.length > 4 ? `${m.classes.slice(0, 4).join('، ')} و${m.classes.length - 4} فصول أخرى` : m.classes.join('، ');
     warnings.push(`${SUBJECT_LABELS[key]}: بقيت ${m.periods} حصة شاغرة (${reason}) في: ${classes}`);
   });
   const unknownSubjectTeachers = teachers.filter(t => !getSubjectKey(t.subject));
-  if (unknownSubjectTeachers.length > 0) {
+  if (unknownSubjectTeachers.length > 0 && !allowCrossSubjectFill) {
     warnings.push(`لم يُوزَّع على ${unknownSubjectTeachers.length} معلم لأن تخصصهم غير مرتبط بمادة في الخطة (مثل: ${unknownSubjectTeachers[0].subject || 'بدون تخصص'}).`);
   }
   if (warnings.length === 0 && totalRequired === 0) {
@@ -269,5 +352,6 @@ export function generateSmartTimetable(
       conflictsAvoided,
     },
     warnings,
+    crossSubjectAssignments,
   };
 }

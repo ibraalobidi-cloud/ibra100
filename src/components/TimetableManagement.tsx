@@ -160,6 +160,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
   const [smartTargetStage, setSmartTargetStage] = useState<'all' | SchoolStage>('all');
   const [smartPreferCoreInMorning, setSmartPreferCoreInMorning] = useState(true);
   const [smartMaxConsecutive, setSmartMaxConsecutive] = useState(3);
+  const [smartAllowCrossSubject, setSmartAllowCrossSubject] = useState(false);
   const [smartPreviewResult, setSmartPreviewResult] = useState<SmartDistributionResult | null>(null);
 
   const [slotFormData, setSlotFormData] = useState({
@@ -248,6 +249,7 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
       targetStage: smartTargetStage,
       preferCoreInMorning: smartPreferCoreInMorning,
       maxConsecutiveLessonsPerTeacher: smartMaxConsecutive,
+      allowCrossSubjectFill: smartAllowCrossSubject,
     });
     setSmartPreviewResult(result);
   };
@@ -1300,6 +1302,22 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                   </div>
                 </label>
 
+                <label className={`flex items-center gap-2 cursor-pointer p-2 rounded-lg border ${smartAllowCrossSubject ? 'bg-amber-50 border-amber-300' : 'bg-white border-slate-200'}`}>
+                  <input
+                    type="checkbox"
+                    checked={smartAllowCrossSubject}
+                    onChange={(e) => {
+                      setSmartAllowCrossSubject(e.target.checked);
+                      setSmartPreviewResult(null);
+                    }}
+                    className="w-4 h-4 text-amber-600 rounded border-slate-300 focus:ring-amber-500"
+                  />
+                  <div>
+                    <span className="font-bold text-slate-800 block">🔁 إسناد الحصص الشاغرة لمعلم من تخصص آخر</span>
+                    <span className="text-[11px] text-slate-500 block">عند عدم وجود معلم متخصص متفرغ: تُسند الحصة للمعلم الأقل نصاباً والمتفرغ في وقتها، دون تجاوز نصابه. تظهر هذه الحصص في قائمة لمراجعتها قبل الاعتماد.</span>
+                  </div>
+                </label>
+
                 <div className="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-200">
                   <div>
                     <span className="font-bold text-slate-800 block">⏳ الحد الأقصى للحصص المتتالية للمعلم</span>
@@ -1370,6 +1388,37 @@ export const TimetableManagement: React.FC<TimetableManagementProps> = ({
                     <span className="text-lg font-bold text-indigo-900">{smartPreviewResult.metrics.teachersAssignedCount} معلم</span>
                   </div>
                 </div>
+
+                {smartPreviewResult.crossSubjectAssignments.length > 0 && (
+                  <div className="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-1.5">
+                    <span className="text-[11px] font-bold text-orange-800 flex items-center gap-1.5">
+                      <AlertTriangle className="w-3.5 h-3.5" />
+                      <span>حصص أُسندت لمعلم من غير تخصصه ({smartPreviewResult.crossSubjectAssignments.length}):</span>
+                    </span>
+                    <div className="max-h-40 overflow-y-auto border border-orange-100 rounded-lg bg-white">
+                      <table className="w-full text-right text-[11px]">
+                        <thead>
+                          <tr className="bg-orange-100/60 text-orange-900">
+                            <th className="p-1.5 font-bold">الفصل</th>
+                            <th className="p-1.5 font-bold">اليوم / الحصة</th>
+                            <th className="p-1.5 font-bold">المادة</th>
+                            <th className="p-1.5 font-bold">المعلم (تخصصه)</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-orange-50">
+                          {smartPreviewResult.crossSubjectAssignments.map((c, i) => (
+                            <tr key={i}>
+                              <td className="p-1.5 font-bold">{c.className}</td>
+                              <td className="p-1.5">{DAYS_MAP[c.day]?.ar || c.day} / {c.periodNumber}</td>
+                              <td className="p-1.5 font-bold text-orange-800">{c.subject}</td>
+                              <td className="p-1.5">{c.teacherName} ({c.teacherSubject})</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
 
                 {smartPreviewResult.warnings.length > 0 && (
                   <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5">
