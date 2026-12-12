@@ -15,6 +15,12 @@ interface ThankYouCertificateModalProps {
 }
 
 type Gender = 'm' | 'f';
+type CertificateDesign = 'green_gold' | 'classic';
+
+const DESIGN_LABELS: Record<CertificateDesign, string> = {
+  green_gold: 'أخضر وذهبي',
+  classic: 'كلاسيكي',
+};
 
 const isFemaleRole = (role: string) => role.endsWith('_f');
 
@@ -74,6 +80,19 @@ export const ThankYouCertificateModal: React.FC<ThankYouCertificateModalProps> =
   const [referenceNumber, setReferenceNumber] = useState(newReference);
   const [issueDate, setIssueDate] = useState(todayISO);
   const [fontScale, setFontScale] = useState(1);
+  const [design, setDesign] = useState<CertificateDesign>(() => {
+    try {
+      const saved = localStorage.getItem('school_certificate_design');
+      return saved === 'classic' ? 'classic' : 'green_gold';
+    } catch { return 'green_gold'; }
+  });
+  const chooseDesign = (d: CertificateDesign) => {
+    setDesign(d);
+    try { localStorage.setItem('school_certificate_design', d); } catch { /* ignore */ }
+  };
+  // حجم الخط في التصميم الأخضر والذهبي يتناسب مع عرض الشهادة (نفس الشكل في المعاينة والطباعة)
+  const cq = (v: number) => `${(v * fontScale).toFixed(3)}cqw`;
+  const greenGoldBgUrl = `${typeof window !== 'undefined' ? window.location.origin : ''}/certificate-bg-green-gold.png`;
 
   // سجل شهادات الشكر الصادرة (وثيقة مستقلة؛ لا تمس الخطابات ولا أي بيانات أخرى)
   const [, setIssuedCertificates] = useSharedState<IssuedCertificate[]>('issuedCertificates', () => []);
@@ -148,7 +167,20 @@ export const ThankYouCertificateModal: React.FC<ThankYouCertificateModalProps> =
       title: `شهادة شكر وتقدير - ${employee.name}`,
       bodyHtml: el.outerHTML,
       rootFontSizePx: 16 * fontScale,
-      pageCss: `
+      pageCss: design === 'green_gold' ? `
+        @page { size: A4 landscape; margin: 0; }
+        html, body { margin: 0 !important; padding: 0 !important; }
+        #thank-you-certificate-sheet {
+          width: 297mm !important;
+          height: 210mm !important;
+          aspect-ratio: auto !important;
+          max-width: none !important;
+          box-shadow: none !important;
+          border-radius: 0 !important;
+          zoom: 1 !important;
+          page-break-inside: avoid;
+        }
+      ` : `
         @page { size: A4 landscape; margin: 0.8cm; }
         body { padding: 0 !important; }
         #thank-you-certificate-sheet {
@@ -262,6 +294,22 @@ ${principalName ? `*مدير/ة المدرسة:* ${principalName}` : 'إدارة
               </button>
             ))}
             <span className="mx-2 h-4 w-px bg-slate-300" />
+            <span className="font-bold text-slate-700 dark:text-slate-300">التصميم:</span>
+            {(Object.keys(DESIGN_LABELS) as CertificateDesign[]).map(d => (
+              <button
+                key={d}
+                type="button"
+                onClick={() => chooseDesign(d)}
+                className={`px-3 py-1 rounded-full border font-bold transition-colors ${
+                  design === d
+                    ? 'bg-emerald-800 border-emerald-800 text-white'
+                    : 'bg-white dark:bg-slate-800 border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                }`}
+              >
+                {DESIGN_LABELS[d]}
+              </button>
+            ))}
+            <span className="mx-2 h-4 w-px bg-slate-300" />
             <span className="font-bold text-slate-700 dark:text-slate-300">سبب الشكر:</span>
             {REASON_PRESETS.map((p, i) => (
               <button
@@ -298,6 +346,71 @@ ${principalName ? `*مدير/ة المدرسة:* ${principalName}` : 'إدارة
 
         {/* Preview */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 bg-slate-100/70 dark:bg-slate-950 flex items-start justify-center">
+          {design === 'green_gold' ? (
+          <div
+            id="thank-you-certificate-sheet"
+            className="w-full max-w-4xl shrink-0 self-start bg-white text-slate-900 shadow-xl relative overflow-hidden"
+            style={{ aspectRatio: '297 / 210', containerType: 'inline-size' } as React.CSSProperties}
+          >
+            <img
+              src={greenGoldBgUrl}
+              alt=""
+              style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'fill' }}
+            />
+
+            {/* الرقم والتاريخ: أعلى اليسار (منطقة خالية من الزخرفة) */}
+            <div style={{ position: 'absolute', top: '5.5%', left: '5%', textAlign: 'left', fontSize: cq(1.15), lineHeight: 1.75, fontWeight: 700, color: '#334155' }}>
+              <p>الرقم: <span className="font-mono">{referenceNumber}</span></p>
+              <p>التاريخ: <span className="font-mono">{getHijriDateNumeric(issueDate)} هـ</span></p>
+              <p>الموافق: <span className="font-mono">{getGregorianDateNumeric(issueDate)} م</span></p>
+            </div>
+
+            {/* الشعار والجهة: في الوسط أعلى الشهادة */}
+            <div style={{ position: 'absolute', top: '4.5%', left: '30%', right: '30%', textAlign: 'center' }}>
+              {settings?.logoUrl ? (
+                <img src={settings.logoUrl} alt="الشعار" style={{ height: cq(6.5), margin: '0 auto', objectFit: 'contain' }} />
+              ) : null}
+              <p style={{ fontSize: cq(1.1), fontWeight: 700, color: '#475569', marginTop: cq(0.4) }}>المملكة العربية السعودية • وزارة التعليم</p>
+              <p style={{ fontSize: cq(1.3), fontWeight: 900, color: '#17443F' }}>{schoolName}</p>
+            </div>
+
+            {/* العنوان والنص */}
+            <div style={{ position: 'absolute', top: '30%', left: '12%', right: '12%', bottom: '25%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: cq(1) }}>
+              <h1 style={{ fontSize: cq(4.4), fontWeight: 900, color: '#17443F', lineHeight: 1.2 }}>شهادة شكر وتقدير</h1>
+              <div style={{ width: cq(14), height: cq(0.35), borderRadius: 999, background: 'linear-gradient(90deg, #B8892E, #EFD27A, #B8892E)' }} />
+              <p style={{ fontSize: cq(1.6), fontWeight: 700, color: '#334155', marginTop: cq(0.8) }}>
+                تتقدم إدارة {schoolName} بخالص الشكر والتقدير إلى
+              </p>
+              <p style={{ fontSize: cq(3), fontWeight: 900, color: '#0f172a', lineHeight: 1.3 }}>
+                {honorific}/ {employee?.name || '....................................'}
+              </p>
+              {roleLine && <p style={{ fontSize: cq(1.4), fontWeight: 700, color: '#A67C2E' }}>{roleLine}</p>}
+              <p style={{ fontSize: cq(1.6), fontWeight: 700, color: '#334155', lineHeight: 1.9 }}>
+                وذلك نظير {reason.trim() || '....................................'}،
+                <br />
+                {blessing}.
+              </p>
+            </div>
+
+            {/* الختم: أسفل الوسط */}
+            <div style={{ position: 'absolute', bottom: '6%', left: '50%', transform: 'translateX(-50%)', width: cq(8), height: cq(8), border: `${cq(0.15)} dashed #cbd5e1`, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: cq(0.9), color: '#94a3b8', fontWeight: 700 }}>
+              الختم الرسمي
+            </div>
+
+            {/* توقيع المدير: أسفل اليمين (منطقة خالية من الزخرفة) */}
+            <div style={{ position: 'absolute', bottom: '6%', right: '8%', width: '22%', textAlign: 'center', fontSize: cq(1.2), fontWeight: 700, color: '#334155' }}>
+              <p>مدير/ة المدرسة</p>
+              <div style={{ height: cq(5), display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {settings?.principalSignatureUrl ? (
+                  <img src={settings.principalSignatureUrl} alt="التوقيع" style={{ maxHeight: cq(5), maxWidth: '100%', objectFit: 'contain' }} />
+                ) : (
+                  <span style={{ color: '#94a3b8' }}>.............................</span>
+                )}
+              </div>
+              <p style={{ fontSize: cq(1.35), fontWeight: 900, color: '#0f172a' }}>{principalName || '.............................'}</p>
+            </div>
+          </div>
+          ) : (
           <div
             id="thank-you-certificate-sheet"
             className="w-full max-w-4xl shrink-0 self-start bg-white text-slate-900 shadow-xl rounded-xl relative flex flex-col"
@@ -373,6 +486,7 @@ ${principalName ? `*مدير/ة المدرسة:* ${principalName}` : 'إدارة
               </div>
             </div>
           </div>
+          )}
         </div>
 
         {/* Footer */}
